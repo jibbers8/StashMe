@@ -7,17 +7,30 @@ import com.hoard.engine.model.Paint;
 /** Nub. Not that sort of goblin. There is a hat, and it is clean. */
 public final class GoblinCook extends Goblin {
     public GoblinCook() {
-        super("goblin.cook", OLIVE);
+        super("goblin.cook", Coat.ramp(0x9BA368, .72));
+        // He stands up straight. One does, in an apron.
+        hunch = 4;
+        readyHunch = 4;
+        runHunch = 16;
+        knees = .3f;
+        readyKnees = .5f;
+        restless = 1.3f;
         Coat sack = Coat.cloth(Coat.ramp(0x8C7A58)), linen = Coat.cloth(Coat.ramp(0xD8CCAE, .8));
         bottom(7.5, 8, 6, sack, sack.shade(-1), 2.4);
         trunk(8, 7, 6, skin);
         chestBone.over(-4, 0, -3, 8, 7, 6, .3, sack.torn(1));
-        chestBone.over(-3, 0, -3.5, 6, 6, 1, .2, linen);
-        Model.Bone a = hipBone.bone("flap", 0, 1.5, -4), b = hipBone.bone("tails", 0, 1, 3.4);
+        // He tastes everything twice.
+        chestBone.box(-3.5, -.6, -4.4, 7, 5, 2, sack).over(-3, -.6, -4.6, 6, 7, 2, .2, linen);
+        Model.Bone a = hipBone.bone("flap", 0, 1.5, -5), b = hipBone.bone("tails", 0, 1, 3.4);
         a.over(-3.5, -7, -.5, 7, 7, 1, .1, linen.patches(5, true, Coat.flat(Coat.ramp(0x9A5A34))));
         b.over(-1, -5, -.5, 2, 5, 1, .1, linen.torn(1));
         arms(5.2, 5.5, 4, 4.2, sack);
-        head(7, -2, 1, 6, 4);
+        chin = 6;
+        tusk = 1;
+        scowl = -14;
+        lobe = 2;
+        face = new String[]{".........", "..5...5..", ".wk1.1kw.", ".ww1.1ww.", "3.......3", "5.1...1.5"};
+        head(7, -1, 1, -12, 4);
         headBone.over(-4, 6.6, -5, 8, 2, 7, .4, linen).over(-4, 8.8, -5, 8, 4, 7, .8, linen.shade(1)).box(-2, 13, -3, 5, 2, 5, 0, 0, -8, linen.shade(1));
         Coat iron = Coat.plate(IRON);
         Model.Bone l = model.get("handR").bone("ladle", 0, 0, 0);
