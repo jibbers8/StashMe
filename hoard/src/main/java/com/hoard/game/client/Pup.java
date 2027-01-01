@@ -716,10 +716,14 @@ public final class Pup implements Eyes.Prop {
         double[] j = mouth();
         double dx = j[3], dy = j[4], dz = j[5], reach = age == 1 ? 6 : age == 3 ? 8 : 12;
         if (way == Way.RIDDEN) {
-            net.minecraft.util.Vec3 v = mc.thePlayer.getLookVec();
-            dx = v.xCoord;
-            dy = v.yCoord;
-            dz = v.zCoord;
+            double[] q = aim(j, reach);
+            dx = q[0] - j[0];
+            dy = q[1] - j[1];
+            dz = q[2] - j[2];
+            double l = Math.max(.1, Math.sqrt(dx * dx + dy * dy + dz * dz));
+            dx /= l;
+            dy /= l;
+            dz /= l;
         } else if (prey != null) {
             dx = prey.posX - j[0];
             dy = prey.posY + prey.height * .5 - j[1];
@@ -742,17 +746,52 @@ public final class Pup implements Eyes.Prop {
             for (Entity e : mc.theWorld.loadedEntityList) {
                 if (!(e instanceof EntityFoe) || ((EntityFoe) e).glimpse == null || motionDead((EntityFoe) e)) continue;
                 if (((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON) {
-                    EntityFoe.Touch q = ((EntityFoe) e).glimpse.touch(j[0], j[1], j[2], j[0] + dx * reach * 1.4, j[1] + dy * reach * 1.4, j[2] + dz * reach * 1.4, 1.2);
+                    EntityFoe.Touch q = way == Way.RIDDEN ? looked((EntityFoe) e, j, reach * 1.4) : ((EntityFoe) e).glimpse.touch(j[0], j[1], j[2], j[0] + dx * reach * 1.4, j[1] + dy * reach * 1.4, j[2] + dz * reach * 1.4, 1.2);
                     if (q != null) tell("breath", (EntityFoe) e, q.part);
                     continue;
                 }
                 double ex = e.posX - j[0], ey = e.posY + e.height * .5 - j[1], ez = e.posZ - j[2], l = Math.sqrt(ex * ex + ey * ey + ez * ez);
+                if (way == Way.RIDDEN) {
+                    // Seen from our eyes, and not from its mouth.
+                    net.minecraft.util.Vec3 v = mc.thePlayer.getLookVec();
+                    double ux = e.posX - mc.thePlayer.posX, uy = e.posY + e.height * .5 - mc.thePlayer.posY - mc.thePlayer.getEyeHeight(), uz = e.posZ - mc.thePlayer.posZ, u = Math.max(.1, Math.sqrt(ux * ux + uy * uy + uz * uz));
+                    if (u < far(j, reach) && (ux * v.xCoord + uy * v.yCoord + uz * v.zCoord) / u > .9) tell("breath", (EntityFoe) e);
+                    continue;
+                }
                 if (l < reach + e.width / 2 && (ex * dx + ey * dy + ez * dz) / Math.max(.1, l) > (l < 3 ? .3 : .82)) tell("breath", (EntityFoe) e);
             }
         }
     }
 
     private int breathLamp;
+
+    /** Its mouth is a long way in front of our eyes and above them. What we look at is what it means: how far that is along our look, from nothing to where its breath ends. */
+    private double far(double[] mouth, double reach) {
+        EntityPlayerSP p = mc.thePlayer;
+        double a = mouth[0] - p.posX, b = mouth[1] - p.posY - p.getEyeHeight(), c = mouth[2] - p.posZ;
+        return Math.sqrt(a * a + b * b + c * c) + reach;
+    }
+
+    /** What of a dragon we look at from its back, if that is near enough to its mouth. */
+    EntityFoe.Touch looked(EntityFoe f, double[] mouth, double reach) {
+        EntityPlayerSP p = mc.thePlayer;
+        net.minecraft.util.Vec3 v = p.getLookVec();
+        double ex = p.posX, ey = p.posY + p.getEyeHeight(), ez = p.posZ, l = far(mouth, reach);
+        return f.glimpse.touch(ex + v.xCoord * 2, ey + v.yCoord * 2, ez + v.zCoord * 2, ex + v.xCoord * l, ey + v.yCoord * l, ez + v.zCoord * l, 2);
+    }
+
+    /** Where its breath goes while we ride it: to whatever we look at, and if that is nothing, out to where it ends. */
+    private double[] aim(double[] mouth, double reach) {
+        EntityPlayerSP p = mc.thePlayer;
+        net.minecraft.util.Vec3 v = p.getLookVec();
+        double l = far(mouth, reach * 1.4);
+        for (Entity e : mc.theWorld.loadedEntityList) {
+            if (!(e instanceof EntityFoe) || ((EntityFoe) e).kind.way != com.hoard.rpg.Foe.Way.DRAGON || ((EntityFoe) e).glimpse == null || motionDead((EntityFoe) e)) continue;
+            EntityFoe.Touch q = looked((EntityFoe) e, mouth, reach * 1.4);
+            if (q != null) return new double[]{q.x, q.y, q.z};
+        }
+        return new double[]{p.posX + v.xCoord * l, p.posY + p.getEyeHeight() + v.yCoord * l, p.posZ + v.zCoord * l};
+    }
     private float sweepWait;
 
     // ---- on our shoulder

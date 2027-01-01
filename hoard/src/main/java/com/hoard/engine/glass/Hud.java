@@ -106,6 +106,11 @@ public final class Hud {
         placeAge = 0;
     }
 
+    /** We have been carried somewhere else: the name of where we were is not told again. */
+    public void away() {
+        placeAge = 99;
+    }
+
     private static float ease(float t) {
         t = Math.max(0, Math.min(1, t));
         return 1 - (1 - t) * (1 - t) * (1 - t);
@@ -490,6 +495,8 @@ public final class Hud {
         Now n = now;
         if (n.wayFar < 0) return;
         float a = n.wayInside ? Math.min(1, (n.wayFar - 5) / 8) * (Math.hypot(n.wayX - c.wide / 2f, n.wayY - c.high / 2f) < 24 ? .45f : 1) : Math.min(.9f, (n.wayFar - 4) / 4);
+        // Not through the name of a place.
+        if (n.wayY < c.high * .36f) a *= 1 - named;
         if (a <= .02f) return;
         c.push(0, 0, a);
         Pic p = Marks.of("way");

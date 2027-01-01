@@ -414,8 +414,13 @@ public final class Glass {
         boolean in = HoardWorld.is(mc.theWorld) && mc.thePlayer != null;
         Controls.in(in);
         if (in) {
+            // "Press E to open your inventory": not here, where E is for something else.
+            mc.guiAchievement.clearAchievements();
             // Carried a long way at once, by the stones or by dying: the dark comes down until there is something to see.
-            if (wasX != 0 && Math.abs(mc.thePlayer.posX - wasX) + Math.abs(mc.thePlayer.posZ - wasZ) > 40) Curtain.drop();
+            if (wasX != 0 && Math.abs(mc.thePlayer.posX - wasX) + Math.abs(mc.thePlayer.posZ - wasZ) > 40) {
+                Curtain.drop();
+                hud.away();
+            }
             if (wasX == 0) Choices.settle(10);
             wasX = mc.thePlayer.posX;
             wasZ = mc.thePlayer.posZ;

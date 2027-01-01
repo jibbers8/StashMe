@@ -397,8 +397,7 @@ public final class Ride {
             if (((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON) {
                 // They are long, and it matters which bit of them.
                 double[] j = Pup.I.mouth();
-                net.minecraft.util.Vec3 v = mc.thePlayer.getLookVec();
-                EntityFoe.Touch q = ((EntityFoe) e).glimpse.touch(j[0] - v.xCoord * 4, j[1] - v.yCoord * 4, j[2] - v.zCoord * 4, j[0] + v.xCoord * 3.5, j[1] + v.yCoord * 3.5, j[2] + v.zCoord * 3.5, 1.9);
+                EntityFoe.Touch q = Pup.I.looked((EntityFoe) e, j, 4.5);
                 if (q == null || what.equals("trample")) continue;
                 Pup.tell(what, (EntityFoe) e, q.part);
                 for (int i = 0; i < 14; i++) Dust.mote("spark", q.x, q.y, q.z, Dust.off(7), Dust.off(7), Dust.off(7), .3, 0, 0xFFD36A, 1, 2.2, 6, .4, .6);
