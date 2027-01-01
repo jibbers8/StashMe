@@ -8,6 +8,8 @@ public final class Heard {
     public final String who, words;
     /** What they do with it: a nod, a sigh, or nothing. */
     public final String how;
+    /** And when: after so many letters. */
+    public final int at;
     public final When when;
     private static List<Heard> all;
 
@@ -15,7 +17,9 @@ public final class Heard {
         this.who = who;
         this.when = When.of(when);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\((\\w+)\\)\\s*").matcher(says);
-        how = m.find() ? m.group(1) : null;
+        boolean any = m.find();
+        how = any ? m.group(1) : null;
+        at = any ? m.start() : 0;
         words = m.replaceAll("");
     }
 
