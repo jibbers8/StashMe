@@ -177,6 +177,7 @@ public class Show extends GuiScreen implements Board.Host {
 
     @Override
     public void close() {
+        Noises.near("ui.close", .7f, 1);
         mc.displayGuiScreen(null);
         if (mc.currentScreen == null) mc.setIngameFocus();
     }

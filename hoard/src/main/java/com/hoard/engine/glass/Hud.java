@@ -189,7 +189,7 @@ public final class Hud {
             if (hadReady[i] && !ready) used = true;
             hadReady[i] = ready;
         }
-        if (n.fight || used || n.draw > 0 || !have.equals(hadArms)) sinceArms = 0;
+        if (n.fight || !n.foes.isEmpty() || used || n.draw > 0 || !have.equals(hadArms)) sinceArms = 0;
         hadArms = have;
         body = toward(body, sinceBody < 5, step);
         arms = toward(arms, sinceArms < 6, step);
