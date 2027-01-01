@@ -40,6 +40,8 @@ public final class Masonry {
         // last, because some of them stand in what the others have made
         new Asides(c).build(x0, z0, x1, z1);
         new Secrets(c).build(x0, z0, x1, z1);
+        if (near(925, 525, 30, x0, z0, x1, z1)) new Hold(c).build();
+        if (near(415, 765, 30, x0, z0, x1, z1)) new Fenn(c).build();
         new Realm(c).build(x0, z0, x1, z1);
     }
 

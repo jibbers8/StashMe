@@ -125,6 +125,7 @@ final class Hawthorn extends Wyrm {
             me.sound("breath", 1.25f);
             return;
         }
+        if (front < 40 && antlers && ready("run") && ready("charge") && r.nextInt(4) == 0 && takesRun(d, Rush.CHARGE.from)) return;
         if (d < 14 && front > 16 && front < 100) {
             does(side < 0 ? "clawL" : "clawR");
             return;

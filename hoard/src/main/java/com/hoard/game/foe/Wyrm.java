@@ -328,8 +328,13 @@ abstract class Wyrm extends Mind {
             Foes.reward(p, me);
             Deeds.tell(p, Deeds.KILLED, me.kind.id);
             Lairs.tell(p, me.kind.id);
-            Deeds.tell(p, Deeds.FREED, me.kind.id);
+            if (!spokenFor()) Lairs.judged(p, me.kind.id);
         }
+    }
+
+    /** Whether somebody else has told everybody already that it is over. */
+    boolean spokenFor() {
+        return false;
     }
 
     // ---- every tick
@@ -469,6 +474,20 @@ abstract class Wyrm extends Mind {
     }
 
     private boolean buffets;
+
+    /**
+     * Whoever never leaves its feet would never see it come at him with all of itself. So now and then it makes the room it needs for that, in
+     * one long leap back. Whoever goes after it at once gets there before it has set itself; whoever stands and looks, or drinks, does not.
+     */
+    boolean takesRun(double d, double from) {
+        if (d > from || d < 5 || behind() || trodden()) return false;
+        double a = Math.toRadians(me.rotationYaw), far = from + 4 - d;
+        for (double k = 3; k <= far + 2; k += 1.5) if (!floor.wide(me.posX + Math.sin(a) * k, me.posZ - Math.cos(a) * k)) return false;
+        springs = 4 + (int) Math.ceil(far / .72);
+        rest("run", 11);
+        Foes.noise(me.worldObj, me.kind.voice + ".wing", me.posX, me.posY + 1, me.posZ, 2, .6f);
+        return true;
+    }
 
     /** Anybody against any of it, not only the one it is after: how fast it may turn for them, in degrees a tick. */
     private float hemmed() {

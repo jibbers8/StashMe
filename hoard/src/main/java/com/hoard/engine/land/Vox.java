@@ -155,6 +155,11 @@ public enum Vox {
     CLOTH_RED(skin(Look.SOLID, "cloth_red")), CLOTH_BLUE(skin(Look.SOLID, "cloth_blue")), CLOTH_GREEN(skin(Look.SOLID, "cloth_green")), CLOTH_CREAM(skin(Look.SOLID, "cloth_cream")),
     AWNING_RED(skin(Look.SOLID, "awning_red")), AWNING_BLUE(skin(Look.SOLID, "awning_blue")), RUG(skin(Look.SOLID, "rug", "cloth_red", "cloth_red")), LEATHER(skin(Look.SOLID, "leather")), ROPE(skin(Look.SOLID, "rope").soft()),
     BONE(skin(Look.SOLID, "bone")), BONES(skin(Look.SOLID, "bone_heap")), SKULL(skin(Look.SOLID, "bone", "skull", "bone")), PIPE(skin(Look.SOLID, "iron", "pipe", "iron")), PIPE_MOUTH(skin(Look.SOLID, "iron", "pipe_mouth", "iron")), PIPE_WEED(skin(Look.SOLID, "iron", "pipe_weed", "iron")), KEYS(skin(Look.SOLID, "keys", "plank_dark", "plank_dark")), BRACKET(skin(Look.SOLID, "bracket", "bracket_side", "bracket_side")), POTTED(skin(Look.PLANT, "potted")), TALLY(skin(Look.SOLID, "timber_lie", "tally", "timber_lie")), TALLY_END(skin(Look.SOLID, "timber_lie", "tally_end", "timber_lie")), BLOSSOM(skin(Look.SOLID, "blossom")),
+    /** Doors out of other people's houses, upper half and lower. */
+    DOOR_RED(skin(Look.SOLID, "door_red_low")), DOOR_RED_TOP(skin(Look.SOLID, "door_red_top")), DOOR_BLUE(skin(Look.SOLID, "door_blue_low")), DOOR_BLUE_TOP(skin(Look.SOLID, "door_blue_top")),
+    DOOR_GREEN(skin(Look.SOLID, "door_green_low")), DOOR_GREEN_TOP(skin(Look.SOLID, "door_green_top")), DOOR_OCHRE(skin(Look.SOLID, "door_ochre_low")), DOOR_OCHRE_TOP(skin(Look.SOLID, "door_ochre_top")),
+    DOOR_BARE(skin(Look.SOLID, "door_bare_low")), DOOR_BARE_TOP(skin(Look.SOLID, "door_bare_top")),
+    CANVAS(skin(Look.SOLID, "canvas")), CANVAS_WET(skin(Look.SOLID, "canvas_wet")), RUG_BLUE(skin(Look.SOLID, "rug_blue", "cloth_blue", "cloth_blue")),
     // Flat things cut out of their tile, for the FLAT forms. They do not move and must not be made bushy: sway is 0, or little for cloth
     BARS(skin(Look.LEAF, "bars").solid()), LADDER(skin(Look.LEAF, "ladder").solid()), NET(skin(Look.LEAF, "net")), CHAIN(skin(Look.LEAF, "chain")), WHEEL(skin(Look.LEAF, "wheel").solid()),
     BANNER_TOP(skin(Look.LEAF, "banner_top")), BANNER_MID(skin(Look.LEAF, "banner_mid")), BANNER_END(skin(Look.LEAF, "banner_end")),

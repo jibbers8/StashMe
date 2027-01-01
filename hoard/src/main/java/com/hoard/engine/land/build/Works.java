@@ -10,6 +10,9 @@ class Works extends Plot {
         super(c, ox, oz, turn);
     }
 
+    /** Between the merlons as well it is higher than anybody jumps: nobody goes over the edge of this place by mistake. */
+    boolean shut;
+
     @Override
     Works at(int u, int w, int more) {
         return new Works(c, x(u, w), z(u, w), turn + more);
@@ -80,16 +83,16 @@ class Works extends Plot {
                 if (Math.floorMod((int) Math.round(Math.atan2(b, a) * (r + 1) / 1.35), 2) == 0) {
                     set(u + a, top + 1, w + b, m);
                     set(u + a, top + 2, w + b, trim, Form.SLAB);
-                }
+                } else if (shut) set(u + a, top + 1, w + b, trim, Form.SLAB);
             }
     }
 
-    /** Something gilt at the top of a roof, and perhaps a flag. The wind is from the sun. */
+    /** Something gilt at the top of a roof, and perhaps the flag of whoever holds the place: any cloth will do to ask for it. The wind is from the sun. */
     void finial(int u, int y, int w, int pole, Vox flag) {
         for (int k = 1; k < 5 && !solid(u, y - k, w); k++) set(u, y - k, w, Vox.IRON, Form.PILLAR);
         for (int k = 0; k < pole; k++) set(u, y + k, w, k < 1 ? Vox.BRASS : Vox.IRON, k < 1 ? Form.PILLAR : Form.ROD);
         set(u, y + pole, w, Vox.BRASS, Form.POT);
-        if (flag != null) for (int i = 1; i <= 3; i++) for (int k = 0; k < (i == 3 ? 1 : 2); k++) v.set(x(u, w) + i, y + pole - 1 - k, z(u, w), flag, Form.PANE_X);
+        if (flag != null) c.places.mark("banner " + seat() + " fly", x(u, w) + .5, y + pole, z(u, w) + .5, -90, 3.5f);
     }
 
     // ---- square things
@@ -103,7 +106,7 @@ class Works extends Plot {
             if (i % 3 != 2 || i == n) {
                 set(u, y + 1, w, m);
                 set(u, y + 2, w, trim, Form.SLAB);
-            }
+            } else if (shut) set(u, y + 1, w, trim, Form.SLAB);
         }
     }
 
@@ -157,7 +160,7 @@ class Works extends Plot {
             if (i % 3 != 2) {
                 set(a, walk + 1, b, m);
                 set(a, walk + 2, b, trim, Form.SLAB);
-            }
+            } else if (shut) set(a, walk + 1, b, trim, Form.SLAB);
             set(u + DU[in] * 4, walk, w + DW[in] * 4, trim, Form.SLAB);
         }
     }

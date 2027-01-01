@@ -1,0 +1,14 @@
+/ Lord Hald gets up from his chair. Nobody has said anything yet.
+at seat hald
+silence 7
+cam 9 2.5 .6 -> hald fov 52
+wait 1.6
+flames .35 for .8
+shot low hald for 2.4
+shake .35
+sound clang at hald vol 1
+shot over me hald for 2.2
+music lord.hald
+title hald
+shot face hald for 2.6
+leave to hald

@@ -36,6 +36,7 @@ public final class Foes {
         net.minecraftforge.fml.relauncher.ReflectionHelper.setPrivateValue(net.minecraft.entity.ai.attributes.RangedAttribute.class, (net.minecraft.entity.ai.attributes.RangedAttribute) net.minecraft.entity.SharedMonsterAttributes.maxHealth, 100000d, "maximumValue", "field_111118_b");
         Camps.register();
         Lairs.register();
+        Seats.register();
     }
 
     /**
@@ -77,6 +78,7 @@ public final class Foes {
             all = l;
             Camps.tick(e.world);
             Lairs.tick(e.world);
+            Seats.tick(e.world);
             Band.tick(e.world);
         } else {
             Shots.tick((WorldServer) e.world);
@@ -93,6 +95,8 @@ public final class Foes {
         Shots.clear();
         Camps.clear();
         Lairs.clear();
+        Seats.clear();
+        com.hoard.game.Scenes.clear();
         Told.NEWS.clear();
     }
 

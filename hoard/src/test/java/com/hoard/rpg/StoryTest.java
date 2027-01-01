@@ -99,7 +99,7 @@ public class StoryTest {
     /** Somebody who talks to everyone, touches everything and wins every fight, and always gives the same answer. */
     private void play(int choice, boolean late) {
         tale.begin("road");
-        for (int round = 0; round < 60; round++) {
+        for (int round = 0; round < 150; round++) {
             for (People.Person p : People.all())
                 for (int i = 0; i < 6 && p.where(tale) != null; i++) {
                     People.Say s = p.news(tale);
@@ -119,11 +119,30 @@ public class StoryTest {
             tale.heard("cleared", "camp cold 1");
             tale.heard("fires", "");
             tale.heard("cleared", "camp westering 1");
-            for (String[] d : new String[][]{{"spring", "4", "hawthorn"}, {"dead", "5", "dirge"}, {"fire", "5", "kiln"}, {"sun", "4", "vesper"}})
-                if (tale.step(d[0]) == Integer.parseInt(d[1]) && (round % 7 == 6 || !late)) tale.heard("freed", d[2]);
+            for (Quests.Quest q : tale.going()) {
+                Quests.Step s = q.step(tale.step(q.id));
+                if (!s.great() && !s.deed.equals("held") && !(s.deed.equals("reached") && s.to.startsWith("door")) || round % 7 != 6 && late) continue;
+                if (s.great() && Lords.ALL.contains(s.to)) judged(s.to, choice);
+                tale.heard(s.deed, s.to);
+            }
             if (tale.step("sun") < 0) tale.raise("dawn");
         }
-        for (Quests.Quest q : Quests.all()) assertEquals(q.id + " is stuck at " + tale.step(q.id), -1, tale.step(q.id));
+        // What is only asked while there are dead to ask it is not asked in a game where they had gone before.
+        for (Quests.Quest q : Quests.all()) if (!(tale.step(q.id) == 0 && tale.flag("old.dirge") && (q.id.equals("laces") || q.id.equals("stove"))))
+            assertEquals(q.id + " is stuck at " + tale.step(q.id), -1, tale.step(q.id));
+    }
+
+    /** All that is said to one of them, before and after. */
+    private void judged(String who, int choice) {
+        People.Person p = People.of("lord." + who);
+        People.Say s = p.news(tale);
+        assertEquals(who + " says something first", !Lords.dragon(who), s != null);
+        if (s != null) say(s, choice);
+        assertTrue(who, Lords.dragon(who) || tale.flag("met." + who));
+        assertEquals(who + " has said it", null, p.news(tale));
+        tale.raise("down." + who);
+        assertNotNull(who + " has nothing to say when he is beaten", p.news(tale));
+        say(p.news(tale), choice);
     }
 
     @Test
@@ -157,28 +176,111 @@ public class StoryTest {
     public void aDragonKilledEarlyIsStillKilled() {
         tale.begin("road");
         tale.heard("freed", "hawthorn");
-        assertEquals(5, tale.step("spring"));
+        tale.begin("hunt");
+        tale.already();
+        assertEquals(2, tale.step("hunt"));
+        assertTrue(bag.containsKey("got charm.slipper"));
+    }
+
+    /** Whoever walks past everybody and beats the lord first is past all that led up to him, but never past somebody who still sits there. */
+    @Test
+    public void aLordBeatenEarlyIsStillBeaten() {
+        tale.begin("road");
+        tale.heard("felled", "sorrel");
+        assertEquals(5, tale.step("coat"));
+        assertTrue(tale.flag("sorrel.spared"));
+        assertEquals(Integer.valueOf(1), bag.get("eel"));
+        // Nobody has been to see him, and already the thing under his floor is dead.
+        tale.heard("freed", "kiln");
+        assertEquals(0, tale.step("fire"));
+        tale.heard("felled", "hald");
+        assertEquals(6, tale.step("fire"));
+    }
+
+    /** What is decided about somebody is decided once, and the last of two to say so is not asked. */
+    @Test
+    public void whatIsDecidedStands() {
+        tale.begin("road");
+        tale.raise("sorrel.hanged");
+        tale.heard("judged", "sorrel");
+        assertEquals(java.util.Collections.singletonList("felled.sorrel"), tale.waiting());
+        tale.heard("felled", "sorrel");
+        assertFalse(tale.flag("sorrel.spared"));
+        assertTrue(tale.waiting().isEmpty());
+    }
+
+    /** Whoever leaves before anybody has told the Queen's people that it goes on finds that it has gone on. */
+    @Test
+    public void oneActFollowsAnother() {
+        tale.read("s road -1\ns coat -1\ns fire -1\ns dead -1\nf felled.sorrel\nf felled.hald\nf felled.fenn\nf freed.kiln\nf freed.dirge");
+        tale.already();
+        assertEquals(1, tale.step("siege"));
+        tale.raise("held.causeway");
+        tale.raise("held.gate");
+        tale.go("siege", 2);
+        tale.already();
+        assertEquals(4, tale.step("siege"));
+    }
+
+    /** Games from before the realm, at every step there was: each can be played to the end, and whoever had seen the morning has it still. */
+    @Test
+    public void gamesFromBeforeGoOn() {
+        String[] was = {"road", "spring", "dead", "fire", "sun"}, slain = {"", "hawthorn", "dirge", "kiln", "vesper"};
+        int[] steps = {9, 5, 7, 7, 5}, falls = {0, 4, 5, 5, 4};
+        for (int q = 0; q < was.length; q++) for (int at = 1; at <= steps[q] + 1; at++) {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i <= q; i++) {
+                int step = i < q || at > steps[q] ? -1 : at;
+                b.append("s ").append(was[i]).append(' ').append(step).append("\nj ").append(was[i]).append(" 1\n");
+                if (i > 0 && (step < 0 || step > falls[i])) b.append("f freed.").append(slain[i]).append('\n');
+            }
+            String old = b.toString();
+            tale = tale();
+            tale.read(Tale.carried(old));
+            String now = tale.write();
+            assertEquals(old, now, Tale.carried(now));
+            assertFalse(now, now.contains("spring"));
+            assertEquals(q == 0 && at <= steps[0] ? at : -1, tale.step("road"));
+            if (q == 4 && at > falls[4]) {
+                for (Quests.Quest o : Quests.all()) if (o.main) assertEquals(old, -1, tale.step(o.id));
+                assertTrue(tale.owesMorning());
+                continue;
+            }
+            for (int i = 1; i < 4; i++) assertEquals(old, old.contains("f freed." + slain[i]), tale.flag("freed." + slain[i]));
+            tale.already();
+            if (tale.step("road") < 0) assertEquals(old, 1, tale.step("coat"));
+            play(at % 2, false);
+            assertTrue(tale.flag("dawn"));
+        }
+        // A morning that had come has come.
+        tale.read(Tale.carried("s road -1\ns spring -1\ns dead -1\ns fire -1\ns sun -1\nf freed.hawthorn\nf freed.dirge\nf freed.kiln\nf freed.vesper\nf dawn\n"));
+        assertFalse(tale.owesMorning());
+        assertEquals(-1, tale.step("sun"));
     }
 
     /** The Queen thanked people for the morning while Vesper flew. Whoever was thanked too early has a dragon to fly against again. */
     @Test
     public void noGreatQuestIsPastADragonThatIsAlive() {
         for (Quests.Quest q : Quests.all()) for (int i = 1; i <= q.steps.size(); i++) {
-            if (!q.main || !q.step(i).deed.equals("freed")) continue;
-            String d = "freed." + q.step(i).to;
+            if (!q.main || !q.step(i).great()) continue;
+            String d = q.step(i).deed + "." + q.step(i).to;
+            StringBuilder before = new StringBuilder();
+            for (int k = 1; k < i; k++) if (q.step(k).great()) before.append("\nf ").append(q.step(k).deed).append('.').append(q.step(k).to);
             for (int at : new int[]{i, i + 1, -1}) {
                 Tale t = tale();
-                t.read("s " + q.id + " " + at + "\nj " + q.id + " " + i + "\nj " + q.id + " " + (i + 1));
+                t.read("s " + q.id + " " + at + "\nj " + q.id + " " + i + "\nj " + q.id + " " + (i + 1) + before);
                 assertEquals(q.id + " " + at, i, t.step(q.id));
                 if (at != i) assertFalse(t.journal.contains(q.id + " " + (i + 1)));
-                t.read("s " + q.id + " " + at + "\nf " + d);
-                assertEquals(q.id + " " + at + ", and it is dead", at, t.step(q.id));
+                StringBuilder all = new StringBuilder("s " + q.id + " " + at);
+                for (Quests.Step s : q.steps) if (s.great()) all.append("\nf ").append(s.deed).append('.').append(s.to);
+                t.read(all.toString());
+                assertEquals(q.id + " " + at + ", and " + d, at, t.step(q.id));
             }
         }
         // And nobody has anything to say meanwhile that would end it.
-        tale.read("s road -1\ns spring -1\ns dead -1\ns fire -1\ns sun 4\nf freed.hawthorn\nf freed.dirge\nf freed.kiln");
+        tale.read("s road -1\ns coat -1\ns dead -1\ns fire -1\ns siege -1\ns sun 6\nf felled.sorrel\nf felled.hald\nf felled.fenn\nf felled.orla\nf felled.amaranth\nf freed.dirge\nf freed.kiln");
         for (People.Person p : People.all()) for (int i = 0; i < 9 && p.news(tale) != null; i++) say(p.news(tale), 0);
-        assertEquals(4, tale.step("sun"));
+        assertEquals(6, tale.step("sun"));
     }
 
     /** Two of us hear the same at once, or one goes away as soon as he has it in his hand and asks again: it is given once. */
@@ -224,7 +326,7 @@ public class StoryTest {
     @Test
     public void nothingIsLostByTheShortWay() {
         tale.read("s road -1\ns sun 1");
-        tale.heard("freed", "vesper");
+        tale.heard("felled", "amaranth");
         assertEquals(5, tale.step("sun"));
         assertEquals(1, items());
         tale.read("s road -1\ns sun 2");
@@ -325,7 +427,7 @@ public class StoryTest {
     public void theWholeStoryIsHandedOnOnce() {
         play(0, false);
         Map<String, List<String>> due = Handed.due(tale, places);
-        for (String s : new String[]{"finish:tuesday", "finish:bees", "finish:lamp", "step:fire=7", "quest:spring=5"}) assertTrue(s + " of " + due.keySet(), due.containsKey(s));
+        for (String s : new String[]{"finish:tuesday", "finish:bees", "finish:lamp", "step:fire=8", "quest:hunt=2"}) assertTrue(s + " of " + due.keySet(), due.containsKey(s));
         for (List<String> l : due.values()) for (String id : l) assertFalse(id, id.startsWith("item."));
         assertEquals(5, Handed.level(tale));
         assertEquals(0, Handed.level(tale()));
@@ -381,7 +483,8 @@ public class StoryTest {
                 nodes(p.id, s.lines);
             }
             assertFalse(p.id + " has nothing for an ordinary evening", p.small.isEmpty() && p.says.isEmpty());
-            assertFalse(p.id + " stands nowhere", p.stands.isEmpty());
+            for (People.Say s : p.says) for (People.Node n : s.nodes) assertTrue(p.id + ": nobody is called " + n.by, n.by == null || People.of(n.by) != null);
+            assertEquals(p.id + " stands nowhere", p.id.startsWith("lord."), p.stands.isEmpty());
         }
         for (Quests.Quest q : Quests.all()) {
             assertTrue(q.name, Letters.QUILL.width(q.name) <= 200);
@@ -502,9 +605,9 @@ public class StoryTest {
         for (String l; (l = in.readLine()) != null; ) {
             if (l.startsWith("# ")) who = l;
             if (l.isEmpty() || "#@?~!>*/=".indexOf(l.charAt(0)) >= 0) continue;
-            String says = l.replaceAll("\\([a-z]+\\)|\\*", "").trim();
+            String says = l.replaceAll("\\([a-z]+\\)|\\*", "").replaceAll("^ *\\[[^]]+\\]", "").trim();
             org.junit.Assert.assertTrue(who + ": " + says, says.length() <= 112);
-            if (who.startsWith("# queen ")) org.junit.Assert.assertFalse(says, says.matches(".*(n't|'m|'d|'ll|'ve)\\b.*"));
+            if (who.startsWith("# queen ") && !l.trim().startsWith("[")) org.junit.Assert.assertFalse(says, says.matches(".*(n't|'m|'d|'ll|'ve)\\b.*"));
         }
     }
 
@@ -532,6 +635,9 @@ public class StoryTest {
         tale = tale();
         assertEquals(false, tale.owesMorning());
         tale.raise("freed.vesper");
+        // Nor does it come while nobody has said who is to sit there.
+        assertEquals(false, tale.owesMorning());
+        tale.raise("crown.none");
         Tale later = new Tale();
         later.read(tale.write());
         assertEquals(true, later.owesMorning());
