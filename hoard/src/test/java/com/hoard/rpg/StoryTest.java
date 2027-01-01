@@ -228,7 +228,7 @@ public class StoryTest {
     public void theWholeStoryIsHandedOnOnce() {
         play(0, false);
         Map<String, List<String>> due = Handed.due(tale, places);
-        for (String s : new String[]{"finish:tuesday", "finish:bees", "finish:lamp", "step:fire=7"}) assertTrue(s + " of " + due.keySet(), due.containsKey(s));
+        for (String s : new String[]{"finish:tuesday", "finish:bees", "finish:lamp", "step:fire=7", "quest:spring=5"}) assertTrue(s + " of " + due.keySet(), due.containsKey(s));
         for (List<String> l : due.values()) for (String id : l) assertFalse(id, id.startsWith("item."));
         assertEquals(5, Handed.level(tale));
         assertEquals(0, Handed.level(tale()));

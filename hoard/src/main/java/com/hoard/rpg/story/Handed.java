@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What the story has handed out so far, by name: "chest.10", "finish:tuesday", "step:fire=7". Whoever was away when it was given is given it
+ * What the story has handed out so far, by name: "chest.10", "finish:tuesday", "step:fire=7", "quest:spring=5". Whoever was away when it was given is given it
  * when he comes back, once, for his own save remembers the names. What was bought, forged, picked up by the way or won is not in it.
  */
 public final class Handed {
@@ -25,7 +25,7 @@ public final class Handed {
             put(all, t, n.effects, said);
             if (n.answers != null) for (People.Answer a : n.answers) put(all, t, a.effects, null);
         }
-        for (Quests.Quest q : Quests.all()) for (int i = 1; i <= q.steps.size(); i++) if (reached(t, q.id, i)) put(all, "step:" + q.id + "=" + i, q.step(i).effects);
+        for (Quests.Quest q : Quests.all()) for (int i = 1; i <= q.steps.size(); i++) if (reached(t, q.id, i)) put(all, "quest:" + q.id + "=" + i, q.step(i).effects);
         return all;
     }
 

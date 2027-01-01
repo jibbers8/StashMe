@@ -39,6 +39,8 @@ public final class Story implements Tale.Hands {
     public final Tale tale = new Tale();
     private String sent = "";
     private boolean kit, quiet;
+    /** Has come in, and been given what he had missed. Until then nobody counts him among those who are here. */
+    private boolean here;
     private int ticks;
     /** The ending has been sent for since we came in: it is not begun a second time while it runs. */
     private boolean ending;
@@ -59,7 +61,12 @@ public final class Story implements Tale.Hands {
 
     public static Story of(EntityPlayerMP p) {
         Story s = ALL.get(p.getName());
-        if (s == null || s.p != p) ALL.put(p.getName(), s = new Story(p));
+        if (s == null || s.p != p) {
+            // The same one of us in another body has not just come in.
+            boolean here = s != null && s.here;
+            ALL.put(p.getName(), s = new Story(p));
+            s.here = here;
+        }
         return s;
     }
 
@@ -119,6 +126,7 @@ public final class Story implements Tale.Hands {
             // Nothing they have just done is left out.
             for (Story o : others) o.tell();
             s.late(others.isEmpty() ? null : others.get(0));
+            s.here = true;
             if (s.tale.lostEgg(s.stage())) s.hatched("");
             s.tell();
             Fighter.of(s.p).settle(1200);
@@ -134,6 +142,7 @@ public final class Story implements Tale.Hands {
     }
 
     private void tick() {
+        if (!here) return;
         ticks++;
         if (ticks % 20 == 0) page().setInteger("seconds", page().getInteger("seconds") + 1);
         if (ticks % 5 == 0) for (Quests.Quest q : tale.going()) {
@@ -183,10 +192,10 @@ public final class Story implements Tale.Hands {
         tell();
     }
 
-    /** Whoever else plays in this country. */
+    /** Whoever else plays in this country, and has come in. */
     private java.util.List<Story> others() {
         java.util.List<Story> l = new java.util.ArrayList<Story>();
-        for (net.minecraft.entity.player.EntityPlayer o : p.worldObj.playerEntities) if (o != p && o instanceof EntityPlayerMP) l.add(of((EntityPlayerMP) o));
+        for (net.minecraft.entity.player.EntityPlayer o : p.worldObj.playerEntities) if (o != p && o instanceof EntityPlayerMP && of((EntityPlayerMP) o).here) l.add(of((EntityPlayerMP) o));
         return l;
     }
 
