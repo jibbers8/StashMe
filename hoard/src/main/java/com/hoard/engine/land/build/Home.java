@@ -306,8 +306,9 @@ class Home extends Works {
             if (luck(u, y + 21, w) > much || !empty(u, y, w) || !empty(u, y + 1, w) || !solid(u, y - 1, w) || !solid(u + DU[wall], y, w + DW[wall])) continue;
             int k = pick(9, u, y + 22, w);
             if (k == 0 || k == 1) {
-                set(u, y, w, Vox.OAK_WOOD, wall % 2 == 0 ? Form.BEAM_X : Form.BEAM_Z);
-                set(u, y, w, Vox.OAK_BARK, Form.LAYER7);
+                // firewood, as high as it has not yet been burnt
+                set(u, y, w, Vox.OAK_WOOD);
+                if (k == 0) set(u, y + 1, w, Vox.OAK_WOOD, Form.SLAB);
             } else if (k == 2 || k == 3) barrel(u, y, w);
             else if (k == 4) set(u, y, w, Vox.CRATE);
             else if (k == 5) set(u, y, w, Vox.SACK, Form.LOW);

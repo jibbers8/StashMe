@@ -194,6 +194,8 @@ final class Underwick extends Home {
                 {632, 539, S, 8, 7, 1, 1, 2, 0, 2, 0, -1, E, "hip"}, {620, 549, N, 11, 8, 2, 2, 0, 0, 2, 1, 2, W, "sag dormer"}, {580, 564, E, 7, 9, 3, 0, 0, 1, 3, 1, 0, W, ""},
                 {580, 574, E, 9, 7, 1, 3, 3, 0, 2, 0, 1, E, "porch"}, {590, 572, W, 9, 7, 2, 1, 1, 0, 2, 1, -2, W, ""}, {605, 567, W, 9, 9, 2, 2, 2, 1, 2, 1, 1, W, "board"},
                 {562, 540, S, 9, 9, 2, 3, 0, 0, 2, 1, 1, W, "bay"}, {563, 549, N, 9, 8, 1, 0, 3, 0, 3, 0, -1, W, "hip"}, {552, 541, S, 8, 8, 2, 0, 1, 1, 4, 1, -1, E, "board"}};
+        // who lives in them: Mrs Hale has two small ones, the seventh has been shut up for years
+        int[] kinds = {House.FAMILY, House.FAMILY, House.LOOM, House.CHILDREN, House.SHOP, House.FAMILY, House.EMPTY, House.FAMILY, House.FAMILY, House.SHOP, House.CHILDREN, House.FAMILY, House.SHOP, House.LOOM, House.FAMILY};
         int n = 0;
         for (Object[] a : all) {
             House h = house((Integer) a[0], (Integer) a[1], (Integer) a[2], (Integer) a[3], (Integer) a[4], (Integer) a[5]);
@@ -213,7 +215,8 @@ final class Underwick extends Home {
             h.bay = more.contains("bay");
             h.framedBelow = n % 3 == 1;
             h.lit = n != 6;
-            h.build().lived();
+            h.build().lived(kinds[n]);
+            if (n == 2 || n == 4 || n == 11) h.inside("home " + (n + 1));
             h.spot("person folk " + ++n, h.door, G, 2, S);
             // Whoever is out of an evening goes home somewhere. At the ninth somebody lies across the threshold.
             if (n != 9) h.spot("door home " + n, h.door, G, 0, S);
@@ -306,6 +309,28 @@ final class Underwick extends Home {
         for (int x = 613; x <= 629; x++) if (ground(x, 529) == G - 1 && x % 7 != 0) set(x, G, 529, Vox.PLANK_OLD, Form.RAIL_X);
         claim(562, 560, 569, 560);
         washing(562, G, 560, 569);
+        // Three who have a piece of ground of their own: the one with the washing, one behind a shop, one beside a house
+        yard(560, 558, 571, 563, 565, 563, 563, 562, 566);
+        yard(567, 571, 572, 577, 570, 577, 569, 573, 571);
+        yard(605, 573, 614, 577, 605, 575, 608, 576, 613);
         washing(609, G, 562, 615);
+    }
+
+    /** A fence round so much, open at the gate, and a row of cabbages in it from u0 to u1. Where a wall is there needs to be none. */
+    private void yard(int x0, int z0, int x1, int z1, int gx, int gz, int u0, int w, int u1) {
+        for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) {
+            if (ground(x, z) != G - 1 || solid(x, G, z)) continue;
+            claim(x, z, x, z);
+            boolean row = z == z0 || z == z1;
+            if (x == gx && z == gz) set(x, G - 1, z, Vox.PATH);
+            else if (row || x == x0 || x == x1) {
+                // A corner has a post, or the two rails would end in the air.
+                if (row && (x == x0 || x == x1)) set(x, G, z, Vox.TIMBER, Form.POST);
+                else set(x, G, z, Vox.PLANK_OLD, row ? Form.RAIL_X : Form.RAIL_Z);
+            } else if (z == w && x >= u0 && x <= u1) {
+                set(x, G - 1, z, Vox.SOIL);
+                if (luck(x, 4, z) < .8) set(x, G, z, Vox.CABBAGE);
+            }
+        }
     }
 }

@@ -22,7 +22,7 @@ final class Shore extends Home {
         cottage.jetty = 0;
         cottage.top = Mix.SLATE;
         p.grade(3, 2, 15, 13, y - 1, 3);
-        cottage.build().lived();
+        cottage.build().lived(House.FAMILY);
         cottage.bed(2, y, -4, E, Vox.CLOTH_BLUE);
         for (int h = y - 4; h < top; h++) {
             double r = 6.6 - (h - y) * 1.2 / 33;

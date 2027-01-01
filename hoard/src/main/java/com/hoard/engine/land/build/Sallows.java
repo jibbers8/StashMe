@@ -64,10 +64,21 @@ final class Sallows extends Home {
         for (int e = -1; e <= 1; e += 2) for (int w = -12; w <= -3; w += 3) {
             p.set(e * out, y - 8, w, Vox.TOMB, Form.SLAB);
             p.set(e * out, y - 7, w, Vox.BONES, Form.LAYER2);
-            if (n != 2) p.candles(e * 6, y - 8, w + 1);
+            if (n == 1) p.candles(e * 6, y - 8, w + 1);
         }
         p.candles(-2, y - 8, -13);
-        p.candles(2, y - 8, -13);
+        if (n == 3) {
+            // Over the third the roof has come in, and the evening with it. Roots hold what is left of it: nobody gets down that way.
+            p.clear(3, y - 4, -12, 5, y + 7, -10);
+            for (int u = 3; u <= 5; u++) p.set(u, y - 2, u % 2 == 0 ? -12 : -11, Vox.ROOTS, Form.LAYER3);
+            for (int w = -12; w <= -10; w++) p.box(3, y - 1, w, 5, y - 1, w, Vox.OAK_BARK, Form.BEAM_X);
+            p.set(4, y - 8, -11, Vox.DIRT);
+            p.set(4, y - 7, -11, Vox.TOMB, Form.LAYER3);
+            for (int k = 0; k < 8; k++) {
+                int u = 4 + (k < 3 ? k - 1 : k < 5 ? (k - 3) * 2 - 1 : k - 6), w = -11 + (k < 3 ? -1 : k < 5 ? 0 : 1);
+                p.set(u, y - 8, w, k % 3 == 1 ? Vox.TOMB : Vox.DIRT, Form.layer(2 + p.pick(4, u, 7, w)));
+            }
+        } else p.candles(2, y - 8, -13);
         p.spot("door barrow " + n, 0, y, 14, S);
         p.spot("chest " + (19 + n), 0, y - 7, -13, S);
         p.mark("camp sallows " + n, .5, y, .5, S, 6);

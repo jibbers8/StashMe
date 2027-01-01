@@ -373,6 +373,12 @@ final class Highwick extends Home {
             set(u, G, w, edge ? Vox.HEW_TRIM : Vox.EMBERS, edge ? Form.SLAB : Form.LAYER2);
         }
         for (int w = 6; w <= 8; w++) fire(-3.5, G + .3, w + .5, 1.2);
+        // and a little roof over the hole the smoke goes out by
+        int r = eaves + 12;
+        clear(-4, r - 2, 7, -4, r, 8);
+        for (int w = 6; w <= 9; w += 3) for (int a = -5; a <= -3; a += 2) box(a, r, w, a, r + 1, w, Mix.TIMBER);
+        roof(-5, 6, -3, 9, r + 2, false, 1, 1, false, 0, Mix.SLATE, Mix.PLANK_DARK, null);
+        mark("smoke", -3.5, r + 1.4, 8, S, 1.6);
         mark("hearth 3", -3.5, G, 10.8, N, 3);
         bench(-6, G, 12, -2, 12);
         // tables down both sides, laid for people who have not come back
@@ -483,6 +489,12 @@ final class Highwick extends Home {
             set(u + 2, G, w0 + 1, Vox.HAY, Form.LAYER6);
             if (u != 18) for (int k = 1; k <= 3; k += 2) set(u + k, G, w1, Vox.PLANK_OLD, Form.RAIL_X);
             lantern(u + 2, G + 3, w1 - 1);
+            // Two of them are kept as if somebody were expected back.
+            if (u == 10 || u == 22) {
+                set(u + 2, G, w0 + 2, Vox.HAY, Form.LAYER2);
+                set(u + 3, G, w0 + 2, Vox.HAY, Form.LAYER1);
+                set(u + 1, G, w1 - 1, Vox.BARREL, Form.POT);
+            }
         }
         // his own corner: a bed of hay, a shelf, a candle he paid for
         bed(19, G, w0 + 3, W, Vox.CLOTH_GREEN);

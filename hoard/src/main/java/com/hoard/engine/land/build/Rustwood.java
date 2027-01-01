@@ -151,7 +151,7 @@ final class Rustwood extends Home {
         h.jetty = 0;
         h.pitch = 1.5;
         p.grade(-6, -9, 6, 6, y - 1, 5);
-        h.build().lived();
+        h.build().lived(House.FAMILY);
         h.bed(3, y, -5, S, Vox.CLOTH_GREEN);
         for (int i = 0; i < 6; i++) h.set(-6, y + i / 3, -4 + i % 3, Vox.OAK_WOOD);
         h.box(2, y, 3, 5, y, 3, Vox.PLANK_OLD, Form.RAIL_X);
