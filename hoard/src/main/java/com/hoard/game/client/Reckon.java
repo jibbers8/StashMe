@@ -69,6 +69,9 @@ final class Reckon {
         net.minecraft.util.Vec3 look = p.getLook(1);
         for (EntityFoe e : Fight.I.foes(p, 5)) {
             if (!e.isBroken() || !e.kind.grand() || e == spent && System.nanoTime() < spentUntil) continue;
+            // A friend has him already.
+            Seen o = Cast.seen(e);
+            if (o != null && o.end >= 0) continue;
             double dx = e.posX - p.posX, dz = e.posZ - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), flat = Math.max(.1, Math.sqrt(look.xCoord * look.xCoord + look.zCoord * look.zCoord));
             double reach = Fight.I.weapon().family.melee() ? 3.6 : 4.4;
             if (l - e.width / 2 > reach || Math.abs(e.posY - p.posY) > 2 + e.height * .3) continue;
