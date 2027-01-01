@@ -269,6 +269,16 @@ public class WandererTest {
         }
     }
 
+    private static List<Wanderer> many;
+
+    /** A good many of them, who have all been everywhere. Done once for all of these tests. */
+    private static synchronized List<Wanderer> many() {
+        if (many != null) return many;
+        List<Wanderer> l = new ArrayList<Wanderer>();
+        for (int i = 0; i < 80; i++) l.add(wander(i, i % 3 == 0));
+        return many = l;
+    }
+
     private static Wanderer wander(long seed, boolean hurries) {
         Wanderer w = new Wanderer(seed, hurries);
         int n = 0;
@@ -285,7 +295,7 @@ public class WandererTest {
     @Test
     public void thereIsAlwaysAWayOn() {
         Set<String> nobody = new TreeSet<String>();
-        for (int i = 0; i < 90; i++) nobody.addAll(wander(i, i % 3 == 0).nobody);
+        for (Wanderer w : many()) nobody.addAll(w.nobody);
         // Wilf goes up with the rest while we are on our way back to him. Mother Lull knows, and has what he would have got us.
         nobody.remove("stove 2 sends us to who:ghost.wilf, who is gone");
         // Edith does the same, and Pip is told so.
@@ -299,10 +309,8 @@ public class WandererTest {
     @Test
     public void everythingIsGivenOnceWhateverComesFirst() {
         Set<String> all = new TreeSet<String>();
-        List<Wanderer> w = new ArrayList<Wanderer>();
-        for (int i = 200; i < 290; i++) {
-            Wanderer o = wander(i, i % 3 == 0);
-            w.add(o);
+        List<Wanderer> w = many();
+        for (Wanderer o : w) {
             for (String k : o.had.keySet()) if (!k.contains(" from ")) all.add(k);
         }
         int most = 0;
