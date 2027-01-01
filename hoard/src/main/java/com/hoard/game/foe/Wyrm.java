@@ -8,7 +8,6 @@ import com.hoard.engine.cast.Roles;
 import com.hoard.game.Deeds;
 import com.hoard.game.fight.Blow;
 import com.hoard.game.fight.Combat;
-import com.hoard.game.hero.Hero;
 import com.hoard.rpg.Beaten;
 import com.hoard.rpg.Foe;
 
@@ -117,7 +116,7 @@ abstract class Wyrm extends Mind {
     }
 
     static NBTTagCompound page(EntityPlayerMP p) {
-        return Hero.of(p).page("dragons");
+        return com.hoard.game.coop.Country.page(p, "dragons");
     }
 
     /** Whoever was here has gone. It goes back to where it was lying, and is itself again by the time it gets there. */

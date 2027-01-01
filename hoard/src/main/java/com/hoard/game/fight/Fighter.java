@@ -52,6 +52,7 @@ public final class Fighter {
     /** When the guard last went up, whether or not that was in time for anything. */
     private int raised = -99;
     final com.hoard.rpg.Ration ration = new com.hoard.rpg.Ration();
+    final com.hoard.rpg.Casts casts = new com.hoard.rpg.Casts();
     /** Whom we have begun to finish, and until when that holds. */
     EntityFoe finishing;
     int finishingUntil;
@@ -279,15 +280,18 @@ public final class Fighter {
 
     /** What a spell costs us now, or less than 0 if there is not that much Focus. */
     int cost(Spell s, float grown) {
-        if (freeFor() > 0) return 0;
+        // It may have been free still when it left the hand.
+        if (freeFor() > 0 || freeUntil > 0 && freeFor() > -6) return 0;
         if (kit.knows(Skill.WEAVE) && lately.size() == 2 && !lately.contains(s) && lately.peekFirst() != lately.peekLast()) return 0;
         int c = Math.round(s.cost * grown);
         return focus + .5f >= c ? c : -1;
     }
 
     boolean cast(Spell s, float grown) {
-        int c = cost(s, Math.max(1, Math.min(2, grown)));
+        grown = grown > 1 ? Math.min(2, grown) : 1;
+        int c = cost(s, grown);
         if (c < 0) return false;
+        casts.cast(s, grown, c > 0 && focus > 98 && kit.knows(Skill.OVERFLOW), System.nanoTime() / 1e9);
         if (c == 0 && lately.size() == 2) lately.clear();
         else {
             lately.addLast(s);

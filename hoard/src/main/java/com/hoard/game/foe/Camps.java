@@ -3,7 +3,6 @@ package com.hoard.game.foe;
 import com.hoard.engine.land.Places;
 import com.hoard.game.Deeds;
 import com.hoard.game.Hoard;
-import com.hoard.game.hero.Hero;
 import com.hoard.rpg.Haunts;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -44,7 +43,7 @@ public final class Camps {
     }
 
     private static NBTTagCompound page(EntityPlayerMP p) {
-        return Hero.of(p).page("camps");
+        return com.hoard.game.coop.Country.page(p, "camps");
     }
 
     private static byte[] states(EntityPlayerMP p, Haunts.Camp c) {
