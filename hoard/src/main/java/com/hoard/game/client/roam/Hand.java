@@ -119,8 +119,9 @@ public final class Hand implements Eyes.Prop {
         float dt = last < 0 ? 0 : Math.max(0, Math.min(.1f, s.time - last));
         last = s.time;
         remember(p, dt);
-        if (now == null) seek(s, p, dt);
-        else direct(s, p, dt);
+        // One that only waits, out of sight, gives way to one that matters more.
+        if (now == null || !now.begun && now.dear == 0 && !seen(s, now.x, now.y + 1.4, now.z)) seek(s, p, dt);
+        if (now != null) direct(s, p, dt);
         Asides.frame(s, p, dt);
         Town.frame(s, p, dt);
         Trust.frame(s, p, dt);
@@ -248,7 +249,7 @@ public final class Hand implements Eyes.Prop {
     private void seek(Stage s, EntityPlayerSP p, float dt) {
         if ((wait -= dt) > 0) return;
         wait = .8f;
-        if (called != null) {
+        if (called != null && now == null) {
             for (Play o : Plays.all()) if (o.id.equals(called)) {
                 double r = Math.toRadians(p.rotationYaw), far = (o.least + o.most) / 2;
                 o.x = p.posX - Math.sin(r) * far;
@@ -266,7 +267,7 @@ public final class Hand implements Eyes.Prop {
         double nearest = 1e9;
         double[] where = null;
         for (Play o : Plays.all()) {
-            if (sincePlay < o.after - 15 || Ours.TALE.flag("play." + o.id) || !o.may()) continue;
+            if (now != null && o.dear == 0 || sincePlay < o.after - 15 || Ours.TALE.flag("play." + o.id) || !o.may()) continue;
             List<double[]> at = new ArrayList<double[]>();
             Places.Place m = Hoard.places().one(o.mark);
             if (m != null) at.add(new double[]{m.x, m.y, m.z, m.yaw});
