@@ -26,7 +26,7 @@ void main() {
         q += 26.0 * vec2(value(q * .018), value(q * .018 + 50.0));
         float n = value(q * vec2(.012, .035)) * .6 + value(q * vec2(.045, .12) + 30.0) * .28 + value(q * vec2(.17, .4) + 70.0) * .12;
         float cover = floor(smoothstep(.5, .78, n) * 4.0 + .5) / 4.0;
-        float west = .5 + .5 * dot(normalize(dir.xz), normalize(uSunSeen.xz)), near = pow(west, 3.0);
+        float west = .5 + .5 * dot(normalize(dir.xz + 1e-5), normalize(uSunSeen.xz)), near = pow(west, 3.0);
         vec3 lit1 = mix(uEast * 1.5 + uZenith * .6, uWest * 1.25 + vec3(.0), near) + uSunColour * .12;
         c = mix(c, lit1, cover * .5 * smoothstep(.015, .14, dir.y) * (1.0 - .5 * smoothstep(.5, 1.0, dir.y)));
     }

@@ -79,9 +79,11 @@ public final class NameBoard extends Board {
         return false;
     }
 
-    /** There is no getting out of it. */
+    /** There is no getting out of it, but whoever cannot think of anything is not kept here either. */
     @Override
     public boolean back() {
+        if (name.trim().isEmpty()) name = "Ember";
+        finish();
         return true;
     }
 

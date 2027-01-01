@@ -37,6 +37,7 @@ public final class Client extends Common {
         paulscode.sound.SoundSystemConfig.setNumberStreamingChannels(6);
         paulscode.sound.SoundSystemConfig.setNumberNormalChannels(26);
         Round.use();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Round.Again());
         // Neither is ever drawn by Minecraft, so there is no model for it to look for.
         net.minecraft.client.renderer.block.statemap.StateMapperBase none = new net.minecraft.client.renderer.block.statemap.StateMapperBase() {
             @Override
