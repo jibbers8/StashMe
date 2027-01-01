@@ -272,14 +272,14 @@ public final class Renderer {
     private float beams;
     private final java.nio.FloatBuffer beam = org.lwjgl.BufferUtils.createFloatBuffer(12), beamWay = org.lwjgl.BufferUtils.createFloatBuffer(12), beamLight = org.lwjgl.BufferUtils.createFloatBuffer(9);
 
-    /** The forge the giants left is dark, but it has a hole in its roof for the smoke and flues that lie along the evening, and what comes in there shows how big it is. */
+    /** The hall the giants left is dark, but it has a hole in its roof for the smoke and flues that lie along the evening, and what comes in there shows how big it is. */
     private void hall(Stage s) {
         beams = 0;
         if (forge == null) return;
         double e = s.x - forge.x, n = s.z - forge.z;
-        // It comes up as one walks in at the door in the south.
-        if (Math.abs(e) > 34 || n < -30 || n > 44 || s.y < forge.y - 6 || s.y > forge.y + 34) return;
-        beams = (float) Math.min(1, (44 - n) / 12);
+        // It comes up as one climbs in from the lower hall in the south.
+        if (Math.abs(e) > 34 || n < -30 || n > 31 || s.y < forge.y - 6 || s.y > forge.y + 34) return;
+        beams = (float) Math.min(1, (31 - n) / 7);
         beam.clear();
         beamWay.clear();
         beamLight.clear();
