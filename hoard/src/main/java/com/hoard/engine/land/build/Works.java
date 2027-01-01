@@ -10,6 +10,9 @@ class Works extends Plot {
         super(c, ox, oz, turn);
     }
 
+    /** Between the merlons as well it is higher than anybody jumps: nobody goes over the edge of this place by mistake. */
+    boolean shut;
+
     @Override
     Works at(int u, int w, int more) {
         return new Works(c, x(u, w), z(u, w), turn + more);
@@ -80,7 +83,7 @@ class Works extends Plot {
                 if (Math.floorMod((int) Math.round(Math.atan2(b, a) * (r + 1) / 1.35), 2) == 0) {
                     set(u + a, top + 1, w + b, m);
                     set(u + a, top + 2, w + b, trim, Form.SLAB);
-                }
+                } else if (shut) set(u + a, top + 1, w + b, trim, Form.SLAB);
             }
     }
 
@@ -103,7 +106,7 @@ class Works extends Plot {
             if (i % 3 != 2 || i == n) {
                 set(u, y + 1, w, m);
                 set(u, y + 2, w, trim, Form.SLAB);
-            }
+            } else if (shut) set(u, y + 1, w, trim, Form.SLAB);
         }
     }
 
@@ -157,7 +160,7 @@ class Works extends Plot {
             if (i % 3 != 2) {
                 set(a, walk + 1, b, m);
                 set(a, walk + 2, b, trim, Form.SLAB);
-            }
+            } else if (shut) set(a, walk + 1, b, trim, Form.SLAB);
             set(u + DU[in] * 4, walk, w + DW[in] * 4, trim, Form.SLAB);
         }
     }
