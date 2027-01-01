@@ -274,6 +274,30 @@ public final class Combat {
         if (f.kit.knows(Skill.LINGER) && !near.isEmpty() && near.get(0).prime() == Blow.Prime.NONE) prime(f, near.get(0), p);
     }
 
+    /** One whom somebody of ours has thrown has run into a friend of his, or, with null, into a wall. */
+    public static void bowled(EntityPlayerMP by, EntityFoe one, EntityFoe into, double speed) {
+        Fighter f = Fighter.of(by);
+        Vec3 from = new Vec3(one.posX, one.posY + one.height * .5, one.posZ);
+        float harm = com.hoard.rpg.Bowl.harm(speed), poise = com.hoard.rpg.Bowl.poise(speed);
+        Vec3 at = into == null ? from : new Vec3((one.posX + into.posX) / 2, one.posY + Math.min(one.height, into.height) * .6, (one.posZ + into.posZ) / 2);
+        tell(f, into == null ? "wall" : "bowl", at, one);
+        if (into != null) {
+            hurtBy(f, into, "bowl", harm, poise, com.hoard.rpg.Bowl.on(speed), from);
+            into.stagger(com.hoard.rpg.Bowl.STAGGERS);
+        }
+        hurtBy(f, one, into == null ? "wall" : "bowl", harm, poise, 0, at);
+        one.stagger(com.hoard.rpg.Bowl.STAGGERS);
+    }
+
+    /** And one who was thrown off something has arrived below. */
+    public static void dropped(EntityPlayerMP by, EntityFoe one, double blocks) {
+        Fighter f = Fighter.of(by);
+        Vec3 at = new Vec3(one.posX, one.posY + .2, one.posZ);
+        tell(f, "drop", at, one);
+        hurtBy(f, one, "drop", com.hoard.rpg.Bowl.drop(blocks), 20, 0, at);
+        one.stagger(com.hoard.rpg.Bowl.STAGGERS);
+    }
+
     private static void hurtBy(Fighter f, EntityFoe e, String by, float harm, float poise, float shove, Vec3 from) {
         Blow b = new Blow(f == null ? null : f.p, harm, poise, shove);
         b.by = by;

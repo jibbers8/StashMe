@@ -91,6 +91,18 @@ final class Offs {
             Noises.at("arc", x, y, z, 1.4f, 1);
             Feel.rattle(.35f);
             Feel.flash(.8f, .78f, 1, .2f, .08f);
+        } else if (what.equals("bowl") || what.equals("wall") || what.equals("drop")) {
+            boolean wall = what.equals("wall"), drop = what.equals("drop");
+            String made = e instanceof com.hoard.game.foe.EntityFoe ? ((com.hoard.game.foe.EntityFoe) e).kind.made : "flesh";
+            if (!drop) {
+                Fx.mote("star").at(x, y, z).size(1.5, -6).turn(Fx.R.nextInt(45), 0).colour(0xFFF0D0).glow(2.2, 1).life(.11).fade(0);
+                Fx.mote("ring").at(x, y, z).size(.3, 11).colour(0xFFE8C8).glow(1.3, .7).life(.16);
+            }
+            Fx.dust(x, g, z, drop ? 1.4 : .9, drop ? 4 : 2.5);
+            Fx.crumbs(x, drop ? g : y, z, wall || drop ? 16 : 7, 3.5, 3);
+            Noises.at("hit." + made + ".heavy", x, y, z, 1, wall ? .8f : .9f);
+            Noises.at(wall || drop ? "land" : "hit.wood", x, y, z, .9f, drop ? .75f : .85f);
+            if (Minecraft.getMinecraft().thePlayer.getDistanceSq(x, y, z) < 14 * 14) Feel.rattle(drop ? .3f : .22f);
         } else if (what.equals("blast")) {
             off("burning", x, y, z, on);
             // And the lightning runs out of the fire on every side.

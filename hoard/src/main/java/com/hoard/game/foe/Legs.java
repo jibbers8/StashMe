@@ -1,8 +1,13 @@
 package com.hoard.game.foe;
 
+import com.hoard.game.fight.Combat;
+import com.hoard.rpg.Bowl;
+
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.MathHelper;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -70,6 +75,64 @@ final class Legs {
         return x * x + z * z;
     }
 
+    /** Who threw it, for how long it may still run into something, and from how high. */
+    private EntityPlayerMP by;
+    private int flies;
+    private double from;
+    private boolean fell;
+    private final List<EntityFoe> met = new ArrayList<EntityFoe>();
+
+    /** Thrown by one of us, hard enough to matter to whatever is in the way. */
+    void thrown(EntityPlayerMP who, double lift) {
+        by = who;
+        flies = Bowl.LASTS;
+        from = me.posY;
+        fell = false;
+        met.clear();
+        if (lift > 0 && me.onGround) {
+            vy = Math.max(vy, lift);
+            me.onGround = false;
+            me.setPosition(me.posX, me.posY + .05, me.posZ);
+        }
+    }
+
+    /** What it ran into, and how far it came down. */
+    private void flies(double speed, boolean wall) {
+        if (me.isInWater()) {
+            by = null;
+            return;
+        }
+        if (flies > 0) {
+            flies--;
+            if (wall && speed >= Bowl.FLIES) {
+                flies = 0;
+                thrownX *= -.15;
+                thrownZ *= -.15;
+                Combat.bowled(by, me, null, speed);
+            } else if (speed >= Bowl.FLIES) for (EntityFoe o : new ArrayList<EntityFoe>(Foes.near(me))) {
+                double dx = o.posX - me.posX, dz = o.posZ - me.posZ, r = (me.width + o.width) / 2 + .2;
+                if (o == me || o.isDead || o.dying >= 0 || o.away || met.contains(o) || sq(dx, dz) > r * r || o.posY > me.posY + me.height || o.posY + o.height < me.posY || dx * thrownX + dz * thrownZ < 0) continue;
+                // Past the first it goes on, but not as it did.
+                met.add(o);
+                thrownX *= .35;
+                thrownZ *= .35;
+                Combat.bowled(by, me, o, speed);
+                break;
+            }
+            if (me.isDead) return;
+        }
+        if (!me.onGround) {
+            fell = true;
+            return;
+        }
+        double drop = from - me.posY;
+        from = me.posY;
+        EntityPlayerMP who = by;
+        if (flies == 0) by = null;
+        if (fell && Bowl.drop(drop) > 0) Combat.dropped(who, me, drop);
+        fell = false;
+    }
+
     void shove(double x, double z) {
         thrownX += x;
         thrownZ += z;
@@ -78,7 +141,7 @@ final class Legs {
     /** One tick of it. */
     void tick() {
         double wx = 0, wz = 0;
-        boolean footing = me.onGround || me.isInWater(), busy = me.held() || me.isBroken() || me.flinching() || me.acting();
+        boolean footing = me.onGround || me.isInWater(), busy = me.held() || me.isBroken() || me.flinching() || me.acting() || flies > 0;
         if (!busy && drifting) {
             wx = driftX;
             wz = driftZ;
@@ -121,14 +184,17 @@ final class Legs {
         double x = me.posX, z = me.posZ;
         double mx = (vx + thrownX) / 20, mz = (vz + thrownZ) / 20;
         // Nobody walks off a cliff by himself, or is shoved off one that the player cannot follow him down.
-        if (me.onGround && !me.lunging && mx * mx + mz * mz > 1e-6) {
+        boolean wall = false;
+        if ((me.onGround || by != null) && !me.lunging && mx * mx + mz * mz > 1e-6) {
             double l = Math.sqrt(mx * mx + mz * mz), k = (.35 + l) / l;
-            if (Ways.stand(me.worldObj, MathHelper.floor_double(x + mx * k), MathHelper.floor_double(z + mz * k), (int) Math.round(me.posY * 8), 1, sq(thrownX, thrownZ) > 1 ? 6 : 3, 0, 1) == Ways.NO
+            if (Ways.stand(me.worldObj, MathHelper.floor_double(x + mx * k), MathHelper.floor_double(z + mz * k), (int) Math.round((by != null ? Math.max(from, me.posY) : me.posY) * 8), 1, sq(thrownX, thrownZ) > 1 ? 6 : 3, 0, 1) == Ways.NO
                     && !me.isInWater()) {
+                wall = by != null && Ways.solid(me.worldObj, x + mx * k, me.posY + 1.15, z + mz * k);
                 mx = mz = 0;
                 vx = vz = 0;
             }
         }
+        double speed = Math.sqrt(sq(thrownX, thrownZ));
         me.moveEntity(mx, vy / 20, mz);
         double dx = me.posX - x, dz = me.posZ - z;
         me.walked += Math.sqrt(dx * dx + dz * dz);
@@ -138,6 +204,8 @@ final class Legs {
             thrownX *= .4;
             thrownZ *= .4;
         }
+        if (by != null) flies(speed, wall || me.isCollidedHorizontally);
+        if (me.isDead) return;
         keepOff();
         // Trying to and getting nowhere?
         if (!busy && (going && !there() || drifting) && !(wx == 0 && wz == 0)) {
@@ -285,6 +353,7 @@ final class Legs {
 
     void still() {
         vx = vz = thrownX = thrownZ = vy = 0;
+        by = null;
         path = null;
         stuck = 0;
         going = drifting = false;

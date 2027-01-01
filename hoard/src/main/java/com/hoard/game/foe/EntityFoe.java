@@ -451,7 +451,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         if (band != null && b.from instanceof EntityPlayer) band.hammered(b);
         if (peace && b.from instanceof EntityPlayer) provoke(b.from);
         if (mind.slips(b, wx, wz)) return Blow.Outcome.MISSED;
-        double push = b.shove / (1 + kind.weight * .45) * (broken > 0 ? 1.3 : 1);
+        double push = com.hoard.rpg.Bowl.speed(b.shove, kind.weight, broken > 0);
         if (guard && broken == 0 && flinch == 0 && !b.unstoppable && !b.reckoning && facing(-wx, -wz) > .3) {
             mind.guarded(b);
             if (!b.heavy) {
@@ -482,6 +482,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         // In the middle of a blow that this one does not stop it has its feet planted, or it would only be hitting the air it was pushed out of.
         double give = move != null && broken == 0 && !gives(b) ? .25 : 1;
         legs.shove(wx * push * give, wz * push * give);
+        if (b.from instanceof EntityPlayerMP && com.hoard.rpg.Bowl.flies(push * give, kind.weight)) legs.thrown((EntityPlayerMP) b.from, com.hoard.rpg.Bowl.lift(push * give, kind.weight, b.heavy));
         if (broken == 0) {
             if (foot.gives()) poise -= b.poise / Crowd.poise(friends());
             poiseWait = 50;
