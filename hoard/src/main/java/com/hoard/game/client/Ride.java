@@ -158,12 +158,12 @@ public final class Ride {
         else if (Pup.I.age > 3) flies(p, go, jump, pressed);
         else glides(p, jump, pressed);
         rolled += .05f;
-        boolean roll = !held && Keys.down(Keys.DODGE);
+        boolean roll = !held && Keys.down(Keys.SPRINT);
         if (roll && !rollWas && air && Pup.I.age > 3 && rolled > 1.1f) {
             // Over, and out of the way of it.
             rolled = 0;
             side = Keys.down(mc.gameSettings.keyBindLeft) ? -1 : Keys.down(mc.gameSettings.keyBindRight) ? 1 : side == 0 ? 1 : -side;
-            com.hoard.game.net.Wire.toServer("dodge", null);
+            com.hoard.game.net.Wire.toServer("roll", null);
             beat();
             Noises.near("dodge", 1, .7f);
         }

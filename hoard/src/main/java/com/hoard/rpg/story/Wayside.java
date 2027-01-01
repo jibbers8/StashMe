@@ -16,7 +16,7 @@ public final class Wayside {
 
     /** What we did for him counts, whatever became of the rest of it. */
     public static Knight knight(Predicate<String> flag) {
-        if (flag.test("knight.helped")) return flag.test("got.knight") ? Knight.HOME : Knight.WAITS;
+        if (flag.test("knight.helped")) return flag.test("got.knight") || flag.test("knight.paid") ? Knight.HOME : Knight.WAITS;
         return flag.test("play.knight") ? Knight.HELMET : Knight.TREE;
     }
 

@@ -675,8 +675,12 @@ class Mind {
     private void search() {
         Band b = me.band;
         if (sees && since > 6) {
-            rouse(nearest(), 2);
-            return;
+            net.minecraft.entity.player.EntityPlayer who = nearest();
+            if (who != null) {
+                rouse(who, 2);
+                return;
+            }
+            sees = false;
         }
         if (b == null || since > 200) {
             go(At.HOME);

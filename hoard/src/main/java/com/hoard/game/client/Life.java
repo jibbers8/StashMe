@@ -292,7 +292,7 @@ final class Life implements Eyes.Prop {
         /** How near we can come before it goes. Creeping up on it helps. */
         double nerve(EntityPlayerSP p) {
             double n = kind.equals("stag") ? 17 : kind.equals("deer") ? 14 : bird ? 7 : kind.equals("sheep") ? 3.2 : kind.equals("hare") ? 3.6 : kind.equals("fox") ? 8 : kind.equals("heron") ? 10 : kind.equals("frog") ? 2.6 : kind.equals("goose") ? 0 : wet ? 5 : kind.equals("chicken") ? 2.4 : 1.3;
-            return p.isSneaking() ? n * .45 : p.isSprinting() ? n * 1.35 : n;
+            return p.isSneaking() ? n * .45 : Fight.I.sprinting() ? n * 1.35 : n;
         }
 
         /** Where somebody is that it does not like, into flock.from, and whether it is that near. */

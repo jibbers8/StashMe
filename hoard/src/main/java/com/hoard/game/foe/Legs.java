@@ -100,6 +100,7 @@ final class Legs {
     private void flies(double speed, boolean wall) {
         if (me.isInWater()) {
             by = null;
+            flies = 0;
             return;
         }
         if (flies > 0) {
@@ -354,6 +355,7 @@ final class Legs {
     void still() {
         vx = vz = thrownX = thrownZ = vy = 0;
         by = null;
+        flies = 0;
         path = null;
         stuck = 0;
         going = drifting = false;
