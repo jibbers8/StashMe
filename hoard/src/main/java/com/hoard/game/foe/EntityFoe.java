@@ -674,7 +674,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             if (what.equals("attack") || what.equals("roar") || what.equals("breath") || what.equals("alert") || what.equals("hurt") && ticksExisted < quiet) return;
             quiet = ticksExisted + 45;
         }
-        Foes.noise(worldObj, kind.voice + "." + what, posX, posY + height * .8, posZ, kind.weight >= 4 ? 2 : 1, pitch * (.92f + rand.nextFloat() * .16f));
+        Foes.noise(worldObj, kind.voice + "." + what, posX, posY + height * .8, posZ, kind.weight >= 4 || kind.way == Foe.Way.RANGED && what.equals("attack") ? 2 : 1, pitch * (.92f + rand.nextFloat() * .16f));
     }
 
     // ---- doing something
