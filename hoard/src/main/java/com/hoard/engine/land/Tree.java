@@ -256,9 +256,12 @@ final class Tree {
                 if (f > 0 && (g < -5 || g > 4)) continue;
                 double up = f <= 0 ? 1 : Math.min(most, thick * (1.1 + 1.5 * ridge)) * (1 - f) * (1 - f) + Math.min(2, g) * f;
                 int high = f <= 0 ? 1 : (int) Math.floor(up + .25);
+                boolean half = f > 0 && high >= g && up + .25 - high > .5;
+                // Where it has run out the lawn begins, and not a ring of bark let into it
+                if (f > 0 && high <= g && !half) continue;
                 // No stilts on a slope: what is out from the trunk begins at the ground there
                 for (int y = Math.min(0, g) - 1; y < high; y++) wood(x, y, z, dz / thick);
-                if (f > 0 && high >= g && up + .25 - high > .5 && get(x, high, z) == 0) set(x, high, z, bark.cell(Form.SLAB));
+                if (half && get(x, high, z) == 0) set(x, high, z, bark.cell(Form.SLAB));
             }
         // A young one has no more than a few humps round it, not on every side
         if (roots == 0 && thick < .8) for (int k = 0; k < 4; k++) {
@@ -319,7 +322,15 @@ final class Tree {
             if (d < (c[3] + wide) * .5) return;
         }
         clumps.add(new double[]{x, y, z, wide});
-        if (r.nextDouble() < bare) return;
+        if (r.nextDouble() < bare) {
+            // Twigs, where the leaves have gone. With numbers of their own, or every tree after this would be another.
+            Random own = new Random(Noise.hash(ox + floor(x), oy + floor(y), oz + floor(z)));
+            for (int k = 0; k < 5; k++) {
+                double a = own.nextDouble() * Math.PI * 2, l = 1.2 + own.nextDouble() * wide * .8;
+                limb(x, y, z, x + Math.cos(a) * l, y + own.nextDouble() * l * .9, z + Math.sin(a) * l, .15, .1);
+            }
+            return;
+        }
         clump(x, y, z, wide, Math.max(1.3, wide * flat), leaf.length == 1 || r.nextDouble() > .3 ? 0 : 1 + r.nextInt(leaf.length - 1));
     }
 
@@ -563,7 +574,9 @@ final class Tree {
         for (int d = 0; d < 4; d++) set(tx + (d == 0 ? 1 : d == 1 ? -1 : 0), top - 1, tz + (d == 2 ? 1 : d == 3 ? -1 : 0), Vox.PINE_LEAF.cell());
         if (snow > 0) for (int i = 0; i < many; i++) {
             int k = used[i], up = k + this.wide * this.wide;
-            if (Vox.of(box[k] & 255) == Vox.PINE_LEAF && (up >= box.length || box[up] == 0) && r.nextDouble() < snow) box[k] = (short) Vox.PINE_SNOW.cell();
+            if (Vox.of(box[k] & 255) != Vox.PINE_LEAF || up < box.length && box[up] != 0) continue;
+            // Whole boughs of it, not every leaf for itself.
+            if (Noise.value((ox + k % this.wide) / 3.0, k / this.wide / this.wide / 2.0, (oz + k / this.wide % this.wide) / 3.0, 405) < snow * .8) box[k] = (short) Vox.PINE_SNOW.cell();
         }
         return end();
     }
