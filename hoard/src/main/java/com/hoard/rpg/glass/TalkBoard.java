@@ -191,7 +191,9 @@ public class TalkBoard extends Board {
         } else if (full() && wait > .3f) {
             String key = host.key("key.hoard.talk");
             c.push(0, 0, Math.min(1, (wait - .3f) * 4));
-            com.hoard.engine.glass.Keys.draw(c, key, Math.round(x + end + 8), Math.round(y - 14) + (int) (time * 2.4f) % 2, 1, false);
+            // After the last word, or under it if the glass ends there.
+            boolean room = x + end + 8 + com.hoard.engine.glass.Keys.width(key) < w - 4;
+            com.hoard.engine.glass.Keys.draw(c, key, Math.round(room ? x + end + 8 : x), Math.round(room ? y - 14 : y) + (int) (time * 2.4f) % 2, 1, false);
             c.pop();
         }
         c.pop();
@@ -218,7 +220,7 @@ public class TalkBoard extends Board {
             return true;
         }
         // E, space or enter.
-        if (code == 57 || code == 28 || String.valueOf(letter).equalsIgnoreCase(host.key("key.hoard.talk"))) {
+        if (code == 57 || code == 28 || host.is("key.hoard.talk", letter, code)) {
             on();
             return true;
         }

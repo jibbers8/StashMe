@@ -157,7 +157,8 @@ public class TitleBoard extends Board {
         int bw = Math.min(124, (w - 50) / 3), bh = Math.min(150, h - 74), x = (w - bw * 3 - 20) / 2, y = (h - bh) / 2 + 4;
         c.push(0, 0, in);
         c.fill(0, 0, w, h, 0x70150D16);
-        Letters.QUILL.rimmed(c, burning >= 0 ? "Burn this one? It cannot be unburnt." : "Three books. Take one down.", (w - Letters.QUILL.width(burning >= 0 ? "Burn this one? It cannot be unburnt." : "Three books. Take one down.")) / 2, y - 24, Inks.PALE);
+        String ask = burning >= 0 ? "Burn this one? It cannot be unburnt." : "Three books. Take one down.";
+        Letters.QUILL.rimmed(c, ask, (w - Letters.QUILL.width(ask)) / 2, y - 24, Inks.PALE);
         c.pop();
         for (int i = 0; i < books.size(); i++) {
             float late = 1 - (float) Math.pow(1 - Math.max(0, Math.min(1, turned * 3.5f - i * .18f)), 3);
@@ -190,7 +191,9 @@ public class TitleBoard extends Board {
             Letters.QUILL.middle(c, "Begin", x + bw / 2, y + bh / 2 + 4, hot ? Inks.WAX : Inks.INK_SOFT);
         } else {
             c.pic(Icons.of(b.dragonIcon), x + bw / 2 - 8, y + 34);
-            Letters.QUILL.middle(c, b.dragon, x + bw / 2, y + 53, Inks.INK);
+            // It may be called something long, and then it is written small.
+            boolean large = Letters.QUILL.width(b.dragon) <= bw - 12;
+            (large ? Letters.QUILL : Letters.PLAIN).middle(c, large ? b.dragon : Letters.PLAIN.head(b.dragon, bw - 10), x + bw / 2, y + (large ? 53 : 57), Inks.INK);
             Letters.PLAIN.middle(c, b.place, x + bw / 2, y + 73, Inks.INK_SOFT);
             Letters.PLAIN.middle(c, b.played, x + bw / 2, y + 85, Inks.INK_FAINT);
             // A seal for each hoard that has gone home.

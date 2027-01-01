@@ -230,8 +230,15 @@ public final class HearthPage extends Board {
             if (tag[i] == null) continue;
             ChartView.slip(c, tag[i], tx[i], ty[i], cx0, cy0, cw, ch, i == 1 ? Inks.WAX : 0xFF2A1C1E);
         }
+        if (since < 4) {
+            String how = "Pull it about. The wheel goes nearer.";
+            Letters.PLAIN.draw(c, how, cx0 + cw - 6 - Letters.PLAIN.width(how), cy0 + ch - 14, Inks.INK_SOFT, -1, 0xD0E8D4A4);
+        }
         c.unclip();
         Letters.QUILL.middle(c, name, w / 2, y + 9, Inks.WAX);
+        String back = "[Esc] Back";
+        boolean out = spot("back", x + 8, y + 6, Letters.PLAIN.width(back) + 8, 18, this::back);
+        Letters.PLAIN.draw(c, back, x + 12, y + 11, out ? Inks.WAX : Inks.INK_FAINT);
         c.pop();
     }
 

@@ -101,6 +101,9 @@ public final class PackBoard extends Board {
         }
         c.pic(Sheets.vellum(sw, sh, 40 + (map ? 1 : 0)), sx, sy, Inks.alpha(-1, rise(sized)));
         tabs(sx, sy, sw);
+        // For whoever has only the mouse in hand.
+        boolean out = spot("shut", sx + sw - 16, sy + 3, 13, 13, this::shut);
+        Letters.PLAIN.draw(c, "x", sx + sw - 12, sy + 5, out ? Inks.WAX : Inks.INK_FAINT);
         x = sx + 14;
         y = sy + 36;
         pw = sw - 28;
@@ -208,8 +211,9 @@ public final class PackBoard extends Board {
         }
         Weapon v = Weapons.of(wid), now = Weapons.of(bag.hand[slot]);
         boolean other = !wid.equals(bag.hand[slot]) && !bag.hand[slot].isEmpty();
-        weapon(v, bag.level(wid), other ? Compare.words(now, bag.level(now.id), v, bag.level(wid)) : null, other ? "Next to " + now.name : null);
-        foot(wid.equals(bag.hand[0]) || wid.equals(bag.hand[1]) ? wid.equals(bag.hand[bag.held]) ? "In your hand now" : "On your back" : "Click for place " + (slot + 1) + ", right click for " + (2 - slot));
+        String foot = wid.equals(bag.hand[0]) || wid.equals(bag.hand[1]) ? wid.equals(bag.hand[bag.held]) ? "In your hand now" : "On your back" : "Click: hand " + (slot + 1) + ". Right click: hand " + (2 - slot) + ".";
+        foot(foot);
+        weapon(v, bag.level(wid), other ? Compare.words(now, bag.level(now.id), v, bag.level(wid)) : null, other ? "Next to " + now.name : null, y + ph - 2 - Letters.PLAIN.wrap(foot, rw()).size() * 11);
     }
 
     private void equip(int to, String id) {
@@ -231,32 +235,34 @@ public final class PackBoard extends Board {
         for (int i = 0; i < l.size(); i++) Letters.PLAIN.draw(c, l.get(i), rx(), y + ph - 9 - (l.size() - 1 - i) * 11, Inks.INK_FAINT);
     }
 
-    private void weapon(Weapon v, int level, String compare, String to) {
+    /** What there is no room for above `low` is left out, the least first: how it is next to the other, the three bars, and last of all what it says for itself. */
+    private void weapon(Weapon v, int level, String compare, String to, int low) {
         int at = y - 1, rx = rx(), rw = rw();
         at += Parts.title(c, v.name, rx, at, rw - 20, Inks.INK);
         c.pic(Icons.of("weapon." + v.id), rx + rw - 17, y - 2);
         Letters.PLAIN.draw(c, v.family.name, rx, at, Inks.INK_FAINT);
         Parts.pips(c, level, rx + rw - 30, at + 2, Weapon.MOST);
         at += 14;
-        for (String s : Letters.QUILL.wrap(v.how, rw)) {
-            Letters.QUILL.draw(c, s, rx, at, Inks.WAX);
-            at += 15;
+        Letters f = rw < 130 ? Letters.PLAIN : Letters.QUILL;
+        for (String s : f.wrap(v.how, rw)) {
+            f.draw(c, s, rx, at, Inks.WAX);
+            at += f.line - (f == Letters.QUILL ? 2 : 0);
         }
         at += 2;
-        at += Parts.words(c, v.says, rx, at, rw, Inks.INK_SOFT) + 5;
+        if (at + 11 * Letters.PLAIN.wrap(v.says, rw).size() <= low) at += Parts.words(c, v.says, rx, at, rw, Inks.INK_SOFT) + 5;
         String[] w = {"Quick", "Long", "Heavy"};
         int[] n = {v.quick, v.reach, v.heavy};
-        for (int i = 0; i < 3; i++) {
+        if (at + 30 <= low) for (int i = 0; i < 3; i++) {
             Letters.PLAIN.draw(c, w[i], rx, at, Inks.INK_SOFT);
             for (int k = 0; k < 5; k++) c.fill(rx + 36 + k * 10, at + 2, 8, 4, k < n[i] ? Inks.INK_SOFT : 0x40836A54);
             at += 10;
         }
         at += 4;
-        if (compare != null && at + 24 < y + ph - 20) {
+        if (compare != null && at + 11 + 11 * Letters.PLAIN.wrap(compare, rw).size() <= low) {
             Letters.PLAIN.draw(c, to, rx, at, Inks.INK_FAINT);
             at += 11;
             at += Parts.words(c, compare, rx, at, rw, Inks.WAX);
-        } else if (at + 22 < y + ph - 14) Parts.words(c, Compare.heavy(v), rx, at, rw, Inks.INK_FAINT);
+        } else if (at + 11 * Letters.PLAIN.wrap(Compare.heavy(v), rw).size() <= low) Parts.words(c, Compare.heavy(v), rx, at, rw, Inks.INK_FAINT);
     }
 
     private void page(String over, String icon, String name, String under, String says, String more, String foot) {
@@ -419,7 +425,7 @@ public final class PackBoard extends Board {
         if (s != null) {
             Letters.QUILL.draw(c, s.name, x, fy, Inks.INK);
             boolean ours = bag.skills.contains(s), open = s.open(bag.skills);
-            String t = ours ? "Known" : !open ? "First, " + s.needs() + " others of " + s.branch.name : bag.points < 1 ? "For when you next learn something" : ("k:" + s.id).equals(asked) ? "Once more, and it is yours" : "Click to learn it";
+            String t = ours ? "Known" : !open ? "First, " + s.needs() + " others of " + s.branch.name : bag.points < 1 ? "You need something learned first" : ("k:" + s.id).equals(asked) ? "Click again to learn it" : "Click to learn it";
             Weapon now = Weapons.of(bag.hand[bag.held]);
             if (s.edge() && !("k:" + s.id).equals(asked) && (ours || open && bag.points > 0) && now != null && (now.family == com.hoard.rpg.Family.BOW || now.family == com.hoard.rpg.Family.STAFF)) t = "Not with what you are holding";
             Letters.PLAIN.draw(c, t, x + pw - Letters.PLAIN.width(t), fy + 3, open && bag.points > 0 ? Inks.WAX : Inks.INK_FAINT);
@@ -633,12 +639,11 @@ public final class PackBoard extends Board {
 
     @Override
     public boolean key(char letter, int code) {
-        String k = String.valueOf(letter).toUpperCase();
-        if (code == 15 || k.equals(host.key("key.hoard.pack"))) {
+        if (code == 15 || host.is("key.hoard.pack", letter, code)) {
             shut();
             return true;
         }
-        if (k.equals(host.key("key.hoard.map"))) {
+        if (host.is("key.hoard.map", letter, code)) {
             if (page == MAP) shut();
             else turn(MAP);
             return true;

@@ -317,7 +317,7 @@ public final class Glass {
         if (e.gui instanceof GuiGameOver) {
             e.gui = new Dark();
             later(() -> mc.thePlayer.respawnPlayer());
-        } else if (e.gui instanceof GuiIngameMenu) e.gui = new Show(new PauseBoard());
+        } else if (e.gui instanceof GuiIngameMenu) e.gui = new Show(Doors.pause());
         else if (e.gui instanceof GuiContainer || e.gui instanceof GuiChat && !mc.thePlayer.capabilities.isCreativeMode) e.setCanceled(true);
     }
 

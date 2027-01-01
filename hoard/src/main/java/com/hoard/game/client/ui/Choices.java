@@ -171,7 +171,7 @@ public final class Choices {
                 numbers = v > .5f;
             }
         }, "Few", "All");
-        feel("marks", "Marks on enemies", "Large ones differ in shape as well as in colour.", new Dial() {
+        feel("marks", "Marks on enemies", "Large ones can be told apart by shape, not only by colour.", new Dial() {
             public float get() {
                 return marks ? 1 : 0;
             }
@@ -461,7 +461,7 @@ public final class Choices {
                 g.fovSetting = Math.round(30 + 80 * v);
             }
         }, ""));
-        if (Pane.OURS) look.add(plain("window", "The window", "Borderless fills the screen, and other programs are still a moment away. " + Pane.name(), new Dial() {
+        if (Pane.OURS) look.add(plain("window", "The window", "Borderless fills the screen, and lets you switch to other programs at once. " + Pane.name(), new Dial() {
             public float get() {
                 return Pane.asked() || mc.isFullScreen() ? 1 : 0;
             }
@@ -527,7 +527,7 @@ public final class Choices {
     private static final String[][] KEYS = {{"key.forward", "Walk on"}, {"key.back", "Back away"}, {"key.left", "Left"}, {"key.right", "Right"}, {"key.jump", "Jump"}, {"key.hoard.sprint", "Sprint"}, {"key.hoard.sneak", "Sneak"},
             {"key.attack", "Strike"}, {"key.use", "Guard or aim"}, {"key.hoard.spell1", "First spell"}, {"key.hoard.spell2", "Second spell"}, {"key.hoard.spell3", "Third spell"},
             {"key.hoard.dragon", "Your dragon"}, {"key.hoard.drink", "Drink"}, {"key.hoard.first", "First weapon"}, {"key.hoard.second", "Second weapon"}, {"key.hoard.inspect", "Look at weapon"},
-            {"key.hoard.talk", "Talk, take, open"}, {"key.hoard.pack", "Pack"}, {"key.hoard.map", "Map"}, {"key.screenshot", "Take a picture"}, {"key.togglePerspective", "See yourself"}};
+            {"key.hoard.talk", "Talk and take"}, {"key.hoard.pack", "Pack"}, {"key.hoard.map", "Map"}, {"key.screenshot", "Take a picture"}, {"key.togglePerspective", "See yourself"}};
 
     private static SettingsBoard.KeyLine line(final String id, final String label) {
         final KeyBinding k = Controls.find(id);

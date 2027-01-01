@@ -155,6 +155,43 @@ public final class Letters {
         return out;
     }
 
+    /** The same, and broken so that no line is left with one word on it. */
+    public List<String> even(String s, int width) {
+        List<String> l = wrap(s, width);
+        if (l.size() > 1) for (int i = width - 8; i > 60; i -= 8) {
+            List<String> m = wrap(s, i);
+            if (m.size() > l.size()) break;
+            l = m;
+        }
+        return l;
+    }
+
+    /** In the middle and with a rim, in as many lines as that takes. How high they stand. */
+    public int spread(Canvas c, String s, float x, float y, int width, int colour) {
+        int high = 0, apart = line + (this == PLAIN ? 1 : 0);
+        for (String l : even(s, width)) {
+            rimmed(c, l, x - width(l) / 2, y + high, colour);
+            high += apart;
+        }
+        return high;
+    }
+
+    /** As much of its beginning as there is room for. Only for what somebody else has written: our own words have to fit. */
+    public String head(String s, int width) {
+        if (width(s) <= width) return s;
+        int n = s.length();
+        while (n > 0 && width(s.substring(0, n) + "..") > width) n--;
+        return s.substring(0, n) + "..";
+    }
+
+    /** As much of its end as there is room for. */
+    public String tail(String s, int width) {
+        if (width(s) <= width) return s;
+        int n = 0;
+        while (n < s.length() && width(".." + s.substring(n)) > width) n++;
+        return ".." + s.substring(n);
+    }
+
     private static boolean odd(String s) {
         int n = 0;
         for (int i = 0; i < s.length(); i++) if (s.charAt(i) == '*') n++;

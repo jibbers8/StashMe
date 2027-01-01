@@ -157,7 +157,7 @@ public final class ShopPage extends Board {
             return;
         }
         if (!at.startsWith("b:")) {
-            Parts.words(c, shop.equals("smith") ? "Mind the anvil." : shop.equals("chandler") ? "Everything here is wax, and so is the price." : "Wipe your feet.", rx, y, rw, Inks.INK_FAINT);
+            Parts.words(c, shop.equals("smith") ? "Don't lean on that." : shop.equals("chandler") ? "Everything here is wax, and so is the price." : "Wipe your feet.", rx, y, rw, Inks.INK_FAINT);
             return;
         }
         Shops.Ware v = Shops.of(shop, at.substring(2));
@@ -192,7 +192,7 @@ public final class ShopPage extends Board {
         Parts.price(c, cost, rx + (rw - Parts.priceWide(cost)) / 2, bottom - 42, can);
         // A click on the thing takes it in hand; a second one, or the seal, pays.
         boolean hot = spot("pay", rx + rw / 2 - 45, bottom - 29, 90, 18, this::pay);
-        Parts.seal(c, can ? s : "Not enough wax", rx + rw / 2 - 45, bottom - 29, 90, hot || shown.equals(picked), can);
+        Parts.seal(c, can ? s : "Not enough ends", rx + rw / 2 - 45, bottom - 29, 90, hot || shown.equals(picked), can);
     }
 
     /** For what is shown above the seal. */
@@ -268,7 +268,7 @@ public final class ShopPage extends Board {
     /** The key that brought us here takes us away again, though not in the same breath. */
     @Override
     public boolean key(char letter, int code) {
-        if (!String.valueOf(letter).equalsIgnoreCase(host.key("key.hoard.talk"))) return false;
+        if (!host.is("key.hoard.talk", letter, code)) return false;
         if (time > .8f) acts.out();
         return true;
     }

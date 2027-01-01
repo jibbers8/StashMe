@@ -124,6 +124,8 @@ public class Show extends GuiScreen implements Board.Host {
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
+        // One of ours may lie on a button at the side of the mouse.
+        if (button > 1 && board.key((char) 0, button - 100)) return;
         // Told whole pixels, but the mouse knows better, if this is where it is.
         boolean here = Math.abs(x() - mouseX) < 2 && Math.abs(y() - mouseY) < 2;
         board.click(here ? x() : mouseX + .5f, here ? y() : mouseY + .5f, button);
@@ -187,5 +189,11 @@ public class Show extends GuiScreen implements Board.Host {
     @Override
     public String key(String control) {
         return Controls.name(control);
+    }
+
+    @Override
+    public boolean is(String control, char letter, int code) {
+        net.minecraft.client.settings.KeyBinding k = Controls.find(control);
+        return k != null && code != 0 && k.getKeyCode() == code;
     }
 }
