@@ -71,7 +71,7 @@ final class Fires {
     }
 
     /** As the eye goes from one to the next when the third fire is free. */
-    private static final String LINE = "342651";
+    private static final String LINE = "342165";
 
     /** Seen from mountain to mountain. */
     private static void beacon(Stage s, Fire f, float there) {

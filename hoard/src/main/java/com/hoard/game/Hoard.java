@@ -31,17 +31,24 @@ public final class Hoard {
 
     public static final LandBlock LAND = new LandBlock();
     public static final LandWater WATER = new LandWater();
-    private static LandFile land;
-    private static Places places;
+    private static volatile LandFile land;
+    private static volatile Places places;
 
     /** The country itself, which both sides read and nobody changes. */
-    public static synchronized LandFile land() {
+    public static LandFile land() {
+        LandFile l = land;
+        return l != null ? l : read();
+    }
+
+    private static synchronized LandFile read() {
         if (land == null) try {
-            land = LandFile.read(Hoard.class.getResourceAsStream("/assets/hoard/land/country.land"));
-            places = Places.read(Hoard.class.getResourceAsStream("/assets/hoard/land/places.txt"));
+            Places p = Places.read(Hoard.class.getResourceAsStream("/assets/hoard/land/places.txt"));
             // The nave will do, in a country that has no organ in it yet.
-            Places.Place nave = places.one("lair dirge");
-            if (places.one("organ") == null && nave != null) places.mark("organ", nave.x, nave.y, nave.z, nave.yaw, 0);
+            Places.Place nave = p.one("lair dirge");
+            if (p.one("organ") == null && nave != null) p.mark("organ", nave.x, nave.y, nave.z, nave.yaw, 0);
+            places = p;
+            // Last, for nobody waits at the door once it is there.
+            land = LandFile.read(Hoard.class.getResourceAsStream("/assets/hoard/land/country.land"));
         } catch (IOException e) {
             throw new IllegalStateException("The country is missing from the mod", e);
         }

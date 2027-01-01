@@ -357,6 +357,8 @@ public class StoryTest {
         assertEquals(tale.write(), other.write());
         other.read("s road\nj\ns nonsense 4\nrubbish\ns road 3");
         assertEquals(3, other.step("road"));
+        // And what a later version has put there is there when that one comes back.
+        assertTrue(other.write(), other.write().contains("s nonsense 4\n"));
     }
 
     /** Whoever talks has somebody who talks back, and everybody else looks at a place or at nothing. */

@@ -29,6 +29,8 @@ public final class Tale implements Facts {
 
     private final Map<String, Integer> steps = new LinkedHashMap<String, Integer>(), counts = new LinkedHashMap<String, Integer>();
     private final Set<String> flags = new LinkedHashSet<String>();
+    /** Quests a later version of the game has and this one does not, as they stood: carried along for when the later one comes back. */
+    private final Map<String, String> strange = new LinkedHashMap<String, String>();
     /** Each line of the journal that has been written, "road 3", the oldest first. */
     public final List<String> journal = new ArrayList<String>();
     /** The one the glass points at. */
@@ -238,6 +240,7 @@ public final class Tale implements Facts {
     public String write() {
         StringBuilder b = new StringBuilder();
         for (Map.Entry<String, Integer> e : steps.entrySet()) b.append("s ").append(e.getKey()).append(' ').append(e.getValue()).append('\n');
+        for (Map.Entry<String, String> e : strange.entrySet()) b.append("s ").append(e.getKey()).append(' ').append(e.getValue()).append('\n');
         for (Map.Entry<String, Integer> e : counts.entrySet()) b.append("c ").append(e.getKey()).append(' ').append(e.getValue()).append('\n');
         for (String f : flags) b.append("f ").append(f).append('\n');
         for (String j : journal) b.append("j ").append(j).append('\n');
@@ -247,6 +250,7 @@ public final class Tale implements Facts {
 
     public void read(String s) {
         steps.clear();
+        strange.clear();
         counts.clear();
         flags.clear();
         journal.clear();
@@ -258,8 +262,9 @@ public final class Tale implements Facts {
             try {
                 switch (l.charAt(0)) {
                     case 's':
-                        // A quest that a newer version of the game no longer has is forgotten, and so is a step.
-                        if (Quests.has(r.substring(0, sp))) steps.put(r.substring(0, sp), Math.min(Integer.parseInt(r.substring(sp + 1)), Quests.of(r.substring(0, sp)).steps.size()));
+                        // A quest that this version of the game does not have does nothing in it, and a step is forgotten.
+                        if (!Quests.has(r.substring(0, sp))) strange.put(r.substring(0, sp), r.substring(sp + 1));
+                        else steps.put(r.substring(0, sp), Math.min(Integer.parseInt(r.substring(sp + 1)), Quests.of(r.substring(0, sp)).steps.size()));
                         break;
                     case 'c':
                         counts.put(r.substring(0, sp), Integer.parseInt(r.substring(sp + 1)));

@@ -76,17 +76,18 @@ public final class Ours {
             }
         });
         Wire.onClient("woke", t -> {
+            com.hoard.game.client.Ride.down();
             com.hoard.game.client.ui.Curtain.drop();
             Glass.say(t.getBoolean("won") ? "I woke up. My arm aches. I think I was hitting the bench." : "I woke up. The fire's still going. It was only a dream.");
         });
-        Wire.onClient("freed", t -> freed(t.getString("who")));
+        Wire.onClient("freed", t -> freed(t.getString("who"), t.getBoolean("again")));
     }
 
     /** A friend may have done it, at the other end of the country, while we are in a fight: then we keep our eyes and hands, and have the country at once. */
-    private static void freed(String who) {
+    private static void freed(String who, boolean again) {
         if (who.equals("vesper")) {
             if (com.hoard.game.client.ui.Show.now() != null) com.hoard.game.client.ui.Show.open(null);
-            com.hoard.game.client.ui.Hold.take(new Ending());
+            com.hoard.game.client.ui.Hold.take(new Ending(again));
             return;
         }
         com.hoard.engine.land.Places.Place l = com.hoard.game.Hoard.places().one("lair " + who);

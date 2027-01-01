@@ -28,9 +28,12 @@ final class Ending extends Freed {
     private final float all;
     private boolean out, birds;
     private float skip;
+    /** Begun before, and left in the middle of it. */
+    private final boolean again;
 
-    Ending() {
+    Ending(boolean again) {
         super("vesper");
+        this.again = again;
         sea = shot("sight sea", 90, 3, .5f);
         sky = shot("sight vale", 92, -34, 3);
         east = shot("sight vale", 262, 2, 2);
@@ -162,7 +165,7 @@ final class Ending extends Freed {
                 w.pop();
             }
         }
-        if (skip > .05f || t > d + 1 && t < d + 6) {
+        if (skip > .05f || again && t < 5 || t > d + 1 && t < d + 6) {
             String s = "Hold Space to hurry";
             Letters.PLAIN.rimmed(w, s, w.wide - Letters.PLAIN.width(s) - 10, w.high - 14, Inks.alpha(Inks.DIM, .6f));
         }
@@ -176,6 +179,7 @@ final class Ending extends Freed {
         Ours.TALE.raise("dawn");
         Ours.turn++;
         Ours.send("dawn");
+        up();
         Music.only(null);
     }
 

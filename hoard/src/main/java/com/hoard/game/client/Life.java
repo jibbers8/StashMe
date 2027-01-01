@@ -56,7 +56,7 @@ final class Life implements Eyes.Prop {
 
     // ---- who lives where
 
-    /** For a part of the country: a kind, how many at least and at most, and how often it is that one. */
+    /** For a part of the country: a kind, how many at least and at most, and how often it is that one. A fifth number: only once the spring is back. */
     private static final Object[][] WHERE = {
             {"vale", "sheep", 3, 5, 5}, {"vale", "crow", 2, 4, 3}, {"vale", "deer", 2, 3, 1}, {"vale", "hare", 1, 2, 2}, {"vale", "fox", 1, 1, 1},
             {"highwick", "chicken", 2, 4, 4}, {"highwick", "crow", 1, 3, 2}, {"highwick", "cat", 1, 1, 3}, {"highwick", "swallow", 3, 4, 2},
@@ -66,6 +66,7 @@ final class Life implements Eyes.Prop {
             {"rustwood", "deer", 2, 4, 5}, {"rustwood", "stag", 1, 1, 2}, {"rustwood", "crow", 1, 3, 2}, {"rustwood", "owl", 1, 1, 3}, {"rustwood", "fox", 1, 1, 2},
             {"sorrow", "crow", 1, 3, 1}, {"sorrow", "owl", 1, 1, 1}, {"sallows", "crow", 2, 5, 1}, {"sallows", "heron", 1, 1, 1}, {"sallows", "frog", 2, 4, 3}, {"sallows", "dragonflies", 1, 1, 2}, {"cold", "stag", 1, 1, 1}, {"cold", "crow", 1, 2, 2},
             {"westering", "sheep", 3, 5, 3}, {"westering", "crow", 2, 4, 2}, {"downs", "deer", 2, 4, 3}, {"downs", "stag", 1, 1, 1}, {"downs", "crow", 2, 4, 2}, {"downs", "hare", 2, 3, 4},
+            {"rustwood", "swallow", 4, 6, 4, 1}, {"rustwood", "hare", 2, 4, 4, 1}, {"rustwood", "deer", 3, 5, 3, 1}, {"sorrow", "swallow", 3, 5, 4, 1}, {"sorrow", "deer", 2, 4, 3, 1}, {"vale", "swallow", 3, 5, 3, 1},
     };
 
     /** Every kind of beast there may be. */
@@ -88,6 +89,11 @@ final class Life implements Eyes.Prop {
         return best == null ? null : best.name.substring(7);
     }
 
+    /** Whether this row is for there, and for now. */
+    private static boolean lives(Object[] o, String region, Stage s) {
+        return o[0].equals(region) && (o.length < 6 || s.spring > .9f);
+    }
+
     private void more(World w, EntityPlayerSP p, Stage s) {
         for (Places.Place f : like("fire")) if (Math.abs(f.x - p.posX) < 40 && Math.abs(f.z - p.posZ) < 40 && Math.abs(f.y - p.posY) < 14 && none("moths", f.x, f.z, 3)) {
             Beast m = new Beast("moths", null, f.x, f.y + .9, f.z);
@@ -101,16 +107,16 @@ final class Life implements Eyes.Prop {
         String region = region(x, z);
         if (region == null) return;
         int sum = 0;
-        for (Object[] o : WHERE) if (o[0].equals(region)) sum += (Integer) o[4];
+        for (Object[] o : WHERE) if (lives(o, region, s)) sum += (Integer) o[4];
         if (sum == 0) return;
         int pick = R.nextInt(sum);
         Object[] what = null;
-        for (Object[] o : WHERE) if (o[0].equals(region) && what == null && (pick -= (Integer) o[4]) < 0) what = o;
+        for (Object[] o : WHERE) if (what == null && lives(o, region, s) && (pick -= (Integer) o[4]) < 0) what = o;
         String kind = (String) what[1];
         // They keep away from their own kind's other families, from hearths unless they live there, and from anywhere with goblins in it.
         if (!none(kind, x, z, kind.equals("cat") ? 60 : 34)) return;
         if (!Roles.has(kind)) return;
-        boolean tame = kind.equals("cat") || kind.equals("chicken") || kind.equals("swallow");
+        boolean tame = kind.equals("cat") || kind.equals("chicken") || kind.equals("swallow") && what.length < 6;
         boolean home = false;
         for (Places.Place h : like("hearth")) if (Math.hypot(h.x - x, h.z - z) < 26) home = true;
         if (home != tame) return;
@@ -120,7 +126,8 @@ final class Life implements Eyes.Prop {
         for (int i = 0; i < many; i++) {
             double bx = x + (i == 0 ? 0 : R.nextGaussian() * 3.2), bz = z + (i == 0 ? 0 : R.nextGaussian() * 3.2);
             double by;
-            if (kind.equals("swallow")) by = p.posY + 11;
+            // In the wood they are over the trees.
+            if (kind.equals("swallow")) by = p.posY + (tame ? 11 : 20);
             else if (kind.equals("owl")) by = Sight.bough(bx, Haunts.ground(Hoard.land(), (int) bx, (int) bz), bz);
             else if (kind.equals("duck") || kind.equals("dragonflies") || kind.equals("heron")) by = water(w, bx, p.posY, bz, kind.equals("heron"));
             else {

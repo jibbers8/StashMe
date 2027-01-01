@@ -430,6 +430,7 @@ public final class Glass {
             if (in) hintWas = mc.gameSettings.showInventoryAchievementHint;
             mc.gameSettings.showInventoryAchievementHint = !in && hintWas;
             if (in) com.hoard.game.Hardness.say(Choices.hard);
+            if (in && !mc.isIntegratedServerRunning()) com.hoard.game.coop.Same.say();
             hud = new Hud();
             here = "";
             SAID.clear();

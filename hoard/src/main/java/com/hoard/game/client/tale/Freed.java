@@ -68,6 +68,11 @@ class Freed implements Hold.Scene {
             add("sight sallows", 0, 5, 0, 0, 3, 8, 172, -2, 8, -12, 66, 6);
             Places.Place l = Hoard.places().one("lair dirge");
             add(l.x + 70, l.y + 34, l.z + 30, -6, 12, 0, 110, 0, -8, -20, 68, 6);
+            // And those we know by name, from where the queue was.
+            if (Ours.TALE.step("dead") < 0 || Ours.TALE.step("dead") > 2) {
+                add("person quill", 10, 3, 5.5, -1.5, 1, 0, 101, 3, -3, -30, 62, 6.5);
+                named = shots.size() - 1;
+            }
             add("sight vale", 0, 6, 0, 0, 2, 0, 120, -10, 14, -18, 70, 6);
         } else if (who.equals("kiln")) {
             word = "Fire";
@@ -106,6 +111,8 @@ class Freed implements Hold.Scene {
     private Locks opens;
     private float from;
     private boolean gone;
+    /** Which look is at the dead we have talked to. */
+    private int named = -1;
     private String says = "", where = "";
     /** The look that is on, for how long it has been kept dark, and whether it still is: until its country is there to be seen. */
     private int shot = -1;
@@ -139,8 +146,8 @@ class Freed implements Hold.Scene {
         if (who.equals("dirge")) return Math.min(1, t / 26);
         // Each beacon as we come to it.
         float at = t;
-        for (int i = 0; i < 6 && i < shots.size(); at -= shots.get(i++).long_)
-            if (at < shots.get(i).long_) return (i + Camera.smooth(Math.max(0, Math.min(1, (at - .7f) / .9f)))) / 6;
+        for (int i = 0; i < shots.size(); at -= shots.get(i++).long_)
+            if (at < shots.get(i).long_) return (i + Camera.smooth(Math.max(0, Math.min(1, (at - .7f) / .9f)))) / shots.size();
         return 1;
     }
 
@@ -180,6 +187,7 @@ class Freed implements Hold.Scene {
                 break;
             }
             holds = false;
+            if (i == named) Folk.rise();
             // A blink between one look and the next.
             s.dark = Math.max(s.dark, 1 - Math.min(1, Math.min(at * 3.2f, i == shots.size() - 1 ? 1 : (o.long_ - at) * 3.2f)));
             if (beacons <= i && lit.contains(o) && at > .8f && (opens == null || t < from)) {
@@ -225,7 +233,13 @@ class Freed implements Hold.Scene {
         if (over()) end();
     }
 
+    /** We have our own eyes back: whatever is after us may be after us again, in a moment. */
+    static void up() {
+        com.hoard.game.net.Wire.toServer("up", new net.minecraft.nbt.NBTTagCompound());
+    }
+
     protected void end() {
+        up();
         Music.only(null);
         if (Sky.coming.equals(who) && !who.equals("dirge")) Sky.coming = "";
         else after = true;

@@ -506,6 +506,7 @@ public final class Story implements Tale.Hands {
         ending = true;
         NBTTagCompound t = new NBTTagCompound();
         t.setString("who", "vesper");
+        t.setBoolean("again", true);
         Wire.to(p, "freed", t);
     }
 

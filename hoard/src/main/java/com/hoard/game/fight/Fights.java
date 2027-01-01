@@ -83,10 +83,12 @@ public final class Fights {
         });
         Wire.onServer("herd", (p, t) -> {
             EntityFoe e = foe(p, t);
-            if (e != null) e.pull(new net.minecraft.util.Vec3(p.posX, p.posY, p.posZ));
+            Fighter f = Fighter.of(p);
+            // The long hook of the one and the bolt of the other, and nothing else one carries.
+            if (e != null && !f.isDying() && (carries(f, "briar") || carries(f, "crook")) && e.getDistanceSqToEntity(p) < 60 * 60) e.pull(new net.minecraft.util.Vec3(p.posX, p.posY, p.posZ));
         });
         Wire.onServer("burn", (p, t) -> {
-            if (near(p, Combat.vec(t, "a"))) Magic.burn(Fighter.of(p), Combat.vec(t, "a"), Math.min(5, t.getFloat("wide")));
+            if (near(p, Combat.vec(t, "a")) && !Fighter.of(p).isDying()) Magic.burn(Fighter.of(p), Combat.vec(t, "a"), Math.min(5, t.getFloat("wide")));
         });
         // Something of ours has hit a barrel. Only the one with the oil in it minds.
         Wire.onServer("crack", (p, t) -> {
@@ -132,7 +134,10 @@ public final class Fights {
             f.ration.cut();
             f.kit.changed();
         });
-        Wire.onServer("land", (p, t) -> Combat.around(Fighter.of(p), p.posX, p.posY, p.posZ, 4, "bootnail", 8, 30, 8, null));
+        Wire.onServer("land", (p, t) -> {
+            Fighter f = Fighter.of(p);
+            if (!f.isDying() && f.kit.wears(com.hoard.rpg.Charm.BOOTNAIL)) Combat.around(f, p.posX, p.posY, p.posZ, 4, "bootnail", 8, 30, 8, null);
+        });
         Wire.onServer("fall", (p, t) -> {
             Fighter f = Fighter.of(p);
             if (f.isDying()) return;
@@ -197,11 +202,13 @@ public final class Fights {
             if (p != e.player) {
                 Fighter.forget(e.player);
                 Magic.forget(e.player);
+                com.hoard.game.Hardness.next(p);
                 return;
             }
         Fighter.forget();
         Magic.forget();
         Combat.forget();
+        com.hoard.game.roam.Roads.forget();
     }
 
     /** Minecraft has no say in what hurts us here. */

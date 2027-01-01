@@ -42,8 +42,10 @@ public final class Books {
             TitleBoard.Book b = new TitleBoard.Book();
             l.add(b);
             NBTTagCompound t = read(i);
+            // Kept somewhere, and not to be read: that is not the same as not there.
+            b.torn = t == null && (new File(folder(i), "level.dat").exists() || new File(folder(i), "level.dat_new").exists() || new File(folder(i), "level.dat_old").exists());
+            b.empty = t == null && !b.torn;
             if (t == null) continue;
-            b.empty = false;
             NBTTagCompound pages = t.getCompoundTag("Player").getCompoundTag("ForgeData").getCompoundTag("PlayerPersisted").getCompoundTag("Hoard");
             NBTTagCompound j = pages.getCompoundTag("journal"), d = pages.getCompoundTag("dragon");
             int stage = d.getInteger("stage");
