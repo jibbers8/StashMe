@@ -33,6 +33,8 @@ public class Show extends GuiScreen implements Board.Host {
     }
 
     private float was = -1;
+    /** Whether a key has gone down since this page came. */
+    private boolean pressed;
 
     /** With friends in the country it does not wait for us: whoever is struck while reading has the page out of the way at once. */
     @Override
@@ -140,6 +142,9 @@ public class Show extends GuiScreen implements Board.Host {
 
     @Override
     protected void keyTyped(char letter, int code) throws IOException {
+        // A key still down from before the page came was not meant for it.
+        if (!pressed && Keyboard.isRepeatEvent()) return;
+        pressed = true;
         if (board.key(letter, code)) return;
         // Held down, it says yes once.
         if (Keyboard.isRepeatEvent() && (code == Keyboard.KEY_RETURN || code == Keyboard.KEY_NUMPADENTER || code == Keyboard.KEY_SPACE)) return;
