@@ -1606,6 +1606,7 @@ public final class Fight {
         double[] at = {p.posX - Math.sin(yaw) * .9, p.posY + 1.35, p.posZ + Math.cos(yaw) * .9};
         if (how.equals("perfect") || how.equals("parried")) {
             boolean perfect = how.equals("perfect");
+            if (!com.hoard.game.client.ui.Choices.knows("parry")) com.hoard.game.client.ui.Choices.learned("parry");
             parried = 0;
             knocked = 0;
             Fx.clash(at[0], at[1], at[2], wx, wz, perfect);
