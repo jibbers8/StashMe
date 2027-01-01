@@ -427,11 +427,12 @@ public final class Ride {
         s.z = d.z + eyeZ;
         float bank = air ? MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .4f, -15, 15) : MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .08f, -4, 4);
         roll += (bank - roll) * (1 - (float) Math.exp(-dt * 5));
-        s.roll += roll;
-        if (rolled < .55f) s.roll += side * 360 * (rolled / .55f) * (rolled / .55f) * (3 - 2 * rolled / .55f);
+        s.roll += roll * Feel.shake;
+        // The turn is whole or not at all. The dragon goes round by itself in any case.
+        if (rolled < .55f && Feel.shake > .3f) s.roll += side * 360 * (rolled / .55f) * (rolled / .55f) * (3 - 2 * rolled / .55f);
         double v = Math.sqrt(vx * vx + vy * vy + vz * vz);
         wide += ((float) MathHelper.clamp_double((v - 9) * .75, 0, 20) - wide) * (1 - (float) Math.exp(-dt * 3));
-        s.fov += wide;
+        s.fov += wide * Feel.shake;
         s.hands.clear();
     }
 }
