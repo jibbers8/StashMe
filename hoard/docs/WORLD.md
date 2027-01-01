@@ -86,7 +86,7 @@ A mark stands where a person's feet would, and faces the way they would look. `s
 | `secret.ribs` `camp secret 1` `chest 51` | Inside the dragon the hill has grown over, 732 415, north-east of the start: the way in is between two ribs on the south side |
 | `furnace` `channel 1..28` `pit kiln` `den kiln` `chain 1..4` | Kilnhall: the furnace's mouth; places along the iron channels to light and to burn from; where Kiln comes up into the hall, and where he lies before; the bollards his chains are made fast to |
 | `seat hald` `chair hald` `door high` `bed runa` `kiln folk 1..16` | Kilnhall: the fighting floor; the giant's palm he sits in; the arch between the halls; the doorkeeper's bed; who lives there (words/people.txt) |
-| `seat amaranth` `chair amaranth` `door evenhall` `post evenhall` `glass evenhall` `dial evenhall` `shade evenhall` | The Evenhall: the fighting floor; his chair; the way in from the road; a child's measuring post with every notch at one height; an hourglass on its side; a dial with one hour; two shadows in the floor with nobody to them |
+| `seat amaranth` `chair amaranth` `door evenhall` `post evenhall` `glass evenhall` `dial evenhall` `shade evenhall` `shoes evenhall` `mirror 1..3` | The Evenhall: the fighting floor; his chair; the way in from the road; a child's measuring post with every notch at one height; an hourglass on its side; a dial with one hour; two shadows in the floor with nobody to them; what they all came in, in rows inside the gate; where the mirrors are held up to him |
 | `fire <n>` `smoke <n>` | Every flame big enough to crackle, and every chimney that smokes |
 | `shrine 1..n` | Wayside shrines |
 | `sight castle|keep|lake|study|square|village|nave|forge|watch|light|giant` | Fine views |
