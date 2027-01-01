@@ -18,7 +18,7 @@ public class AskedTest {
     @Test
     public void andNothingOfTheStorys() {
         for (String s : new String[]{"freed.hawthorn", "dawn", "chest.1", "got.oak", "bought.smith.weapon.floe", "said.x", "", "aside.", "aside.oak\nf freed.kiln", "play.x\n"}) assertFalse(s, Asked.flag(s));
-        for (String s : new String[]{"", "aside oak\nf dawn", "aside oak:1:2"}) assertFalse(s, Asked.found(s));
+        for (String s : new String[]{"", "oak", "lodger", "aside oak\nf dawn", "aside oak:1:2"}) assertFalse(s, Asked.found(s));
     }
 
     @Test
