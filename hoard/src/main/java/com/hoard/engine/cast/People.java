@@ -91,7 +91,8 @@ public final class People {
         } catch (NumberFormatException e) {
             // Then the first will do.
         }
-        return man ? townsman(who, i) : townswoman(who, i);
+        Person own = man ? neighbour(who, i) : neighbourWoman(who, i);
+        return own != null ? own : man ? townsman(who, i) : townswoman(who, i);
     }
 
     // ---- the castle
@@ -126,6 +127,7 @@ public final class People {
     /** Ambrose. The hat has been through more than he has, and he keeps his glasses on it. */
     private static Role wizard() {
         Person p = new Person("wizard", Person.FAIR);
+        p.poise = .4f;
         int[] night = ramp(0x3E4A78, .95);
         Coat robe = cloth(night).ink("s", 0xD8B25A), hem = cloth(ramp(0xC09A48));
         p.shape(13.5, 7, 11, 5, 3, 1.6).legs(2, DARK, LEATHER, 3).top(robe.on(NORTH, 2, 2, "..s", "", "s..", "", ".s."), robe).sleeves(robe, false).belt(LEATHER, 0xD8B25A);
@@ -164,6 +166,7 @@ public final class People {
     /** Moll. She worries for three hundred households, in ink. */
     private static Role reeve() {
         Person p = new Person("reeve", Person.BROWN);
+        p.poise = -.5f;
         Coat coat = cloth(ramp(0x4E5A4A)), grey = cloth(ramp(0x7A7468));
         p.shape(12, 7, 10, 4, 3, 1.4).legs(3, grey, DARK, 4).top(LINEN, grey).sleeves(coat, false);
         p.chestBone.over(-3.5, -1, -2, 7, 11, 4, .4, coat.on(NORTH, 2, 0, "0_0", "0_0", "0_0", "0_0", "0_0", "0b0", "0.0", "0b0", "0.0").ink("b", 0xBC8C3A));
@@ -185,6 +188,7 @@ public final class People {
     /** Pip, who is eight, and has questions. */
     private static Role child() {
         Person p = new Person("child", Person.TAN);
+        p.poise = .8f;
         Coat jersey = cloth(ramp(0xB8742E)).band(3, 1, cloth(ramp(0x7A3A2A))).band(5, 1, cloth(ramp(0x7A3A2A)));
         p.runSpeed = 5.4f;
         p.restless = 2.6f;
@@ -211,6 +215,7 @@ public final class People {
     /** Marrow. The biggest person for forty miles and the quietest. */
     private static Role smith() {
         Person p = new Person("smith", Person.DARK_SKIN);
+        p.poise = .3f;
         Coat shirt = cloth(ramp(0x9C8A6E)), hose = cloth(ramp(0x4A4440)), burnt = leather(ramp(0x5E3E2C)).patches(5, true, Coat.flat(ramp(0x2C2220)));
         p.restless = .5f;
         p.walkStride = 1.6f;
@@ -238,6 +243,7 @@ public final class People {
     /** Tansy Wick, richest woman in the country, in wax to the elbow. */
     private static Role chandler() {
         Person p = new Person("chandler", Person.PALE);
+        p.poise = -.7f;
         Coat plum = cloth(ramp(0x6A3E5C)), apron = cloth(ramp(0xC4B48C, .8)).patches(5, true, WAX);
         p.shape(13.5, 6, 10, 4, 2, .8).legs(2, DARK, LEATHER, 3).top(plum.on(NORTH, 2, 0, "11", "", "11", "", "11"), plum).sleeves(plum, true).gown(plum.bottom(1, BRASS), 12).apron(apron, 6, 10, 6);
         p.both("fore", b -> b.over(-1, -5.6, -1, 2, 4, 2, .5, WAX.torn(1)));
@@ -258,6 +264,7 @@ public final class People {
     /** Bodkin. One eye, no beer, and a great deal of waistcoat. */
     private static Role innkeep() {
         Person p = new Person("innkeep", Person.FAIR);
+        p.poise = .4f;
         Coat shirt = LINEN, waist = cloth(ramp(0x8A3A30)), hose = cloth(ramp(0x5E5040));
         p.hunch = -3;
         p.sway = 1.2f;
@@ -283,6 +290,7 @@ public final class People {
     /** Minds the horses, and is minded by them. */
     private static Role groom() {
         Person p = new Person("groom", Person.FAIR);
+        p.poise = 1;
         Coat green = cloth(ramp(0x66763E)), hose = cloth(ramp(0x7A5E40));
         p.shape(11.5, 7, 9, 4, 3, .2).legs(3, hose, LEATHER, 5).top(LINEN, hose).sleeves(LINEN, true).belt(LEATHER, 0xBC8C3A);
         p.chestBone.over(-3.5, 0, -2, 7, 9, 4, .35, green.on(NORTH, 2, 0, "0_0", "0_0", "0_0", "0_0", "0_0", "0.0", "0.0"));
@@ -297,6 +305,7 @@ public final class People {
     /** Corporal Tibb, who has guarded this gate since it was Tuesday. */
     private static Role guard() {
         Person p = new Person("townsman 3", Person.TAN);
+        p.poise = -.35f;
         Coat wool = cloth(ramp(0x7A2F2A)), mail = Coat.mail(ramp(0x7E848C)), hose = cloth(ramp(0x4E4A44));
         p.restless = .5f;
         p.shape(12.5, 8, 10, 5, 4, .1).legs(4, hose, DARK, 5).top(mail, hose).sleeves(mail, false);
@@ -338,6 +347,7 @@ public final class People {
     /** Fennel Ash: a veil against bees, of which there are none, and a smoker, in case. */
     private static Role beekeeper() {
         Person p = new Person("beekeeper", Person.BROWN);
+        p.poise = -.7f;
         Coat smock = cloth(ramp(0xD6C08A, .8)), straw = Coat.shaft(ramp(0xC49A4A));
         p.shape(12, 8, 10, 5, 3, .4).legs(3, LINEN, LEATHER, 4).top(smock.on(NORTH, 3, 0, ".1.", "1.1", ".1.", "1.1", ".1."), smock).sleeves(smock, false).gown(smock.bottom(1, cloth(ramp(0xA8782E))), 9).belt(LEATHER, 0xBC8C3A);
         p.both("hand", b -> b.over(-1.5, -1.5, -1.5, 3, 4, 3, .3, LEATHER.shade(1)));
@@ -548,9 +558,10 @@ public final class People {
         int i = Math.abs(n - 1);
         boolean old = i % 4 == 1, stout = i % 4 == 0, fisher = n == 4;
         Coat coat = cloth(ramp(WOOLS[i % 8])), hose = cloth(ramp(WOOLS[(i * 3 + 5) % 8])).shade(-1);
-        int hair = old ? 5 : (i * 5 + 1) % 5;
+        int hair = old ? 5 : (i * 3 + i / 4 + 1) % 5;
         Person p = new Person(who, fisher ? Person.TAN : FLESHES[i * 3 % 8]);
         p.restless = old ? .4f : 1.2f;
+        p.poise = old ? -.5f : i % 3 == 0 ? .8f : -.8f;
         if (old) p.hunch = 12;
         if (stout) p.shape(11.5, 10, 10, 7, 4, .3).legs(4, hose, DARK, 3);
         else if (old) p.shape(11, 7, 10, 4, 3, 2).legs(3, hose, LEATHER, 3);
@@ -614,8 +625,11 @@ public final class People {
         boolean girl = i % 4 == 1, stout = i % 4 == 3;
         Coat dress = cloth(ramp(WOOLS[(i * 3 + 4) % 8])), bodice = cloth(ramp(WOOLS[(i * 5 + 2) % 8]));
         int hair = (i * 2 + (girl ? 2 : 1)) % 5;
-        Person p = new Person(who, FLESHES[(i * 5 + 2) % 8]);
+        int flesh = FLESHES[(i * 5 + 2) % 8];
+        if (flesh == Person.BROWN || flesh == Person.DARK_SKIN) hair = i % 3 == 0 ? 0 : 3;
+        Person p = new Person(who, flesh);
         p.restless = girl ? 1.8f : 1;
+        p.poise = girl ? 1 : stout ? -.5f : .6f;
         if (stout) p.shape(11.5, 9, 10, 7, 4, .4);
         else if (girl) p.shape(11, 6, 9, 4, 2, .1);
         else p.shape(12, 7, 10, 4, 3, .4);
@@ -637,6 +651,264 @@ public final class People {
         p.stand(p.clasped(1), p.clasped(-1), 0);
         // Sweeping, without a broom: she has lent it to somebody.
         return p.works(3, .5, "handR@ 2.6 4 -7 20 0 0 | handL@ -2.6 4 -7 -20 0 0 | chest -8 8 0 | head -8 0 0", 1, "handR@ 4 4 -6 0 0 0 | handL@ -1 4 -7 -20 0 0 | chest -8 -10 0", 1.5, "handR@ 1 4 -7 20 0 0 | handL@ -4 4 -6 0 0 0 | chest -8 10 0", 2.2, "handR@ 3.4 10.6 -5 40 60 0 | handL@ -5 .8 -1 -50 -20 0 | chest 6 0 0 | head 4 0 8");
+    }
+
+    /** The ones nobody introduces. Each has a trade or an evening of their own, and a shape one knows again. Null if there is nobody with that number. */
+    private static Person neighbour(String who, int n) {
+        switch (n) {
+            case 5: {
+                // A carter: bald as his own wheel hub, all beard, with a rope across him.
+                Person p = new Person(who, Person.DARK_SKIN);
+                Coat shirt = cloth(ramp(0x8E7440)), hose = cloth(ramp(0x4E4438)), hemp = Coat.shaft(ramp(0xB09458));
+                p.restless = .6f;
+                p.poise = -.7f;
+                p.shape(12, 11, 11, 7, 5, .6).legs(4, hose, DARK, 4).top(shirt, hose).sleeves(shirt, true).thumbs().belt(DARK, 0x8E959E);
+                p.chestBone.over(-5.5, -1, -3.5, 11, 12, 7, .45, leather(ramp(0x5E4030)).on(NORTH, 4, 0, "___", "___", "_s_", "___", "_s_", "___", "_s_", "___", "_s_", "___", "___", "___").ink("s", 0xB09458));
+                p.chestBone.box(-1, -1.5, -4.8, 2, 14, 1, 0, 0, 40, hemp).box(-1, -1.5, 3.8, 2, 14, 1, 0, 0, 40, hemp);
+                p.face(0x2A1A12, 0x2C2523, 2, 3, 2).set(0, 0, -8).beard(BLACK, 7, 5, true);
+                p.headBone.box(4, 1.8, -.9, 1, 1, 1, BRASS);
+                p.stand(p.inBelt(1), p.inBelt(-1), 0);
+                return p.works(3.2, .6, "handR@ 1.6 9 -7 40 50 0 | head 8 0 4", 1.2, "handR@ 1.4 6.4 -7.4 40 30 0 | head 4 0 6", 1.7, "handR@ 1.6 9 -7 40 50 0 | head 8 6 2", 2.4, "handR@ 1.4 6.4 -7.4 40 30 0 | head -8 10 0");
+            }
+            case 6: {
+                // Never warm. The blanket goes where he goes.
+                Person p = new Person(who, Person.TAN);
+                Coat hose = cloth(ramp(0x5A5048)), wool = cloth(ramp(0x5A6272)).side(Coat.ROUND, (f, x, y, z, u, v, w, h) -> ramp(v % 5 == 1 ? 0xA89A78 : 0x5A6272)[u % 4 == 2 ? 2 : 3]);
+                p.restless = .5f;
+                p.hunch = 11;
+                p.heavy = .3f;
+                p.poise = -.4f;
+                p.shape(11, 7, 9, 4, 3, 2).legs(3, hose, LEATHER, 2).top(LINEN, hose).sleeves(cloth(ramp(0x6A4A42)), false).thumbs();
+                p.chestBone.over(-4.5, 1, -2.5, 9, 7, 5, .7, wool.on(NORTH, 3, 0, "...", "._.", "._.", "___", "___", "___", "___").torn(1)).over(-3.5, 7.4, -2, 7, 2, 4, .9, wool.shade(1));
+                p.face(0x3E5A6A, 0xC8C2B4, 3, 3, 2).set(-1, -1, 10);
+                p.headBone.over(-4, 2, -1, 8, 4, 5, .4, WHITE).box(-3, 0, -5.8, 1, 2, 1, WHITE).box(2, 0, -5.8, 1, 2, 1, WHITE).box(-2.5, 1.9, -5.7, 5, 1, 1, WHITE.shade(1));
+                p.stand(p.clasped(1), p.clasped(-1), 0);
+                return p.works(3.6, .6, "handR@ 2.2 6 -7.4 20 40 0 | handL@ -2.2 6 -7.4 -20 40 0", 1, "handR@ 1 7.6 -5.6 60 50 0 | handL@ -1 7.6 -5.6 -60 50 0 | head -8 0 0", 1.3, "handR@ .6 8 -5.6 60 50 0 | handL@ -1.4 7.2 -5.6 -60 50 0", 1.6, "handR@ 1.4 7.2 -5.6 60 50 0 | handL@ -.6 8 -5.6 -60 50 0", 1.9, "handR@ .6 8 -5.6 60 50 0 | handL@ -1.4 7.2 -5.6 -60 50 0", 2.7, "handR@ 2.2 6 -7.4 20 40 0 | handL@ -2.2 6 -7.4 -20 40 0 | head 2 0 0");
+            }
+            case 7: {
+                // Grew out of everything he owns last spring, and is hungry.
+                Person p = new Person(who, Person.PALE);
+                Coat shirt = cloth(ramp(0xA89468)), hose = cloth(ramp(0x54603E));
+                p.restless = 1.7f;
+                p.hunch = 7;
+                p.poise = 1;
+                p.shape(13.5, 6, 10, 4, 2, .8).legs(2, hose, DARK, 2).top(shirt, hose).sleeves(shirt, true).thumbs();
+                for (int i = -1; i <= 1; i += 2) p.chestBone.over(i * 1.8 - .5, 0, -2, 1, 10, 4, .35, LEATHER);
+                p.face(0x4A5E3A, 0xB08A48, 1, 1, 3).set(1, 0, 4).freckles();
+                // Cut round a bowl, and not by a friend.
+                p.hair(STRAW, 4, "33333333", "23333233", "3_33_3_3").headBone.box(3.7, 4, -3.4, 1, 3, 7, STRAW).box(-4.7, 4, -3.4, 1, 3, 7, STRAW).box(4, 2.4, -1.6, 1, 2, 2, p.skin.shade(1)).box(-5, 2.4, -1.6, 1, 2, 2, p.skin.shade(1)).box(-1, 8, 1, 1, 2, 1, 20, 0, 12, STRAW.shade(1));
+                p.stand(p.hang(1), p.at(-3.4, 2.4, -4, -40, 10, 0, 0), 0);
+                return p.works(2.8, .4, "handR@ 2 15.4 2 20 90 0 | head -6 0 -6", .7, "handR@ 2.6 14.6 2.6 20 90 0", 1, "handR@ 2 15.4 2 20 90 0", 1.3, "handR@ 2.6 14.6 2.6 20 90 0 | head -4 0 -8", 2, "head 4 18 0 | chest 3 6 0");
+            }
+            case 8: {
+                // Sticks for somebody's fire, more of them than he has back.
+                Person p = new Person(who, Person.BROWN);
+                Coat jerkin = cloth(ramp(0x6E4232)), hose = cloth(ramp(0x6A6450)), stick = Coat.shaft(ramp(0x6E5438));
+                p.hunch = 14;
+                p.poise = -.6f;
+                p.shape(11.5, 8, 10, 5, 3, 1).legs(3, hose, LEATHER, 5).top(jerkin, hose).sleeves(LINEN, true).thumbs().belt(DARK, 0xBC8C3A);
+                p.face(0x3A2A20, 0x35302F, 1, 2, 2).set(-1, 0, 0).hair(BLACK, 5, "33333333", "3_3__3_3").headBone.over(-4, 6.4, -4, 8, 2, 8, .7, cloth(ramp(0x54603E)));
+                for (int i = 0; i < 7; i++) p.chestBone.box(-8 + i * 7 % 3, 2 + i / 3 * 2.1, 3 + i % 3 * 1.8, 15, 2, 2, 0, i % 3 * 4 - 4, i % 2 * 5 - 2, stick.shade(i % 3 - 1));
+                for (int i = -1; i <= 1; i += 2) p.chestBone.over(i * 2.6 - .5, .6, -2.5, 1, 9, 6, .55, Coat.shaft(ramp(0xB09458)));
+                p.stand(p.at(2.8, 6.4, -4.6, 20, 60, 0, 20), p.at(-2.8, 6.4, -4.6, -20, 60, 0, -20), 0);
+                return p.works(2.4, .5, "chest -8 0 0 | hip+ 0 -1.4 0", .8, "chest 5 0 0 | hip+ 0 .8 0 | head 6 0 0", 1.1, "chest -2 0 0 | hip+ 0 0 0", 1.7, "head 0 30 0");
+            }
+            case 9: {
+                // Has been asked to sit down twice.
+                Person p = new Person(who, Person.FAIR);
+                Coat hose = cloth(ramp(0x3E4E54)), vest = cloth(ramp(0xA87830)), red = cloth(ramp(0x9A3A30));
+                p.restless = 2;
+                p.hunch = -3;
+                p.poise = .9f;
+                p.shape(10.5, 11, 10, 8, 4, .1).legs(4, hose, LEATHER, 5).top(LINEN, hose).sleeves(LINEN, false).thumbs();
+                p.chestBone.box(-4, .2, -5.2, 8, 6, 2, LINEN).over(-5.5, 0, -4, 11, 10, 8, .4, vest.on(NORTH, 2, 0, "_______", "_______", "_______", "_______", "_______", "_______", "_______", "_______", "_______", "_______"));
+                p.hipBone.over(-5, 1, -4, 10, 2, 8, .6, red).box(3.4, -4, -4.9, 2, 6, 1, 0, 0, -8, red.torn(1));
+                p.face(0x4A3A2A, 0xA8562A, 2, 3, 2).set(1, 1, 6).hair(GINGER, 4, "33333333", "3______3", "3______3");
+                Coat glow = Coat.flat(ramp(0xC4705A));
+                p.headBone.box(-3.6, 2.2, -4.7, 2, 1, 1, glow).box(1.6, 2.2, -4.7, 2, 1, 1, glow).box(-3.4, 1.9, -5.7, 3, 1, 1, 0, 0, -14, GINGER.shade(1)).box(.4, 1.9, -5.7, 3, 1, 1, 0, 0, 14, GINGER.shade(1));
+                p.headBone.over(-4.5, 6.8, -5.4, 9, 2, 9, .4, 0, 0, 11, cloth(ramp(0x54463E)));
+                p.stand(p.hang(1), p.onHip(-1), 0);
+                return p.works(2, .25, "footR@ 0 2.4 -2 0 20 | head 6 0 8", .5, "footR@ 0 0 -1.4 0 0 | head 0 0 -4", .75, "footR@ 0 2.4 -2 0 20 | head 6 0 8", 1, "footR@ 0 0 -1.4 0 0 | head 0 0 -4", 1.25, "footR@ 0 2.4 -2 0 20 | head 6 0 8", 1.6, "footR@ 0 0 0 0 0 | head 0 0 0");
+            }
+            case 10: {
+                // All hood. Somewhere at the back of it he is asleep.
+                Person p = new Person(who, Person.BROWN);
+                Coat hood = cloth(ramp(0x74402E)), green = cloth(ramp(0x4E5A3C)).patches(6, true, cloth(ramp(0x8A6E3E))), hose = cloth(ramp(0x4A4654));
+                p.restless = .3f;
+                p.hunch = 8;
+                p.heavy = .5f;
+                p.poise = .8f;
+                p.shape(11.5, 8, 10, 5, 4, 1.2).legs(3, hose, DARK, 2).top(green, hose).sleeves(green, false).thumbs().gown(green.torn(1), 4).belt(Coat.shaft(ramp(0xB09458)), 0xB09458);
+                p.chestBone.over(-4.5, 6.6, -3, 9, 4, 6, .6, hood.torn(2));
+                p.face(0x2E221A, 0x35302F, 2, 2, 3).set(-1, -1, 6).beard(BLACK, 4, 1, false);
+                p.headBone.over(-4, -.4, -3.4, 8, 9, 7, .55, hood).box(-4.4, 7.2, -5.4, 9, 2, 3, hood.shade(-1));
+                Model.Bone t = p.headBone.bone("tress", 0, 7, 4).joined();
+                t.box(-1.5, -2, -1, 3, 3, 3, hood.shade(-1)).box(-1, -10, -.4, 2, 9, 2, hood.torn(1));
+                p.stand(p.behindBack(1), p.behindBack(-1), 0);
+                return p.works(4, 1, "head -18 0 6 | chest -5 0 0", 1.9, "head -26 0 10 | chest -7 0 0", 2.1, "head 6 0 0 | chest 2 0 0", 2.6, "head 2 24 0", 3.2, "head -6 0 4");
+            }
+            case 11: {
+                // Plaster, as far as the elbows and a little beyond.
+                Person p = new Person(who, Person.TAN);
+                Coat shirt = cloth(ramp(0x6E6A72)), hose = cloth(ramp(0x6A5A48)), dust = Coat.flat(ramp(0xBEB6A6));
+                p.restless = .9f;
+                p.poise = -1;
+                p.shape(12.5, 8, 10, 5, 4, .6).legs(4, hose.patches(4, true, dust), DARK, 3).top(shirt, hose).sleeves(shirt, true).thumbs().apron(leather(ramp(0x80603E)).patches(4, true, dust), 8, 9, 6);
+                p.both("fore", b -> b.over(-2, -5.4, -2, 4, 4, 4, .15, dust.patches(3, false, NOTHING).open()));
+                p.face(0x3E5A3A, 0x35302F, 2, 2, 3).set(0, 1, -6).hair(BLACK, 5, "33333333", "________", "3______3");
+                p.headBone.box(-3, 1.6, -5.8, 6, 2, 1, BLACK).over(-4, 5.6, -4.5, 8, 3, 8, .55, cloth(ramp(0x4A6A72))).box(-2.5, 4.4, 3.8, 2, 3, 1, 0, 0, 30, cloth(ramp(0x4A6A72))).box(.5, 4.4, 3.8, 2, 3, 1, 0, 0, -30, cloth(ramp(0x4A6A72))).box(1.4, 3, -4.7, 1, 1, 1, dust);
+                p.hipBone.box(4.2, -3, -1.5, 1, 4, 3, STEEL).box(4.2, 1, -.5, 1, 3, 1, wood(ramp(0x8A6238)));
+                p.stand(p.hang(1), p.inBelt(-1), 0);
+                return p.works(3, .5, "handR@ 2 5 -7 40 0 0 | handL@ -2 5 -7 -40 0 0 | head -14 0 0", .8, "handR@ 1 5.8 -7 40 0 0 | handL@ -1 4.2 -7 -40 0 0", 1.1, "handR@ 1 4.2 -7 40 0 0 | handL@ -1 5.8 -7 -40 0 0", 1.4, "handR@ 1 5.8 -7 40 0 0 | handL@ -1 4.2 -7 -40 0 0", 2.1, "handR@ 5 10 -7 10 60 0 | head 12 -14 0 | chest 3 -6 0");
+            }
+            case 12: {
+                // A cooper, with a cold pipe, a mallet and an opinion of other people's barrels.
+                Person p = new Person(who, Person.PALE);
+                Coat shirt = cloth(ramp(0x465A72)), hose = cloth(ramp(0x4A4440));
+                p.restless = .6f;
+                p.poise = .5f;
+                p.shape(12, 9, 11, 6, 5, .8).legs(4, hose, DARK, 5).top(shirt, hose).sleeves(shirt, true).thumbs().belt(DARK, 0x8E959E).apron(leather(ramp(0x6A4630)), 9, 12, 8);
+                p.face(0x46667E, 0x98948C, 2, 2, 2).set(0, -1, -10).hair(GREY, 4, "33333333", "3______3");
+                Model.Bone b = p.model.get("jaw").bone("beard", 0, -.6, -4.6).joined();
+                b.over(-3.5, -3, -1, 7, 3, 2, .15, GREY.torn(1));
+                p.headBone.box(-4.5, 0, -4.4, 1, 5, 3, GREY).box(3.5, 0, -4.4, 1, 5, 3, GREY);
+                p.headBone.box(1.2, .9, -7.4, 1, 1, 3, DARK).box(.7, .7, -9.2, 2, 2, 2, wood(ramp(0x5A3A2A)));
+                Model.Bone ham = p.hipBone.bone("mallet", 5.4, 1, 1).turned(6, 0, -6);
+                ham.box(-.5, -7, -.5, 1, 8, 1, wood(ramp(0x8A6A44))).box(-1.5, 1, -2.5, 3, 3, 5, wood(ramp(0xA88254)));
+                p.model.get("handR").bone("maul", 0, 0, 0).box(-.5, -.5, -7, 1, 1, 9, wood(ramp(0x8A6A44))).box(-1.5, -2.5, -9, 3, 5, 3, wood(ramp(0xA88254)));
+                p.stand(p.hang(1), p.inBelt(-1), 0).takes("mallet", "maulR");
+                // Three taps, and an ear to it.
+                return p.works(2.6, .22, "handR@ 6 2 0 0 -30 0", .24, "#tool 1", .44, "handR@ 4.6 9.6 -6 0 80 0 | handL@ -2.6 3 -8 -20 0 0 | chest -6 0 0 | head -8 0 0", .58, "handR@ 3.6 5 -8 4 4 0 | chest -9 0 0", .76, "handR@ 4.4 8 -6.4 0 56 0", .88, "handR@ 3.6 5 -8 4 4 0", 1.06, "handR@ 4.4 8 -6.4 0 56 0", 1.18, "handR@ 3.6 5 -8 4 4 0", 1.5, "chest -14 0 8 | head -4 0 26 | handR@ 5 5 -5 0 20 0", 2.1, "chest -14 0 8 | head -4 0 24", 2.34, "handR@ 6 2 0 0 -30 0 | handL@ -4 1 -4 0 0 0 | chest 0 0 0 | head 0 0 0", 2.36, "#tool 0");
+            }
+            case 13: {
+                // Counted candles for the castle until there was no more need to.
+                Person p = new Person(who, Person.FAIR);
+                Coat black = cloth(ramp(0x38343E));
+                p.restless = .5f;
+                p.hunch = 6;
+                p.heavy = .3f;
+                p.poise = -.6f;
+                p.shape(12.5, 7, 11, 4, 3, 1.8).legs(2, cloth(ramp(0x6A6458)), DARK, 3).top(black, black).sleeves(black, false).thumbs().gown(black.bottom(1, cloth(ramp(0x6E4A30))), 6);
+                p.chestBone.box(-1.5, 7.6, -2.8, 3, 3, 1, LINEN.shade(1)).over(-3.5, 9.6, -2, 7, 1, 4, .5, LINEN.shade(1));
+                p.face(0x5E7A80, 0x98948C, 3, 1, 3).set(-1, 1, 4).hair(GREY, 7, "33333333", "3______3", "3______3", "3______3");
+                // Half-moon glasses, a flat black cap, and the pen he keeps in it.
+                p.headBone.box(-3.4, 2.4, -5.2, 3, 1, 1, BRASS).box(.4, 2.4, -5.2, 3, 1, 1, BRASS).over(-4.5, 7, -4.5, 9, 2, 9, .4, black.shade(1)).box(4.7, 5, -4, 1, 1, 7, -24, 0, 0, WHITE);
+                p.stand(p.clasped(1), p.at(-1.4, 3.4, -d(p) - 2, -50, 0, 0, 0), 0);
+                // One, two, three, four; and one that has gone out.
+                return p.works(3.4, .5, "handR@ 2 8.6 -8 10 40 0 | head 6 -8 0", .9, "handR@ 1 8.6 -8.2 10 20 0 | head 6 0 0", 1.2, "handR@ 1 8.8 -8 10 40 0", 1.5, "handR@ 0 8.6 -8.2 10 20 0 | head 6 8 0", 1.8, "handR@ 0 8.8 -8 10 40 0", 2.4, "head -8 0 8 | chest -3 0 0 | handR@ 1.1 1.6 -4 50 0 0");
+            }
+            case 14: {
+                // Flour, a hundredweight of it, and some on him.
+                Person p = new Person(who, Person.FAIR);
+                Coat smock = cloth(ramp(0xA89E8A, .8)), hose = cloth(ramp(0x5A4A5A)), sack = cloth(ramp(0xB89A64));
+                p.restless = .5f;
+                p.poise = -.5f;
+                p.shape(11.5, 9, 10, 6, 4, .8).legs(4, hose, DARK, 3).top(smock, hose).sleeves(smock, true).thumbs().gown(smock.torn(1), 5).belt(DARK, 0xBC8C3A);
+                p.face(0x3E5A6A, 0x6B4028, 1, 2, 2).set(-1, 0, 0).hair(CHESTNUT, 5, "33333333", "3______3").headBone.over(-4, 6.2, -4.5, 8, 3, 8, .5, LINEN);
+                p.chestBone.box(4.8, 9.8, -5, 6, 5, 10, 0, 0, -8, sack.ink("t", 0x7A5A38)).box(6, 11, 4.6, 3, 3, 2, 0, 0, -8, sack.shade(-1));
+                p.stand(p.at(7, 11, -6, 0, 70, 0, 30), p.hang(-1), 1);
+                return p.works(2.6, .5, "chest 0 0 6 | hip+ 0 -1.2 0", .8, "chest 2 0 -5 | hip+ 0 1 0 | head 0 0 8", 1.1, "chest 0 0 0 | hip+ 0 0 0", 1.9, "head -6 26 0 | handL@ -2 12 -6 -60 60 0");
+            }
+            default:
+                return null;
+        }
+    }
+
+    private static double d(Person p) {
+        return p.d / 2.0;
+    }
+
+    private static Person neighbourWoman(String who, int n) {
+        switch (n) {
+            case 5: {
+                // Knows, and will tell.
+                Person p = new Person(who, Person.BROWN);
+                Coat dress = cloth(ramp(0x8A4630)), shawl = cloth(ramp(0x3E6662)).ink("o", 0xC48A3A);
+                p.poise = 1;
+                p.shape(12, 8, 10, 5, 3, .4).legs(3, LINEN, LEATHER, 3).top(dress, dress).sleeves(dress, false).thumbs().gown(dress.bottom(1, cloth(ramp(0xC48A3A))), 10);
+                p.chestBone.over(-4.5, 4, -3, 9, 6, 6, .5, shawl.band(4, 1, cloth(ramp(0xC48A3A))).torn(2)).box(-1, 2.4, -4.4, 2, 4, 1, 0, 0, 10, shawl.torn(1));
+                p.face(0x2E221A, 0x35302F, 1, 2, 2).set(1, 0, -6).hair(BLACK, 5, "33333333", "33_____3", "3______3");
+                // Her plait goes once round and is pinned.
+                p.headBone.over(-5, 7, -5.2, 10, 2, 2, .06, BLACK.shade(1).on(NORTH, 0, 0, "3.3.3.3.3.", ".3.3.3.3.3")).box(-5, 7, -3.4, 2, 2, 7, BLACK.shade(1)).box(3, 7, -3.4, 2, 2, 7, BLACK.shade(1)).over(-5, 7, 3.2, 10, 2, 2, .06, BLACK.shade(1)).box(4, 1.8, -.9, 1, 1, 1, BRASS).box(-5, 1.8, -.9, 1, 1, 1, BRASS);
+                p.stand(p.onHip(1), p.hang(-1), 0);
+                return p.works(2.6, .5, "head 2 26 0 | chest 0 6 0", 1.1, "head 2 -26 0 | chest -6 -6 0", 1.6, "handL@ -1 10 -6.4 -50 70 0 | head -4 0 -8 | chest -10 0 0");
+            }
+            case 6: {
+                // Runs a stall as others run a ship.
+                Person p = new Person(who, Person.FAIR);
+                Coat dress = cloth(ramp(0x55683E)), red = cloth(ramp(0xA03C30)).ink("w", 0xE8DCC0), linen = LINEN.shade(1);
+                p.restless = 1.5f;
+                p.poise = -.8f;
+                p.shape(11.5, 7, 10, 5, 3, .3).legs(3, LINEN, LEATHER, 3).top(linen, dress).sleeves(linen, true).thumbs().gown(dress, 9);
+                p.chestBone.over(-3.5, 0, -2.5, 7, 7, 5, .35, dress);
+                p.apron(linen.side(NORTH, (f, x, y, z, u, v, w, h) -> ramp(u % 3 == 1 ? 0xA03C30 : 0xD2C3A0, .8)[3]), 6, 8, 6);
+                p.face(0x4A6A4A, 0xA8562A, 1, 1, 2).set(1, 1, 0).freckles().hair(GINGER, 5, "33333333", "3_3__3_3", "3______3");
+                p.headBone.over(-4, 5.8, -4.5, 8, 3, 8, .5, red.on(Paint.UP, 0, 0, "w..w..w.", "........", ".w..w..w", "........", "w..w..w.").on(NORTH, 0, 1, ".w..w..w")).box(-2.5, 8.2, -4.4, 2, 3, 1, 0, 0, 30, red).box(.5, 8.2, -4.4, 2, 3, 1, 0, 0, -30, red);
+                for (int i = -1; i <= 1; i += 2) p.headBone.box(i > 0 ? 3.6 : -5.6, 1.4, -2, 2, 4, 3, GINGER.shade(i > 0 ? 0 : 1));
+                p.stand(p.hang(1), p.onHip(-1), 0);
+                return p.works(3, .4, "handR@ 5 5 -8 -10 0 0 | head -12 -12 0 | chest -6 -6 0", .8, "handR@ 1 5.6 -8 20 0 0 | handL@ -1.6 5 -8 -20 0 0 | head -12 6 0", 1.2, "handR@ 2 5 -8 0 0 0 | handL@ -5 5 -8 10 0 0 | head -12 14 0 | chest -6 8 0", 1.8, "handL@ -5 .6 -1 50 -20 0 | head 6 0 0 | chest 2 0 0", 2.3, "handR@ 4 9.6 -7 0 70 0 | head 8 0 6");
+            }
+            case 7: {
+                // Nobody has ever finished an argument with her, and nobody has gone home hungry.
+                Person p = new Person(who, Person.DARK_SKIN);
+                Coat dress = cloth(ramp(0x664058)), wrap = cloth(ramp(0xB87C30));
+                p.sway = 1.2f;
+                p.poise = .6f;
+                p.shape(11, 11, 10, 8, 5, .4).legs(4, LINEN, DARK, 3).top(dress, dress).sleeves(dress, true).thumbs().gown(dress.bottom(2, cloth(ramp(0x8E5A3A))), 9).apron(cloth(ramp(0x9AA09A, .8)), 10, 7, 0);
+                p.chestBone.over(-4, 8.4, -4, 8, 2, 8, .4, wrap.shade(-1));
+                p.face(0x2A1A12, 0x2C2523, 2, 3, 2).set(1, 1, -4);
+                // A cloth wound high, with its end tucked in at the side.
+                p.headBone.over(-4, 5, -4.5, 8, 4, 8, .5, wrap.band(1, 1, wrap.shade(1))).box(-3.5, 9, -3, 7, 3, 7, -10, 0, 0, wrap.shade(1)).box(3, 8, -3, 3, 3, 3, 0, 0, -20, wrap).box(4, .8, -1, 1, 2, 1, BRASS).box(-5, .8, -1, 1, 2, 1, BRASS);
+                p.stand(p.onHip(1), p.onHip(-1), 0);
+                return p.works(2.6, .4, "chest -12 0 0 | head -4 0 0 | handR@ 4 4 -8.6 10 0 0 | handL@ -4 4 -8.6 -10 0 0", .7, "handR@ 2.6 5.4 -9.4 30 0 0 | handL@ -4 3.4 -7.8 -10 0 0", 1, "handR@ 4 3.4 -7.8 10 0 0 | handL@ -2.6 5.4 -9.4 -30 0 0", 1.3, "handR@ 2.6 5.4 -9.4 30 0 0 | handL@ -4 3.4 -7.8 -10 0 0", 1.9, "handR@ 3 15 -6 40 80 0 | chest 2 0 0 | head 4 0 -6");
+            }
+            case 9: {
+                // Keeps the keys of four houses, none of them hers.
+                Person p = new Person(who, Person.PALE);
+                Coat slate = cloth(ramp(0x3A4250));
+                p.restless = .4f;
+                p.hunch = -1;
+                p.heavy = .4f;
+                p.poise = -.3f;
+                p.shape(14, 6, 11, 4, 2, .2).legs(2, DARK, DARK, 3).top(slate.on(NORTH, 2, 1, "b", "", "b", "", "b", "", "b", "", "b").ink("b", 0xBC8C3A), slate).sleeves(slate, false).thumbs().gown(slate.shade(-1), 12).belt(DARK, 0xBC8C3A);
+                p.chestBone.over(-2, 10.6, -2, 4, 2, 4, .2, LINEN.shade(1));
+                p.hipBone.box(2, -1.6, -3.4, 2, 2, 1, BRASS).box(1.8, -4.4, -3.3, 1, 3, 1, 0, 0, 8, STEEL).box(3, -4.8, -3.3, 1, 3, 1, 0, 0, -8, STEEL.shade(-1));
+                p.face(0x46667E, 0x7C7468, 2, 1, 3).set(-1, -1, -12).hair(GREY, 5, "33333333", "3______3").headBone.box(-2, 7.6, .6, 4, 4, 4, GREY.shade(1)).box(-3.4, 9.4, 2, 7, 1, 1, STEEL);
+                p.stand(p.folded(1), p.folded(-1), 0);
+                return p.works(3, .8, "head 10 -20 0 | chest 3 0 0", 1.6, "head 10 20 0", 2.2, "head -4 0 0 | chest -2 0 0 | jaw -6 0 0");
+            }
+            case 10: {
+                // A red hood, and out after dark in it on purpose.
+                Person p = new Person(who, Person.TAN);
+                Coat red = cloth(ramp(0x8E2E2E)), dress = cloth(ramp(0x6A6458));
+                p.restless = 1.9f;
+                p.poise = -1;
+                p.shape(11, 6, 9, 4, 2, .2).legs(2, DARK, LEATHER, 4).top(dress, dress).sleeves(dress, false).thumbs().gown(dress.bottom(1, LINEN), 7);
+                p.chestBone.over(-4, 1.4, -2.5, 8, 8, 5, .75, red.on(NORTH, 3, 1, "__", "__", "__", "__", "__", "__", "__").torn(1)).box(-1, 7.6, -3.8, 2, 1, 1, BRASS);
+                p.face(0x3E5A3A, 0x6B4028, 1, 1, 1).set(1, 0, 4).hair(CHESTNUT, 0, "33333333", "3_3333_3", "3______3");
+                p.headBone.over(-4, -.2, -3.2, 8, 9, 7, .7, red).box(-2, 6.6, 3.6, 4, 3, 3, -30, 0, 0, red.shade(-1)).box(-4.6, -3, -4.9, 2, 7, 1, CHESTNUT.torn(1)).box(2.6, -2, -4.9, 2, 6, 1, CHESTNUT.torn(1));
+                p.stand(p.hang(1), p.at(-1, 5.4, -4.4, -50, 30, 0, 0), 0);
+                return p.works(2.8, .4, "handR@ 2.4 10 -5 30 70 0 | head 2 0 0", .8, "handR@ 4 9 -4 0 80 0 | head -4 24 0", 1.4, "chest 0 24 0 | head 6 34 0 | handR@ 4.6 1 -3 0 0 0", 2, "chest 0 -20 0 | head 6 -34 0");
+            }
+            case 11: {
+                // Water, on her head, and not a drop on the stones.
+                Person p = new Person(who, Person.DARK_SKIN);
+                Coat cloth = cloth(ramp(0xB09038)), under = cloth(ramp(0x7A3A2E)), clay = Coat.bone(ramp(0x9A5638));
+                p.restless = .15f;
+                p.hunch = -2;
+                p.sway = 1.1f;
+                p.bob = .3f;
+                p.poise = .5f;
+                p.shape(12.5, 7, 10, 4, 3, 0).legs(3, under, LEATHER, 1).top(cloth, cloth).sleeves(under, true).thumbs().gown(cloth.bottom(3, under), 10).belt(under, 0xBC8C3A);
+                p.chestBone.box(-1.5, -.5, -3, 3, 12, 1, 0, 0, -32, under).box(-1.5, -.5, 2, 3, 12, 1, 0, 0, -32, under);
+                p.face(0x2A1A12, 0x2C2523, 1, 2, 2).set(0, 0, 0).hair(BLACK, 5, "33333333", "2______2").tresses(BLACK, 5, 3);
+                p.headBone.box(-2.5, 8.3, -2.9, 5, 1, 5, under.shade(1)).box(-2, 9.3, -2.4, 4, 1, 4, clay.shade(-1)).box(-3, 10.3, -3.4, 6, 4, 6, clay.band(1, 1, Coat.flat(ramp(0xD8C0A0)))).box(-2, 14.3, -2.4, 4, 1, 4, clay).box(-1.5, 15.3, -1.9, 3, 1, 3, clay.shade(1).on(Paint.UP, 1, 1, "k").ink("k", 0x2A2A34)).box(3, 11, -.9, 1, 3, 1, clay);
+                p.stand(p.hang(1), p.hang(-1), 0);
+                return p.works(3, .6, "handR@ 4.6 17.4 -1 0 100 0", 1.4, "handR@ 4.6 17.4 -1 0 100 0 | chest 0 0 -3", 2, "handR@ 4.6 17.2 -1 0 100 0 | chest 0 0 2");
+            }
+            default:
+                return null;
+        }
     }
 
     private static final Paint NOTHING = Human.NOTHING;
