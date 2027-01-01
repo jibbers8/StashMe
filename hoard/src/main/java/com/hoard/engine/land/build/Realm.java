@@ -10,8 +10,6 @@ import com.hoard.engine.land.Country;
 final class Realm {
     /** Name, x, y (-1: on the ground), z, which way it looks in Minecraft's degrees, and how far it reaches. */
     private static final Object[][] MARKS = {
-            {"seat hald", 565.5, 169.0, 126.5, 0.0, 16.0},
-            {"seat amaranth", 84.5, -1.0, 560.5, -90.0, 13.0}, {"door evenhall", 98.5, -1.0, 560.5, -90.0, 0.0},
             {"siege way 1", 564.5, -1.0, 494.5, 60.0, 4.0}, {"siege way 2", 527.5, 112.0, 500.5, 90.0, 5.0}, {"siege way 3", 506.5, 112.0, 515.5, 90.0, 3.0},
     };
 
