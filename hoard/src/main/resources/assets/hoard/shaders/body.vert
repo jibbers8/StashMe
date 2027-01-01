@@ -3,7 +3,7 @@ attribute vec2 aPicture;
 attribute vec3 aFacing;
 attribute float aBone;
 uniform mat4 uSee;
-uniform vec4 uBones[300];
+uniform vec4 uBones[120]; // three to a bone, for as many of them as Parts.java puts into one piece
 varying vec2 vPicture;
 varying vec3 vFacing, vAt, vOwn;
 void main() {
