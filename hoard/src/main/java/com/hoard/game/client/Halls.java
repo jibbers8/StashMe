@@ -96,6 +96,7 @@ final class Halls {
         if (o.foe.kind.id.equals("fenn")) fenn(o, s, dt);
         else if (o.foe.kind.id.equals("amaranth")) amaranth(o, s, dt);
         else if (o.foe.kind.id.equals("gilded mirror")) mirror(o, s, dt);
+        else if (o.foe.kind.id.equals("sorrel")) Duels.sorrel(o, s);
     }
 
     private static double[] at(Seen o, String mark) {
