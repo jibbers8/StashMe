@@ -144,6 +144,7 @@ public final class Hud {
         boss(c, w, step);
         notes(c, w, h, step);
         hint(c, w, h, step);
+        warned(c, w, h, step);
         c.pop();
         place(c, w, h, step);
         found(c, w, h, step);
@@ -528,6 +529,28 @@ public final class Hud {
         }
         Letters.PLAIN.rimmed(c, oldHint, x, y, Inks.PALE);
         c.pop();
+    }
+
+    private float warnedAge = 99, warnedWay;
+
+    /** See Glass.warn. */
+    public void warn(float way) {
+        warnedWay = way;
+        warnedAge = 0;
+    }
+
+    /** Three red strokes at that edge of the picture, the longest outermost. */
+    private void warned(Canvas c, int w, int h, float step) {
+        warnedAge += step;
+        if (warnedAge > .9f) return;
+        float a = Math.min(1, (.9f - warnedAge) * 4);
+        for (int i = 0; i < 3; i++) {
+            int len = 72 - i * 20;
+            boolean back = Math.abs(warnedWay) > 135;
+            float x = back ? (w - len) / 2f : warnedWay < 0 ? 3 + i * 6 : w - 6 - i * 6, y = back ? h - 6 - i * 6 : (h - len) / 2f, wide = back ? len : 3, tall = back ? 3 : len;
+            c.fill(x - 1, y - 1, wide + 2, tall + 2, Inks.alpha(0xFF120D16, a * .7f));
+            c.fill(x, y, wide, tall, Inks.alpha(Inks.WAX_LIGHT, a));
+        }
     }
 
     private void place(Canvas c, int w, int h, float step) {

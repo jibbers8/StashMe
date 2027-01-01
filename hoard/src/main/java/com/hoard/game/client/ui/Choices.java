@@ -28,6 +28,8 @@ public final class Choices {
     public static boolean hints = true;
     /** Whether every number is shown, or only the ones worth knowing. */
     public static boolean numbers;
+    /** Whether the edge of the picture shows from where somebody is about to strike whom one can only hear. */
+    public static boolean warned;
     /** 0 near, 1 far, 2 as far as there is. */
     public static int sight = 1;
     /** How much the machine is asked to do for a picture, 0 to 2, or -1 to leave it to the renderer. */
@@ -182,6 +184,15 @@ public final class Choices {
                 com.hoard.game.client.Feel.shake = v;
             }
         });
+        feel("warned", "Blows from behind", "A red mark at the edge of the picture, for whoever does not hear them coming.", new Dial() {
+            public float get() {
+                return warned ? 1 : 0;
+            }
+
+            public void set(float v) {
+                warned = v > .5f;
+            }
+        }, "Heard", "Shown");
         feel("slow", "Slow time", "Whether time holds its breath for the best blows.", new Dial() {
             public float get() {
                 return com.hoard.game.client.Feel.slow;

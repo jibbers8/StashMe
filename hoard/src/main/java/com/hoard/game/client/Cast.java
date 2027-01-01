@@ -47,6 +47,12 @@ final class Cast {
                 else if (what.equals("glint")) {
                     s.glint();
                     Noises.at("foe.glint", s.x, s.y + 1, s.z, 1.2f, 1);
+                    net.minecraft.entity.player.EntityPlayer p = Minecraft.getMinecraft().thePlayer;
+                    if (com.hoard.game.client.ui.Choices.warned && p != null && p.getDistanceSq(s.x, s.y, s.z) < 400) {
+                        float way = (float) net.minecraft.util.MathHelper.wrapAngleTo180_double(Math.toDegrees(Math.atan2(p.posX - s.x, s.z - p.posZ)) - p.rotationYaw);
+                        // What is before our eyes wears its own star.
+                        if (Math.abs(way) > 40) com.hoard.game.client.ui.Glass.warn(way);
+                    }
                 } else if (what.equals("buffet")) {
                     s.buffet(t.getFloat("reach"));
                 } else if (what.equals("part")) {

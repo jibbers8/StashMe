@@ -164,6 +164,11 @@ public final class Glass {
     }
 
     /** What a key would do now: "{key.hoard.talk} Talk to the reeve". Said again every tick for as long as it is so. */
+    /** Something we cannot see is about to strike. way: degrees to the right of where we look. */
+    public static void warn(float way) {
+        hud.warn(way);
+    }
+
     public static void hint(String words) {
         hint = words;
         hintLeft = 3;
