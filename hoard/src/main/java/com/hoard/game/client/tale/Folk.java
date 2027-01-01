@@ -91,6 +91,7 @@ public final class Folk implements Eyes.Prop {
         final int does;
         One with;
         float owed;
+        boolean seen;
         boolean hushed;
 
         /** Two who talk stop when we come by, and watch us go. */
@@ -356,6 +357,8 @@ public final class Folk implements Eyes.Prop {
         last = s.time;
         Freed.late(dt);
         Sky.set(s);
+        beat++;
+        int nth = 0;
         for (One o : HERE) {
             double dx = o.x - s.x, dz = o.z - s.z, far = dx * dx + dz * dz;
             if (far > 90 * 90) continue;
@@ -365,9 +368,10 @@ public final class Folk implements Eyes.Prop {
             }
             // Far off nobody can tell whether they move sixty times a second or fifteen.
             o.owed += dt;
-            if (far < 26 * 26 || (++beat & 3) == 0) {
-                o.frame(o.owed, mc.thePlayer);
+            if (far < 26 * 26 || (beat + nth++ & 3) == 0 || !o.seen) {
+                o.frame(Math.min(.25f, o.owed), mc.thePlayer);
                 o.owed = 0;
+                o.seen = true;
             }
             s.actors.add(o.actor);
         }
@@ -490,7 +494,7 @@ public final class Folk implements Eyes.Prop {
         String wanted = q == null ? "" : q.step(Ours.TALE.step(q.id)).where;
         for (One o : HERE) {
             if (o.who.busy()) continue;
-            double s = score(p, o.x, o.y, o.z, lx, lz, 3.4) - (wanted.equals("who:" + o.who.id) ? 1.2 : 0);
+            double s = score(p, o.x, o.y, o.z, lx, lz, 3.4) - (wanted.startsWith("who:") && ("," + wanted.substring(4) + ",").contains("," + o.who.id + ",") ? 1.2 : 0);
             if (s < best) {
                 best = s;
                 near = o;

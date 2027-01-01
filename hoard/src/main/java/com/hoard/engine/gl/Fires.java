@@ -13,10 +13,13 @@ import java.util.List;
 final class Fires {
     private static final class Fire {
         final double x, y, z;
-        final float size;
+        float size;
         final boolean smoke, cold;
         final int seed;
         double far;
+
+        /** Which of the beacons it is, in the order they catch, or -1. */
+        int nth = -1;
 
         Fire(Places.Place p, boolean smoke, boolean cold, int seed) {
             x = p.x;
@@ -35,6 +38,12 @@ final class Fires {
 
     Fires(LandFile land, Places places) {
         this.land = land;
+        for (Places.Place p : places.all) if (p.name.startsWith("beacon ")) {
+            Fire f = new Fire(p, false, true, all.size());
+            f.size = 1.9f;
+            f.nth = LINE.indexOf(p.name.charAt(7));
+            all.add(f);
+        }
         for (Places.Place p : places.all)
             if (p.name.equals("fire") || p.name.equals("smoke") || p.name.startsWith("fire ") || p.name.startsWith("smoke "))
                 all.add(new Fire(p, p.name.startsWith("smoke"), land.surface.kind((int) p.x, (int) p.z) == Terrain.COLD, all.size()));
@@ -61,13 +70,26 @@ final class Fires {
         s.motes.add(new Stage.Mote("glow", s.x + dx * k, s.y + dy * k, s.z + dz * k, (float) far * (s.rich ? .075f : .045f), 0, 1, .5f, .12f, (s.rich ? .75f : .4f) * there * still, 2.4f));
     }
 
+    /** As the eye goes from one to the next when the third fire is free. */
+    private static final String LINE = "342651";
+
+    /** Seen from mountain to mountain. */
+    private static void beacon(Stage s, Fire f, float there) {
+        if (f.far < 60 || f.far > 900) return;
+        double k = (f.far - 3) / f.far, x = s.x + (f.x - s.x) * k, y = s.y + (f.y + .8 - s.y) * k, z = s.z + (f.z - s.z) * k;
+        float in = there * (float) Math.min(1, (f.far - 60) / 30), still = .85f + .15f * (float) (Math.sin(s.time * 5.1 + f.seed) * Math.sin(s.time * 2.3));
+        s.motes.add(new Stage.Mote("dot", x, y, z, (float) Math.max(1.6, f.far * .006), 0, 1, .6f, .16f, in, 6 * still));
+        s.motes.add(new Stage.Mote("glow", x, y, z, (float) Math.max(8, f.far * .035), 0, 1, .45f, .1f, .6f * in * still, 2.4f));
+    }
+
     void put(Stage s) {
         wagon(s);
         List<Fire> lit = new ArrayList<Fire>();
         for (Fire f : all) {
             double dx = f.x - s.x, dy = f.y - s.y, dz = f.z - s.z;
             f.far = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            float there = f.cold ? s.fires : 1;
+            float there = f.nth >= 0 ? Math.max(0, Math.min(1, s.fires * 6 - f.nth)) : f.cold ? s.fires : 1;
+            if (f.nth >= 0 && there > .01f) beacon(s, f, there);
             if (there <= .01f || f.far > (f.smoke ? 260 : 90)) continue;
             if (f.smoke) smoke(s, f, there);
             else {

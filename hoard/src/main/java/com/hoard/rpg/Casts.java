@@ -42,7 +42,8 @@ public final class Casts {
         switch (s) {
             case LANCE: return much > 1.6f ? 3 : 1;
             case HOOK: return 1;
-            case CHAIN: return Math.round(5 * much);
+            // Through water it goes to twelve, and who stands in water is not known here.
+            case CHAIN: return Math.max(12, Math.round(5 * much));
             case RIME: case UPTHRUST: case STARFALL: return 40;
             default: return 0;
         }
