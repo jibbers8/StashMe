@@ -80,7 +80,7 @@ LENT = {'hit.cloth': 'hit.flesh', 'hit.cloth.heavy': 'hit.flesh.heavy', 'human.s
 
 
 def listing():
-    j = dict(BORROWED)
+    j = {}
     for s in SOUNDS.values():
         for as_, p, two in files(s):
             each = ['hoard:' + p + ('_%d' % (i + 1) if s.takes > 1 else '') for i in range(s.takes)]
