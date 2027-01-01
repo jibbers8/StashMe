@@ -34,7 +34,7 @@ public final class Client extends Common {
     @Override
     public void before() {
         org.lwjgl.opengl.ContextCapabilities can = org.lwjgl.opengl.GLContext.getCapabilities();
-        if (!can.OpenGL20 || !can.OpenGL30 && !can.GL_EXT_texture_array) throw tooOld();
+        if (!can.OpenGL20 || !can.OpenGL30 && !can.GL_EXT_texture_array || "CARD".equals(System.getProperty("hoard.refuse"))) throw tooOld();
         // As many as Minecraft asks for, 32, but six of them for music and air instead of four.
         paulscode.sound.SoundSystemConfig.setNumberStreamingChannels(6);
         paulscode.sound.SoundSystemConfig.setNumberNormalChannels(26);
