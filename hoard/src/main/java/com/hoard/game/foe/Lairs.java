@@ -33,6 +33,7 @@ public final class Lairs {
             if (page(p).getBoolean("vesper open") && !dead(p, "vesper")) Vesper.there(p);
         });
         com.hoard.game.net.Wire.onServer("east", (p, t) -> Vesper.home(p));
+        Wire.onServer("dream", (p, t) -> dream(p, t.getString("id"), t.getInteger("n")));
         Deeds.listen(new Deeds.Ear() {
             @Override
             public void heard(EntityPlayerMP who, String what, String which) {
@@ -45,6 +46,8 @@ public final class Lairs {
                     if (which.equals("lair vesper") && !dead(who, "vesper")) Vesper.there(who);
                 }
                 if (what.equals(Deeds.RESTED) || what.equals(Deeds.DIED)) for (EntityFoe f : HERE.values()) if (f.dying < 0 && f.mind instanceof Wyrm && !Camps.kept(who, f.posX, f.posZ)) ((Wyrm) f.mind).calm();
+                // Whoever falls in a dream wakes where he fell asleep anyway.
+                if (what.equals(Deeds.DIED) && who.getUniqueID().equals(dreamer)) over();
             }
         });
     }
@@ -52,6 +55,67 @@ public final class Lairs {
     static void clear() {
         HERE.clear();
         TOLD.clear();
+        dreamer = null;
+        dreamt = "";
+    }
+
+    // ---- a fight once more, asleep beside a hearth
+
+    /** Which of them is being dreamt of, by whom, and beside which hearth. It is written down nowhere: whoever leaves in the middle of it has dreamt it, and that is all. */
+    private static String dreamt = "";
+    private static java.util.UUID dreamer;
+    private static int beside;
+
+    /** Out over the sea there is nothing to wake up on, so nobody dreams of Vesper. */
+    private static void dream(EntityPlayerMP p, String id, int hearth) {
+        Places.Place h = Hoard.places().one("hearth " + hearth), at = Hoard.places().one("lair " + id), door = Hoard.places().one(id.equals("dirge") ? "door orrin" : id.equals("kiln") ? "door forge" : "sight sorrow");
+        if (dreamer != null || h == null || at == null || door == null || id.equals("vesper") || !com.hoard.rpg.Foe.known(id) || !dead(p, id) || Legs.sq(p.posX - h.x, p.posZ - h.z) > 400) return;
+        EntityFoe f = HERE.get(id);
+        if (f != null && !f.isDead && !(f.mind instanceof Wyrm && ((Wyrm) f.mind).gone)) return;
+        if (f != null) f.setDead();
+        HERE.remove(id);
+        dreamt = id;
+        dreamer = p.getUniqueID();
+        beside = hearth;
+        double d = Math.sqrt(Legs.sq(at.x - door.x, at.z - door.z)), x = door.x + (at.x - door.x) / d * 4, z = door.z + (at.z - door.z) / d * 4;
+        p.playerNetServerHandler.setPlayerLocation(x, Ways.floor(p.worldObj, x, door.y + 2, z, 12) + .05, z, (float) Math.toDegrees(Math.atan2(-(at.x - x), at.z - z)), 0);
+    }
+
+    /** It goes back to being what it is: bones, with things growing on them. */
+    private static void over() {
+        EntityFoe f = HERE.remove(dreamt);
+        if (f != null) f.setDead();
+        Shots.clear();
+        dreamt = "";
+        dreamer = null;
+    }
+
+    /** One of them is beaten that was only dreamt of. Nothing comes of it but waking up. */
+    static boolean onlyDreamt(EntityFoe f) {
+        if (!f.kind.id.equals(dreamt) || HERE.get(dreamt) != f) return false;
+        wake(true);
+        return true;
+    }
+
+    private static void wake(boolean won) {
+        EntityPlayerMP who = null;
+        for (EntityPlayerMP p : net.minecraft.server.MinecraftServer.getServer().getConfigurationManager().playerEntityList) if (p.getUniqueID().equals(dreamer)) who = p;
+        int n = beside;
+        over();
+        if (who == null) return;
+        NBTTagCompound t = new NBTTagCompound();
+        t.setBoolean("won", won);
+        Wire.to(who, "woke", t);
+        com.hoard.game.hero.Story.wake(who, n);
+    }
+
+    /** Whoever goes while he dreams is written down beside his hearth. */
+    public static void left(EntityPlayerMP p) {
+        if (!p.getUniqueID().equals(dreamer)) return;
+        Places.Place h = Hoard.places().one("hearth " + beside);
+        over();
+        double a = Math.toRadians(h.yaw), x = h.x - Math.sin(a) * 2.4, z = h.z + Math.cos(a) * 2.4;
+        p.setPosition(x, Ways.floor(p.worldObj, x, h.y + 1, z, 6) + .05, z);
     }
 
     static NBTTagCompound page(EntityPlayerMP p) {
@@ -90,6 +154,13 @@ public final class Lairs {
         // With every dragon that is gone the rest of them have more to be afraid of, and it does not make them kinder.
         Band.nerve = 0;
         for (EntityPlayer p : w.playerEntities) if (p instanceof EntityPlayerMP) Band.nerve = Math.max(Band.nerve, dead((EntityPlayerMP) p));
+        if (dreamer != null) {
+            EntityPlayer who = w.getPlayerEntityByUUID(dreamer);
+            Places.Place at = Hoard.places().one("lair " + dreamt);
+            // Walked out of it.
+            if (who == null) over();
+            else if (Legs.sq(who.posX - at.x, who.posZ - at.z) > NEAR * NEAR) wake(false);
+        }
         for (String id : ALL) {
             Places.Place at = Hoard.places().one("lair " + id);
             if (at == null || !com.hoard.rpg.Foe.known(id)) continue;
@@ -108,7 +179,7 @@ public final class Lairs {
                 if (!f.isDead && f.dying >= 0 && f.mind instanceof Wyrm) ((Wyrm) f.mind).won();
                 f.setDead();
                 HERE.remove(id);
-            } else if (f == null && near != null && d < NEAR + 60 * (id.equals("vesper") ? 1 : 0) && (id.equals("hawthorn") || page(near).getBoolean(id + " open"))) HERE.put(id, come(w, id, at, dead(near, id)));
+            } else if (f == null && near != null && d < NEAR + 60 * (id.equals("vesper") ? 1 : 0) && (id.equals("hawthorn") || page(near).getBoolean(id + " open"))) HERE.put(id, come(w, id, at, dead(near, id) && !id.equals(dreamt)));
         }
     }
 

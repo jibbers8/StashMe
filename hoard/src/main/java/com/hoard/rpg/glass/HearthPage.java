@@ -26,6 +26,10 @@ public final class HearthPage extends Board {
     private final Acts acts;
     private final int here;
     private boolean going, crossed;
+    /** Asked of whom we want to dream; and the one we shall. */
+    private boolean whom;
+    private String dream = "";
+    private static final String[][] DREAMS = {{"hawthorn", "Hawthorn"}, {"dirge", "Dirge"}, {"kiln", "Kiln"}};
     private float went = -1, since;
     private int to;
     private int cx0, cy0, cw, ch;
@@ -63,7 +67,12 @@ public final class HearthPage extends Board {
         if (went >= 0) {
             went += step * 2.6f;
             c.fill(0, 0, w, h, Inks.alpha(Inks.NIGHT, went));
-            if (went > 1.1f && to > 0) {
+            if (went > 1.1f && !dream.isEmpty()) {
+                went = 2;
+                bag.asks.dream(dream, here);
+                dream = "";
+                host.close();
+            } else if (went > 1.1f && to > 0) {
                 went = 2;
                 bag.asks.go(to);
                 to = 0;
@@ -74,15 +83,29 @@ public final class HearthPage extends Board {
 
     private void menu(float in) {
         final List<String> l = new ArrayList<String>();
+        boolean beaten = false;
+        for (String[] d : DREAMS) beaten |= bag.tale.flag("freed." + d[0]);
+        if (whom) {
+            for (String[] d : DREAMS) if (bag.tale.flag("freed." + d[0])) l.add("Dream of " + d[1]);
+            l.add("Stay awake");
+            list(l, in, "An old fight");
+            return;
+        }
         l.add("Go on");
         if (lit() > 0 && chart != null) l.add("To another hearth");
         if (bag.points > 0) l.add("Learn something");
+        if (!bag.skills.isEmpty()) l.add("Learn it differently");
         l.add("See to your things");
+        if (beaten) l.add("Sleep on it");
         if (bag.tale.step("tuesday") == 2 && bag.tale.items("ledger") > 0) l.add("Drop the ledger in");
+        list(l, in, NAMES[here]);
+    }
+
+    private void list(List<String> l, float in, String title) {
         int pw = 176, ph = 52 + l.size() * 20, x = (w - pw) / 2, y = Math.max(8, h * 11 / 20 - ph / 2);
         c.push(0, 8 * (1 - in), in);
         c.pic(Sheets.vellum(pw, ph, 60 + l.size()), x, y);
-        Letters.QUILL.middle(c, NAMES[here], w / 2, y + 11, Inks.WAX);
+        Letters.QUILL.middle(c, title, w / 2, y + 11, Inks.WAX);
         Sheets.rule(c, x + 14, y + 29, pw - 29, Inks.INK_FAINT);
         for (int i = 0; i < l.size(); i++) {
             final String s = l.get(i);
@@ -93,12 +116,27 @@ public final class HearthPage extends Board {
             Letters.QUILL.draw(c, s, (w - lw) / 2, ly, hot ? Inks.INK : Inks.INK_SOFT);
         }
         c.pop();
-        if (on == null && since > .1f) look("Go on");
+        if (on == null && since > .1f) look(l.get(0));
     }
 
     private void act(String s) {
         host.noise("ui.click", .6f, 1);
+        if (went >= 0) return;
         if (s.equals("Go on")) host.close();
+        else if (s.equals("Sleep on it") || s.equals("Stay awake")) {
+            whom = !whom;
+            on = null;
+        } else if (s.startsWith("Dream of ")) {
+            for (String[] d : DREAMS) if (s.endsWith(d[1])) dream = d[0];
+            went = 0;
+            host.noise("hearth", 1, .8f);
+        } else if (s.equals("Learn it differently")) {
+            // For nothing, and as often as we like.
+            bag.asks.ask("unlearn", "", 0);
+            bag.points += bag.skills.size();
+            bag.skills.clear();
+            acts.pack(PackBoard.SKILLS);
+        }
         else if (s.equals("To another hearth")) {
             going = crossed = true;
             since = 0;
@@ -192,6 +230,11 @@ public final class HearthPage extends Board {
 
     @Override
     public boolean back() {
+        if (whom && went < 0) {
+            whom = false;
+            on = null;
+            return true;
+        }
         if (!going || went >= 0) return went >= 0;
         going = false;
         since = 0;

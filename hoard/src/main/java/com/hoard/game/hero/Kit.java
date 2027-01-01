@@ -169,6 +169,12 @@ public final class Kit {
         return true;
     }
 
+    /** Everything that has been learned is given back, to be learned differently. */
+    public void unlearn() {
+        points += skills.size();
+        skills.clear();
+    }
+
     /** What the smith wants for making it better than this, in candle-ends. */
     public static int price(int level) {
         return 60 + 70 * level + 25 * level * level;

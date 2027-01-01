@@ -85,9 +85,8 @@ He made the afternoon a little longer once, for my birthday. That was a kindness
   (sigh) Thank you. I remember. I remember every one of them. There. That is one more who is home.
 > Not yet.
   (sigh) No. I know. It is easier while there is still one to look for.
-? dawn
-Shh. I'm asleep.
 ~ dawn
+Shh. I'm asleep.
 (sigh) Five more minutes.
 Is it always this bright? How marvellous. Shut the curtain.
 ~ freed.kiln
@@ -157,9 +156,13 @@ Here. It's a button. It came off the robe the day I did the birthday. I have bee
 (sorry) The last one is Vesper. I looked her up. It says: do not. And then the page is burnt.
 ? once freed.dirge
 I had a man in the chapel, a ghost, very decent, we used to do the crossword. He went up with the others. He left it *finished*.
-? dawn
+? once dawn
 (laugh) It's *morning*! I had a lecture prepared, and I find I don't want to give it!
 I was mostly sure, you know. I was never once entirely sure.
+~ dawn
+(glad) I've struck out four chapters. I have never been so happy to be *wrong*.
+(shrug) It goes up, it comes over, it goes down. I am writing it *down*, in case it forgets.
+I went to bed. On purpose. In the *dark*.
 ~ freed.hawthorn
 There is a bird outside my window that does not know any songs. It is doing its best.
 (shrug) Your dragon is growing. I measured it with a stick. It ate the stick.
@@ -206,8 +209,9 @@ I went and sat on the wall, and Mrs Arkwright brought me a bun. She has never br
 (laugh) It's Wednesday! And nobody owes *anybody*! I've bought a hat!
 ? once dawn
 (sorry) It's Wednesday. The rent's due. I got as far as the first door, and they had put the kettle on for me. I think I'll do it Thursday.
-? dawn
+~ dawn
 (glad) Thursday! There's going to be a *Thursday*!
+(work) I've ruled a page for next week. *Next week!*
 ~ freed.dirge
 If the dead have gone, are they still on the roll? Do I tax the *stars*?
 ~ freed.hawthorn
@@ -251,8 +255,11 @@ You can have this. It's lucky. The rabbit said I could.
 I saw her go up. I knew which one. It *hummed*.
 ? once freed.dirge
 All the ghosts went up and turned into stars. I waved at all of them, in case.
-? dawn
+? once dawn
 (glad) It goes UP! It just goes UP! And they do this *EVERY DAY*?
+~ dawn
+(glad) I had *toast*. I had it twice.
+(sorry) They make me go to *bed* now. There's a time for it.
 ~ freed.hawthorn
 Your dragon licked me. I'm never going to wash this arm.
 I found a frog! It didn't know what it was either!
@@ -340,6 +347,8 @@ Have the coat. It's got a pocket for everything, and it's never once been warm e
 ! give:item.sample.3 begin:samples
 ~ dawn
 (laugh) Nobody's bought a candle all morning! *All morning!* I've shut the shop! I'm going to go and lie in a *field*!
+(sigh) Oh, go on, then. I'm *shut*. What do you want?
+! do:shop.chandler
 ~ freed.kiln
 (sigh) People are lighting *fires*. For *nothing*. I'm ruined. (glad) I'm so happy I could be sick.
 ! do:shop.chandler
@@ -686,6 +695,9 @@ This was hers. It stopped when she went. I think it's *waiting*.
 (glad) Eleven years, and she walks up that beach and says, "Hob, I've got the *mackerel*."
 ? once dawn
 (glad) There was a boat came in. In the night. She steered by the *light*.
+~ dawn
+(glad) Nell says I snore. I told her, that's the *sea*. She says, no, Hob.
+I sleep nights, now. There's *nights*.
 ~
 Every evening, regular. You could set a clock by me. If it'd *go*.
 (sigh) Two hundred and six steps. I've counted them *once*.
@@ -722,7 +734,7 @@ Everything needs a *wash*. I never knew! I never could *see* it!
 (glad) I've had the window open. Just to have it open.
 ~ been.supper
 (sorry) Was there a little one, at the end, with his elbows on the table? (sigh) I always told him.
-~ !been.supper
+~ freed.hawthorn !been.supper
 They still lay the table, down in Low Sallow. You can hear the spoons, if you put your things away and *hush*.
 ~
 My two were born after. They think *shadows* only go the one way.
@@ -810,7 +822,7 @@ Hay's eleven years old. They look at me like I did it.
 I'm teaching Pip to ride. He's better on the goose.
 ~ been.duel
 So it's over, then. (sigh) I had money on it.
-~ !been.duel
+~ freed.dirge !been.duel
 My brother went up to the Cold to fight a wolf. He was winning. He's been winning for *years*.
 ~
 When it's broken, hit it *hard*. Don't stand there admiring.

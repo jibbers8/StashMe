@@ -303,6 +303,10 @@ abstract class Wyrm extends Mind {
     /** It is over, and everybody is told, once: when it has finished dying, or sooner if nobody is there any more to see that. */
     void won() {
         if (gone) return;
+        if (Lairs.onlyDreamt(me)) {
+            gone = true;
+            return;
+        }
         EntityPlayerMP who = winner();
         if (who == null) return;
         gone = true;

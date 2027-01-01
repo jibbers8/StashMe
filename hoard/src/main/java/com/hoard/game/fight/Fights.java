@@ -125,7 +125,8 @@ public final class Fights {
             else if (what.equals("ready")) k.ready(slot, id);
             else if (what.equals("learn")) {
                 if (k.learn(id)) com.hoard.game.Deeds.tell(p, com.hoard.game.Deeds.LEARNED, id);
-            } else if (what.equals("upgrade")) k.upgrade(id);
+            } else if (what.equals("unlearn")) k.unlearn();
+            else if (what.equals("upgrade")) k.upgrade(id);
             k.changed();
         });
     }
