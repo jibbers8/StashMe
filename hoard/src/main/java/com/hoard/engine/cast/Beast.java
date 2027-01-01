@@ -21,6 +21,9 @@ public abstract class Beast extends Body {
     /** How high its hips are when it lies on its belly. */
     protected float flat = 3.6f;
 
+    /** Of whichever one is being posed at the moment: how far it has its head up from the grass to look round, and how far its eyes are shut by what it is doing. */
+    protected float raised, closed;
+
     protected Beast(String name) {
         super(name);
     }
@@ -53,6 +56,7 @@ public abstract class Beast extends Body {
 
     @Override
     protected void live(Pose p, Motion m, State s) {
+        raised = closed = 0;
         float t = m.time, r = s.running, free = 1 - s.rooted, w = s.going * free, calm = (1 - s.going) * free * (1 - s.dead), f = s.cycle;
         float air = wave(t * (.3 + .3 * (m.alert > .5f ? 1 : 0)) + m.seed * .13) * (1 - s.dead);
         p.set[chest * 9 + 6] += air * .015f;
@@ -82,19 +86,42 @@ public abstract class Beast extends Body {
         mood(p, m, s);
     }
 
+    /** 0 to 1: nothing is going on, and it may do as it likes. */
+    static float idle(Motion m, State s) {
+        return Math.max(0, (1 - s.going) * (1 - s.rooted) * (1 - s.dead) * (1 - m.alert) * (1 - m.broken) * (1 - m.struck));
+    }
+
+    /** From 0 up to 1 quickly, and back to 0 at the end of something that goes from 0 to 1. */
+    static float swell(float f, float steep) {
+        return f < 0 ? 0 : Ease.soft(Math.min(f, 1 - f) * steep);
+    }
+
+    /** Seconds it keeps its head up for, each time it stops eating to look round. */
+    protected float watches(Motion m) {
+        return 1.6f;
+    }
+
+    /** Down on its haunches, this far. */
+    protected void sit(Pose p, State s, float k) {
+        float tall = model.get("hip").y, back = limbs.get(footR).upper + limbs.get(footR).lower;
+        move(p, hip, 0, -(tall - 4) * k, 1.5 * k);
+        turn(p, hip, 42 * k, 0, 0);
+        turn(p, chest, 4 * k, 0, 0);
+        turn(p, neck, -22 * k, 0, 0);
+        turn(p, head, -20 * k, 0, 0);
+        s.aim[footR * 8 + 2] -= back * .55f * k;
+        s.aim[footL * 8 + 2] -= back * .55f * k;
+        s.aim[pawR * 8 + 2] += back * .28f * k;
+        s.aim[pawL * 8 + 2] += back * .28f * k;
+    }
+
     protected void mood(Pose p, Motion m, State s) {
         float k = Ease.soft(m.moodIn) * (1 - s.dead);
         if (k <= 0) return;
         float t = m.time + m.seed * .31f, tall = model.get("hip").y, back = limbs.get(footR).upper + limbs.get(footR).lower;
         switch (m.mood) {
             case Motion.SIT:
-                move(p, hip, 0, -(tall - 4) * k, 1.5 * k);
-                turn(p, hip, 42 * k, 0, 0);
-                turn(p, chest, 4 * k, 0, 0);
-                turn(p, neck, -22 * k, 0, 0);
-                turn(p, head, -20 * k, 0, 0);
-                for (int f : new int[]{footR, footL}) s.aim[f * 8 + 2] -= back * .55f * k;
-                for (int f : new int[]{pawR, pawL}) s.aim[f * 8 + 2] += back * .28f * k;
+                sit(p, s, k);
                 break;
             case Motion.SLEEP:
                 move(p, hip, 0, -(tall - 3) * k, 0);
@@ -106,7 +133,8 @@ public abstract class Beast extends Body {
                 s.aim[pawR * 8] -= 2 * k;
                 break;
             case Motion.EAT: {
-                float tug = wave(t * 1.6), up = Ease.sometimes(t, m.seed, 5, 1.6f), look = up < 0 ? 0 : Ease.soft(Math.min(up, 1 - up) * 5);
+                float lasts = watches(m), tug = wave(t * 1.6), up = Ease.sometimes(t, m.seed, lasts + 3.4f, lasts), look = swell(up, lasts * 3.1f);
+                raised = look * k;
                 turn(p, neck, (-graze + tug * 5) * k * (1 - look), wave(t * .6) * 10 * k, 0);
                 turn(p, head, (12 - tug * 9) * k * (1 - look) + 12 * look * k, look * 25 * k * (m.seed % 2 == 0 ? 1 : -1), tug * 5 * k * (1 - look));
                 turn(p, chest, -10 * k * (1 - look), 0, 0);
@@ -190,7 +218,7 @@ public abstract class Beast extends Body {
         if (lids >= 0) {
             float b = Ease.sometimes(m.time, m.seed, 3.1f, .16f), shut = b < 0 ? 0 : wave(b / 2);
             if (m.mood == Motion.SLEEP) shut = Math.max(shut, m.moodIn);
-            p.set[lids * 9 + 7] = Math.max(.001f, Math.max(shut, s.dead));
+            p.set[lids * 9 + 7] = Math.max(.001f, Math.max(Math.max(shut, closed), s.dead));
         }
     }
 }

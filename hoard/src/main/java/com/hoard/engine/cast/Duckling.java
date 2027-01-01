@@ -4,7 +4,7 @@ import com.hoard.engine.model.Coat;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Pose;
 
-/** The last in the row, whichever it is. Falls over its own feet, looks round to see who saw it, and runs to catch up ("trip"). */
+/** The last in the row, whichever it is. Falls over its own feet, looks round to see who saw it, and runs to catch up ("trip"). Has wings as well, and tries them: nothing. */
 public final class Duckling extends Waterfowl {
     public Duckling() {
         super("duckling");
@@ -27,7 +27,7 @@ public final class Duckling extends Waterfowl {
         h.box(-1.5, 0, -1.8, 3, 3, 3, fluff.ink("e", 0x14100E).top(1, cap).flank(1, 1, "e"));
         h.box(-.5, .5, -2.9, 1, 1, 2, horn);
         h.bone("jaw", 0, .5, -1.6).joined().box(-.5, -.5, -1, 1, 1, 2, horn.shade(-1));
-        hip.bone("tail", 0, .8, 1.8).turned(34, 0, 0).box(-.5, -.5, 0, 1, 1, 1, cap);
+        hip.bone("tail", 0, .8, 1.8).turned(-30, 0, 0).box(-.5, -.5, 0, 1, 1, 1, cap);
         wing(hip, 1.7, .8, -1, 1, 3, 2, fluff, fluff.shade(-1));
         for (int i = -1; i <= 1; i += 2) {
             Model.Bone leg = hip.side(i, "leg", .8, -.8, .2), shin = leg.bone("shin", 0, -.6, .2);
@@ -48,5 +48,12 @@ public final class Duckling extends Waterfowl {
         super.live(p, m, s);
         // Everything about it waddles.
         turn(p, hip, 0, 0, wave(s.cycle) * 9 * s.going * (m.swimming ? 0 : 1));
+        float f = Ease.sometimes(m.time, m.seed + 17, 9, .9f), free = Beast.idle(m, s);
+        if (f < 0 || free <= 0) return;
+        float k = Beast.swell(f, 5) * free;
+        turn(p, hip, 30 * k, 0, 0);
+        turn(p, head, -12 * k, 0, 0);
+        s.dial[wings] += .8f * k;
+        s.dial[flap] += k;
     }
 }

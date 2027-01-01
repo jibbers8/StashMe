@@ -3,8 +3,9 @@ package com.hoard.engine.cast;
 import com.hoard.engine.model.Coat;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
+import com.hoard.engine.model.Pose;
 
-/** Furious, about nothing in particular, for as long as anyone can remember. */
+/** Furious, about nothing in particular, for as long as anyone can remember. Scratches the ground behind her, one foot, the same foot, the other, and looks what that has brought up. */
 public final class Chicken extends Bird {
     public Chicken() {
         super("chicken");
@@ -32,7 +33,7 @@ public final class Chicken extends Bird {
         h.box(-.5, 1, -4, 1, 1, 2, Coat.flat(yellow)).box(-.5, -1, -2.6, 1, 2, 1, comb);
         h.cut(-.5, 2.6, -2.6, 1, comb, ". . .", ".....");
         h.bone("jaw", 0, 1, -2).joined().box(-.5, -.8, -1.6, 1, 1, 2, Coat.flat(yellow).shade(-1));
-        Model.Bone t = hip.bone("tail", 0, 2, 3.4).turned(48, 0, 0);
+        Model.Bone t = hip.bone("tail", 0, 2, 3.4).turned(-46, 0, 0);
         t.box(-.5, -1, 0, 1, 3, 5, Coat.plate(black)).box(-1.4, -1, 0, 1, 2, 4, Coat.plate(black).shade(1)).box(.4, -1, 0, 1, 2, 4, Coat.plate(black).shade(1));
         wing(hip, 2.8, 1.6, -2, 4, 2, 4, feather, neckC.shade(-1));
         for (int i = -1; i <= 1; i += 2) {
@@ -46,5 +47,31 @@ public final class Chicken extends Bird {
         bird(2, 1.4);
         size = new Size(.45, .85, .75);
         act(new Act("flap", 9, 9, .8, 0, 0)).holds(.05, .2).key(.08, 'o', "#wings 1 | #flap 1 | hip 14 0 0 | hip+ 0 1 0 | neck 10 0 0 | jaw -24 0 0").key(.6, "#wings 1 | #flap 1 | hip 16 0 0 | hip+ 0 1.4 0 | jaw -24 0 0");
+    }
+
+    /** 0 to 1 as she scratches, or less than 0. */
+    private static float scratch(Motion m) {
+        return m.mood == Motion.EAT ? Ease.sometimes(m.time, m.seed + 17, 5.5f, 1.5f) : -1;
+    }
+
+    @Override
+    protected float pecks(Motion m, State s) {
+        return 1 - Beast.swell(scratch(m), 6);
+    }
+
+    @Override
+    protected void live(Pose p, Motion m, State s) {
+        super.live(p, m, s);
+        float f = scratch(m), free = Beast.idle(m, s) * m.moodIn;
+        if (f < 0 || free <= 0) return;
+        float k = Beast.swell(f, 6) * free, q = Math.min(2.999f, f * 3), u = q - (int) q;
+        int foot = (int) q == 1 ? 1 : 0;
+        // Forward in the air, and back along the ground with all she has.
+        float reach = u < .4f ? Ease.mix(0, -1.7f, Ease.soft(u / .4f)) : u < .7f ? Ease.mix(-1.7f, 2, Ease.soft((u - .4f) / .3f)) : Ease.mix(2, 0, Ease.soft((u - .7f) / .3f));
+        s.aim[foot * 8 + 2] += reach * k;
+        s.lift[foot] += (u < .4f ? 2 * (float) Math.sin(Math.PI * u / .4f) : u > .7f ? 1.4f * (float) Math.sin(Math.PI * (u - .7f) / .3f) : 0) * k;
+        move(p, hip, (foot == 0 ? -.7 : .7) * k, -.3 * k, 0);
+        turn(p, hip, -12 * k, (foot == 0 ? 7 : -7) * k * (float) Math.sin(Math.PI * u), 0);
+        turn(p, head, 10 * k, 0, 0);
     }
 }
