@@ -179,7 +179,7 @@ public final class Haunts {
         // There is a boulder beside the way up. It breathes.
         wild("wild troll", 506, 246, one("stone troll", SLEEP, 0, 0).hides(6.5));
         wild("wild imps 2", 470, 226, one("frost imp", STAND, 0, 0), one("frost imp", STAND, 3, 3), one("frost imp", EAT, -2, 3));
-        wild("wild doormen", 0, 0, one("armour captain", STILL, 0, 7).by("door forge").hides(7), one("hollow armour", STILL, 5, 9).by("door forge").hides(5), one("hollow armour", STILL, -5, 9).by("door forge").hides(5));
+        wild("wild doormen", 0, 0, one("armour captain", STILL, 0, 7).by("door forge").hides(7), one("hollow armour", STILL, 5, 9).by("door forge").hides(5));
         wild("wild gilded 1", 204, 470, one("gilded knight", STAND, 0, 0).walks(0, 0, -20, 6), one("gilded knight", STAND, 2, 2).walks(2, 2, -18, 8), one("gilded archer", STAND, 4, 0).walks(4, 0, -16, 4));
         wild("wild cult 1", 172, 436, one("sun cultist", DANCE, 0, 0), one("sun cultist", DANCE, 2.4, 0), one("sun cultist", DANCE, 1.2, 2.2), one("hedge mage", STAND, 1.2, -4).out());
         wild("wild cult 2", 182, 684, one("sun cultist", STAND, 0, 0).walks(0, 0, -12, 4, -4, 12), one("sun cultist", STAND, 1.5, 1.5).walks(1.5, 1.5, -10, 5, -2, 13), one("hedge mage", STAND, 6, 6).out());

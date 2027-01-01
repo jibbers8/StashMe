@@ -17,7 +17,9 @@ import java.util.List;
 final class Talk implements Hold.Scene, TalkBoard.Acts {
     private static Talk now;
     final TalkBoard board;
-    private final Folk.One who;
+    /** Whom we came to, and whoever of those about has the word just now. */
+    private final Folk.One whose;
+    private Folk.One who;
     private final String id;
     private final List<People.Node> nodes;
     private float t, out = -1, mouth, brow, brows;
@@ -26,12 +28,12 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
     /** Where it is asked from what shall become of somebody, and how near we are to that. */
     private Camera plain;
     private float grave;
-    private boolean begun, over;
+    private boolean begun, over, turned;
     private int letters;
     private String after = "";
 
     Talk(Folk.One who, String id, List<People.Node> nodes) {
-        this.who = who;
+        this.who = whose = who;
         this.id = id;
         this.nodes = nodes;
         board = new TalkBoard(who.who.name, nodes, Ours.TALE, this);
@@ -52,12 +54,24 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
             return;
         }
         net.minecraft.nbt.NBTTagCompound n = new net.minecraft.nbt.NBTTagCompound();
-        n.setString("who", who.who.id);
+        n.setString("who", whose.who.id);
         n.setString("say", id);
         n.setInteger("node", node);
         n.setInteger("answer", answer);
         com.hoard.game.net.Wire.toServer("talk", n);
         if (node < nodes.size() && answer < 0) does(nodes.get(node).effects);
+    }
+
+    @Override
+    public void speaks(String id) {
+        Folk.One o = id == null ? whose : null;
+        if (o == null) for (Folk.One f : Folk.here()) if (f.who.id.equals(id)) o = f;
+        // Somebody who is nowhere to be seen is only heard.
+        if (o == null || o == who) return;
+        who.motion.mouth = 0;
+        who = o;
+        brow = brows = 0;
+        turned = true;
     }
 
     private void does(String[] effects) {
@@ -86,7 +100,7 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
     public void done() {
         over = true;
         if (after.isEmpty()) Show.open(null);
-        else Bags.shop(after, who);
+        else Bags.shop(after, whose);
     }
 
     // ---- what is seen
@@ -98,17 +112,19 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         dx /= d;
         dz /= d;
         // Room for a hat, for those who have one that needs it.
+        // And further off from whoever is larger than people are.
+        double big = who.lord == null ? 1 : Math.max(1, who.lord.foe().height / 1.95);
         double best = -1, hat = who.who.id.equals("wizard") ? 1 : 0;
         for (int side = -1; side <= 1; side += 2) {
-            double a = Math.toRadians(24) * side, cx = dx * Math.cos(a) - dz * Math.sin(a), cz = dx * Math.sin(a) + dz * Math.cos(a), far = 2.15 + hat * .35;
+            double a = Math.toRadians(24) * side, cx = dx * Math.cos(a) - dz * Math.sin(a), cz = dx * Math.sin(a) + dz * Math.cos(a), far = (2.15 + hat * .35) * big;
             double free = Camera.clear(who.x + cx * .4, ey, who.z + cz * .4, who.x + cx * far, ey + .06, who.z + cz * far) + .4;
             if (free <= best + .1) continue;
             best = free;
             far = Math.max(1.1, Math.min(far, free));
             Camera c = new Camera().at(who.x + cx * far, ey + .06, who.z + cz * far);
             // They stand to one side of the picture and a little above its middle; the words are below.
-            double off = .3 * side;
-            c.towards(who.x + cz * off, ey - .2 + hat * .2, who.z - cx * off);
+            double off = .3 * side * big;
+            c.towards(who.x + cz * off, ey - .2 * big + hat * .2, who.z - cx * off);
             c.fov = 48;
             to = c;
             // The same seen from straight before them, a step further off, with their face in the upper half.
@@ -121,7 +137,8 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
 
     @Override
     public void look(Stage s, float step) {
-        if (to == null || t < .05f) place(s);
+        if (to == null || t < .05f || turned) place(s);
+        turned = false;
         if (out < 0) t += step;
         else out += step;
         if (!begun && t > .3f) {
@@ -168,6 +185,11 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         if (begun && out < 0) {
             if (board.weighs()) com.hoard.game.client.Music.duck(1.5, .06);
             else com.hoard.game.client.Music.spoken();
+        }
+        // Somebody has struck him while he talked, and that is the end of talking.
+        if (who.lord != null && out < 0 && (!who.lord.here() || who.lord.foe().knowsUs())) {
+            if (Show.now() == board) Show.open(null);
+            out = 0;
         }
         // Left in the middle of it.
         if (begun && out < 0 && (over || Show.now() != board) && Minecraft.getMinecraft().currentScreen == null) out = 0;

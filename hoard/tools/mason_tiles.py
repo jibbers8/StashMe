@@ -526,7 +526,7 @@ BLUE = '141d38 1e2c50 2b3f69 3c5583 53709c'
 GREEN = '16281f 22402e 31573b 456f49 5f895b'
 CREAM = '8b7a68 b09c80 cab795 dfcfad efe3c6'
 cloth('cloth_red', RED); cloth('cloth_blue', BLUE); cloth('cloth_green', GREEN); cloth('cloth_cream', CREAM)
-cloth('awning_red', RED, 'cab795 e6d8b6'); cloth('awning_blue', BLUE, 'cab795 e6d8b6'); cloth('rug', RED, None, True)
+cloth('awning_red', RED, 'cab795 e6d8b6'); cloth('awning_blue', BLUE, 'cab795 e6d8b6'); cloth('rug', RED, None, True); cloth('rug_blue', BLUE, None, True)
 # hides: odd pieces sewn together with big stitches
 t = Tile('leather', '4a372c 6a5040 7d6350 8f7460 9f8570 b09780', 3)
 for x, y, w, h, v in ((0, 0, 9, 7, 3), (9, 0, 7, 10, 2), (0, 7, 9, 9, 4), (9, 10, 7, 6, 3)):
@@ -656,6 +656,50 @@ for y in range(16):
         elif d < 2.2: t.put(x, y, 4 if d < 1.2 else 2)
         elif d < 6 and (abs(x - 7.5) < 1 or abs(y - 7.5) < 1 or abs(abs(x - 7.5) - abs(y - 7.5)) < .6): t.put(x, y, 4)
 t.save()
+
+# ---- doors from five houses, each an upper and a lower half: three boards, two iron straps, a ring; what paint there was has been knocked about
+def door(name, p, light=False):
+    for part in ('top', 'low'):
+        t = Tile('door_' + name + '_' + part, p + ' 1b1a20 3b3a42 6a6a72 f2c470', 3); iron = 6
+        for x in range(16):
+            b = [3, 4, 3, 2, 1, 3, 4, 3, 3, 2, 1, 4, 3, 3, 2, 3][x]
+            for y in range(16): t.put(x, y, b)
+        t.dash(9, -1, (1, 2), 1); t.dash(5, 1, (1, 1), 1)
+        for _ in range(5):    # bare wood where it has been kicked
+            x, y = t.r.randrange(2, 14), t.r.randrange(16) if part == 'top' else t.r.randrange(8, 16)
+            for k in range(t.r.randint(1, 3)): t.put(x, y + k, 0 if k else 5)
+        for y in range(16): t.put(0, y, 0); t.put(15, y, 0)
+        y = 3 if part == 'top' else 11
+        for x in range(1, 13): t.put(x, y, iron + 2 if x % 4 == 1 else iron + 1); t.put(x, y + 1, iron)
+        if part == 'top':
+            for x in range(16): t.put(x, 0, 0)
+            if light:
+                t.rect(5, 6, 6, 6, iron); t.rect(6, 7, 4, 4, iron + 3)
+                for k in range(4): t.put(7, 7 + k, iron + 1); t.put(6 + k, 9, iron + 1)
+        else:
+            for a, b in ((12, 1), (13, 2), (13, 3), (12, 4), (11, 3), (11, 2)): t.put(a, b, iron + 2)
+            t.put(12, 0, iron + 1)
+            for x in range(16): t.put(x, 15, 0)
+        t.save()
+
+
+door('red', '2a1418 4f1f20 7a2c28 953a30 ad5140 b89a78')
+door('blue', '171c2a 24364a 35516a 47687f 628599 b89a78', True)
+door('green', '16211b 274034 3a5c46 4f7456 6c8f69 b89a78')
+door('ochre', '33241a 6b4a26 96692f b3853c c9a154 7a6048')
+door('bare', '2a2124 4c3a33 68503f 7f664d 98805f b9a27c', True)
+
+# sailcloth that has been rained on for a year: seams, a patch, and darker towards the foot
+for name, low in (('canvas', 0), ('canvas_wet', 1)):
+    t = Tile(name, '4e4a46 6d665c 877e6e a09581 b6aa92 c8bda4', 4 - low)
+    for y in range(16):
+        for x in range(16): t.put(x, y, 4 - low if (x + y) % 2 else 3 - low)
+    for x in range(16): t.put(x, 7, 1 if x % 3 else 2); t.put(x, 8, 5 - low * 2)
+    t.dash(8, -1, (2, 5), 0); t.dash(5, 1, (1, 3), 0)
+    if not low:
+        t.rect(9, 10, 5, 4, 2)
+        for i in range(5): t.put(9 + i, 10, 1 if i % 2 else 5); t.put(9 + i, 13, 1 if i % 2 else 5)
+    t.save()
 
 # ---- signs over doors: a board in a frame, and what is sold
 def sign(name, rows, colours):

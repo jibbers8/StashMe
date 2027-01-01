@@ -68,7 +68,7 @@ public final class Handed {
         return l;
     }
 
-    /** How good the first weapon is of somebody who begins here: once better for the road behind him, and once for each dragon. */
+    /** How good the first weapon is of somebody who begins here: once better for the road behind him, and once for each of the great matters after it. */
     public static int level(Tale t) {
         int n = 0;
         for (Quests.Quest q : Quests.all()) if (q.main && t.step(q.id) < 0) n++;

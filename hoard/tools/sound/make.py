@@ -11,7 +11,7 @@ import synth
 from book import SOUNDS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-for m in ('blows', 'folk', 'wyrms', 'magic', 'ground', 'menus', 'air', 'arms', 'wonders', 'siege'):
+for m in ('blows', 'folk', 'wyrms', 'magic', 'ground', 'menus', 'air', 'arms', 'wonders', 'siege', 'chains'):
     if os.path.exists(os.path.join(HERE, m + '.py')):
         __import__(m)
 

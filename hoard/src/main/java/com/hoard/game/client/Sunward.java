@@ -131,6 +131,13 @@ public final class Sunward {
         s.vesper = 0;
         her = find();
         boolean dying = her != null && her.motion.dead >= 0;
+        if (her != null && dt > 0) {
+            // While she is still going round nobody sets foot on her: what was under him is three blocks further on before he is down.
+            double v = Math.hypot(her.x - herX, her.z - herZ) / dt;
+            stillFor = v > 1.5 ? 0 : stillFor + dt;
+            herX = her.x;
+            herZ = her.z;
+        }
         // She is what kept it up there. The looser she holds it, the lower it burns, and the darker it gets.
         float left = her == null ? 1 : her.foe.health01(), want = dying ? .72f : left < .33f ? .6f : left < .66f ? .3f : 0;
         // And with every crest that comes off her it goes down a little in the water, there and then.
@@ -177,11 +184,12 @@ public final class Sunward {
         if (hintFor > 0) {
             hintFor -= dt;
             if (!Pup.riding()) hintFor = 0;
-            else Glass.hint(under(p, 7) ? "{key.hoard.dragon} to get down on her back" : "She has wound herself up. Fly low over her back");
+            else Glass.hint(under(p, 9) ? "{key.hoard.dragon} to get down on her back" : stillFor < .3f ? "She is winding herself round the sun" : "She has wound herself up. Fly low over her back");
         }
     }
 
-    private float hintFor;
+    private float hintFor, stillFor;
+    private double herX, herZ;
 
     /** She is dying, and our dragon stands still in the air until it is over. */
     boolean ends() {
@@ -248,12 +256,36 @@ public final class Sunward {
         Wire.toServer("fall", t);
     }
 
-    /** Whether there is some of her under this, near enough to get down onto. */
+    /** Whether there is some of her under this, near enough to get down onto. Nothing that flies stands still over a road three blocks wide: beside it will do. */
     boolean under(EntityPlayerSP p, double within) {
-        if (!there || her == null || her.motion.dead >= 0 || her.motion.extra > .35f) return false;
+        return beneath(p, within) >= 0;
+    }
+
+    private int beneath(EntityPlayerSP p, double within) {
+        if (!there || her == null || her.motion.dead >= 0 || her.motion.extra > .35f || stillFor < .3f) return -1;
         double[] l = new double[4];
-        for (int i = 0; i < WIDE.length; i++) if (local(i, p.posX, p.posY, p.posZ, l) && Math.abs(l[0]) < WIDE[i] / 2.0 + 6 && l[2] > -2 && l[2] < LONG + 2 && l[1] > -4 && l[1] < within * 8) return true;
-        return false;
+        int best = -1;
+        double least = 30;
+        for (int i = 0; i < WIDE.length; i++) {
+            if (!local(i, p.posX, p.posY, p.posZ, l) || l[2] < -2 || l[2] > LONG + 2 || l[1] < -12 || l[1] > within * 8) continue;
+            double off = Math.abs(l[0]) - WIDE[i] / 2.0;
+            if (off >= least) continue;
+            least = off;
+            best = i;
+        }
+        return best;
+    }
+
+    /** Out of the saddle, and it is her we come down on and not the sea beside her. */
+    void down(EntityPlayerSP p) {
+        int i = beneath(p, 9);
+        if (i < 0) return;
+        double[] l = new double[4];
+        local(i, p.posX, p.posY, p.posZ, l);
+        double half = WIDE[i] / 2.0 - WIDE[i] / 6 - 3;
+        double[] at = on(i, MathHelper.clamp_double(l[0], -half, half), l[2]);
+        p.setPosition(at[0], Math.max(at[1] + .4, Math.min(p.posY, at[1] + 3)), at[2]);
+        p.motionX = p.motionZ = 0;
     }
 
     /** Pixels: across her, above the road, and along the link. False if it is steeper than anybody can stand on. */

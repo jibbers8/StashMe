@@ -12,8 +12,9 @@ public class Bones extends Human {
     /** What is left of them that sees. */
     static final int WISP = 0x9BE8D8;
     private int gleam = -1;
-    private final int wake;
-    private final int[] glare = new int[2];
+    protected Model.Bone helmBone;
+    protected final int wake;
+    protected final int[] glare = new int[2];
 
     public Bones() {
         this("bones", false);
@@ -66,8 +67,9 @@ public class Bones extends Human {
         if (!bow) model.get("shinL").over(-1, -4, -1, 2, 5, 2, .6, plate).over(-1.5, -.6, -2, 3, 2, 3, .2, plate.shade(1));
         if (!bow) {
             Coat helm = plate.on(Paint.NORTH, 0, 0, "5444443.", "3______2", "________", "________", "________");
-            headBone.over(-4, 3, -5, 8, 5, 8, .5, helm.side(Paint.DOWN, NOTHING)).over(-3, 7.7, -4, 6, 1, 6, .4, plate).over(-.5, 8.4, -4.5, 1, 1, 7, .2, plate.shade(1));
-            headBone.over(-4, .5, -1, 8, 3, 4, .5, plate.shade(-1).side(Paint.DOWN, NOTHING).side(Paint.NORTH, NOTHING).torn(1));
+            Model.Bone on = helmBone = headBone.bone("helm", 0, 0, 0);
+            on.over(-4, 3, -5, 8, 5, 8, .5, helm.side(Paint.DOWN, NOTHING)).over(-3, 7.7, -4, 6, 1, 6, .4, plate).over(-.5, 8.4, -4.5, 1, 1, 7, .2, plate.shade(1));
+            on.over(-4, .5, -1, 8, 3, 4, .5, plate.shade(-1).side(Paint.DOWN, NOTHING).side(Paint.NORTH, NOTHING).torn(1));
         }
         // His colours, eleven years under water.
         Coat surcoat = Coat.cloth(PALE).ink("w", 0xB8B49C);
@@ -85,6 +87,11 @@ public class Bones extends Human {
         model.mark("eyes", headBone, 0, 4, -5).mark("mouth", headBone, 0, 1, -5);
     }
 
+    /** What his hands do when they do nothing. */
+    protected void holds() {
+        arms(hand(6.5, -1.5, -2, 6, -34, 0), hand(5.5, 4, -6.5, 14, 34, 0), hand(7, 1, -1, -10, 0, 0), hand(-6, -1.5, -1.5, 0, 0, 0), hand(-6, 3.5, -4.5, 10, 20, 0), hand(-6.5, 1, -1, 0, 0, 0));
+    }
+
     protected void finish() {
         ready();
         legs(3.5, 1.5);
@@ -93,7 +100,7 @@ public class Bones extends Human {
         limbs.get(footL).readyFront = 3;
         limbs.get(footR).readyFront = -2.5f;
         readyTurn = -12;
-        arms(hand(6.5, -1.5, -2, 6, -34, 0), hand(5.5, 4, -6.5, 14, 34, 0), hand(7, 1, -1, -10, 0, 0), hand(-6, -1.5, -1.5, 0, 0, 0), hand(-6, 3.5, -4.5, 10, 20, 0), hand(-6.5, 1, -1, 0, 0, 0));
+        holds();
         dangle("tab", 0, -8, 0, 40, 4, 280, 56);
         dangle("tabard", 0, -9, 0, 40, 4, 280, 60);
         behind(.03, "head");

@@ -88,17 +88,31 @@ public final class Ours {
         Wire.onClient("freed", t -> freed(t.getString("who"), t.getBoolean("again")));
     }
 
+    /** What there is to be seen as soon as nobody is talking any more: who, and whether it is for the second time. */
+    private static final java.util.List<Object[]> NEXT = new java.util.ArrayList<Object[]>();
+
+    static void tick() {
+        if (NEXT.isEmpty() || com.hoard.game.client.ui.Hold.on()) return;
+        Object[] n = NEXT.remove(0);
+        freed((String) n[0], (Boolean) n[1]);
+    }
+
     /** A friend may have done it, at the other end of the country, while we are in a fight: then we keep our eyes and hands, and have the country at once. */
     private static void freed(String who, boolean again) {
-        if (who.equals("vesper")) {
-            if (com.hoard.game.client.ui.Show.now() != null) com.hoard.game.client.ui.Show.open(null);
-            com.hoard.game.client.ui.Hold.take(new Ending(again));
+        // Somebody is still speaking, and what he says is why it happens.
+        if (com.hoard.game.client.ui.Hold.now() instanceof Talk) {
+            NEXT.add(new Object[]{who, again});
             return;
         }
-        com.hoard.engine.land.Places.Place l = com.hoard.game.Hoard.places().one("lair " + who);
+        if (who.equals("vesper") || who.equals("dawn")) {
+            if (com.hoard.game.client.ui.Show.now() != null) com.hoard.game.client.ui.Show.open(null);
+            com.hoard.game.client.ui.Hold.take(who.equals("dawn") ? new Ending(again) : new Nightfall());
+            return;
+        }
+        com.hoard.engine.land.Places.Place l = com.hoard.game.Hoard.places().one("lair " + who) == null ? com.hoard.game.Hoard.places().one("seat " + who) : com.hoard.game.Hoard.places().one("lair " + who);
         net.minecraft.entity.Entity me = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
         if (l != null && me != null && Math.hypot(me.posX - l.x, me.posZ - l.z) > 120 && com.hoard.game.client.Music.hunted())
-            Glass.say(who.equals("hawthorn") ? "It smells of flowers. Somebody has done it." : who.equals("dirge") ? "Lanterns, going up. Somebody has done it." : "There's a fire on the mountain. Somebody has done it.");
+            Glass.say(who.equals("hawthorn") ? "It smells of flowers. Somebody has done it." : who.equals("sorrel") ? "The roads are open. Somebody has done it." : who.equals("dirge") ? "Lanterns, going up. Somebody has done it." : "There's a fire on the mountain. Somebody has done it.");
         else {
             if (com.hoard.game.client.ui.Show.now() != null) com.hoard.game.client.ui.Show.open(null);
             com.hoard.game.client.ui.Hold.take(new Freed(who));
@@ -145,6 +159,7 @@ public final class Ours {
     }
 
     static void clear() {
+        NEXT.clear();
         Bags.forget();
         PackBoard.next(-1);
         Sky.clear();

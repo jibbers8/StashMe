@@ -49,6 +49,7 @@ float strand(float along, float down, float sheet, float high, float px) {
 #ifdef RICH
 uniform float uOutside; // how much of the sky there is over us
 uniform sampler2D uBehind, uDeep, uMirror, uCountry;
+uniform float uSwell; // 1 where the surface itself goes up and down, and not only what is painted on it
 uniform vec4 uMirrored; // height of the mirrored water from the eye, how much of it is there, one over the picture's size
 uniform vec2 uClip, uBackRight; // near and far; which way is right, seen from above
 
@@ -209,6 +210,10 @@ void main() {
     }
     // Near by each pixel leans one of a few ways, so that light moves over it in patches with edges and not as a smear.
     s.xy = mix(s.xy, floor(s.xy / .03 + .5) * .03, blocky);
+    if (uSwell > .5) {
+        vec3 lie = cross(atX, atY);
+        s.xy -= clamp(lie.xz / (abs(lie.y) < 1e-6 ? 1e-6 : lie.y), vec2(-1.6), vec2(1.6));
+    }
     // While it shows the other evening it lies still.
     s *= 1.0 - .93 * uOther;
     vec3 n = normalize(vec3(-s.x, 1.0, -s.y));

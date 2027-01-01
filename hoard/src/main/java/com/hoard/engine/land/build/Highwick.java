@@ -12,6 +12,7 @@ final class Highwick extends Home {
 
     Highwick(Country c) {
         super(c, 500, 500, 0);
+        shut = true;
     }
 
     void build() {
@@ -21,8 +22,7 @@ final class Highwick extends Home {
         gate();
         ward();
         keep();
-        hall();
-        chapel();
+        new Throne(c).build();
         // between two walls up there was a shaft, and nobody came out of it again
         box(28, G + 4, 24, 29, G + 8, 24, stone);
         stables();
@@ -37,8 +37,10 @@ final class Highwick extends Home {
         mark("sight castle", 32.5, WALK, 12.5, S, 0);
         // two places where the merlons have been taken down by somebody who liked the view: over the town, and over the water
         clear(0, KEEP + 1, -20, 3, KEEP + 5, -14);
+        box(1, KEEP + 1, -20, 1, KEEP + 1, -14, trim, Form.RAIL_Z);
         c.places.mark("sight keep", x(-1, -17) + .5, KEEP, z(-1, -17) + .5, -62, 0);
         clear(-40, WALK + 1, 10, -35, WALK + 4, 18);
+        box(-37, WALK + 1, 10, -37, WALK + 1, 18, trim, Form.RAIL_Z);
         c.places.mark("sight lake", x(-34, 14) + .5, WALK, z(-34, 14) + .5, 100, 0);
     }
 
@@ -53,7 +55,7 @@ final class Highwick extends Home {
         // three of them have a wall across the foot, and are solid as high as the walk: a roof below nothing says so, and -1 is no roof
         wallTower(32, 30, 6.5, WALK + 6, -1, N, W);
         wallTower(-34, 30, 5.5, WALK + 17, -15, N, E);
-        wallTower(-35, 5, 4.5, WALK + 7, 9, N, S);
+        wallTower(-35, -1, 4.5, WALK + 7, 9, N, S);
         // the beacon stands over the north wall
         wallTower(14, -29, 5.5, WALK + 9, -1, E, W);
         beacon(14, WALK + 8, -29, 1);
@@ -172,28 +174,62 @@ final class Highwick extends Home {
         stores(37, WALK, w - 5, 38, w - 3, .7);
         chandelier(35, WALK + 3, w, 1);
         spot("door gate", 41, G, w, E);
-        // the causeway, on arches, as far as the spur the road comes up
-        for (int u = 43; u <= 51; u++) for (int b = -3; b <= 3; b++) {
-            footing(u, G - 1, w + b, stone);
-            set(u, G - 1, w + b, Math.abs(b) == 3 ? trim : Mix.COBBLE);
-            clear(u, G, w + b, u, G + 4, w + b);
-            if (Math.abs(b) == 3) {
-                set(u, G, w + b, stone, (u - 43) % 4 == 0 ? Form.FULL : Form.LAYER6);
-                if ((u - 43) % 4 == 0) lamp(u, G + 1, w + b);
+        causeway();
+    }
+
+    /** How far out from the rock the cut lies that the causeway goes over, and how far the causeway goes. */
+    private static final int OUT = 60;
+
+    /** The rock has been cut through in front of the gate, and a causeway set across on arches, wide enough for two carts and with sides nobody falls over. */
+    private void causeway() {
+        for (int w = -46; w <= 46; w++) for (int u = 36; u <= 62; u++) {
+            double d = dist(u + 1, w - 1) - 45, over = Math.sin(Math.PI * Math.max(0, Math.min(1, d / 13))), side = 1 - Math.max(0, Math.min(1, (Math.abs(w) - 20) / 22.0));
+            if (d < 0 || d > 13 || over <= 0) continue;
+            int g = ground(u, w), to = (int) (G - 1 - 17 * Math.pow(over, .6) * (side * side * (3 - 2 * side)));
+            if (to < g) level(u, w, g, to);
+        }
+        claim(43, -7, OUT, 7);
+        for (int u = 43; u <= OUT; u++) {
+            // level as far as the middle, then half a step down for every one on, to where the road is
+            int k = Math.floorMod(u - 44, 7), off = Math.min(k, 7 - k), half = Math.max(0, u - 50), y = G - 1 - (half + 1) / 2;
+            boolean slab = half % 2 == 1;
+            for (int b = -5; b <= 5; b++) {
+                boolean edge = Math.abs(b) == 5;
+                // piers every seven, and a round arch from one to the next
+                if (off < 2) footing(u, y, b, stone);
+                else for (int h = 0; h <= (off == 2 ? 4 : 3); h++) set(u, y - h, b, stone);
+                set(u, y, b, edge ? trim : Mix.COBBLE);
+                clear(u, y + 1, b, u, y + 5, b);
+                if (slab) set(u, y + 1, b, edge ? trim : Mix.COBBLE, edge ? Form.FULL : Form.SLAB);
+                if (!edge) continue;
+                int on = slab ? y + 2 : y + 1;
+                set(u, y - 1, b + Integer.signum(b), trim, OVER[b > 0 ? N : S]);
+                set(u, on, b, stone);
+                set(u, on + 1, b, off == 0 ? trim : stone, off == 0 ? Form.FULL : Form.SLAB);
+                if (off == 0) {
+                    set(u, on + 2, b, trim);
+                    lamp(u, on + 3, b);
+                }
             }
         }
-        claim(43, w - 4, 52, w + 4);
+        mark("siege gate", 36, G, .5, E, 2.5);
     }
 
     /** The upper ward, where the wizard is let keep his tower: six blocks up, behind its own wall. */
     private void ward() {
         box(-31, G, -23, -17, G + 5, -4, stone);
         box(-31, G + 5, -23, -17, G + 5, -4, floor);
-        for (int u = -30; u <= -17; u++) set(u, G + 5, -3, trim, OVER[N]);
+        for (int u = -30; u < -26; u++) set(u, G + 5, -3, trim, OVER[N]);
         for (int w = -23; w <= -4; w++) set(-16, G + 5, w, trim, OVER[W]);
         for (int u = -30; u <= -17; u++) if (u < -26 || u > -23) set(u, G + 6, -4, trim, Form.RAIL_X);
         for (int w = -14; w <= -5; w++) set(-17, G + 6, w, trim, Form.RAIL_Z);
-        flight(-26, G, 1, N, 6, 4, stone, true);
+        // up along its foot, from the keep's side
+        box(-26, G, -3, -23, G + 4, -1, stone);
+        box(-26, G + 5, -3, -23, G + 5, -1, floor);
+        box(-26, G + 6, -1, -23, G + 6, -1, trim, Form.RAIL_X);
+        set(-26, G + 6, -2, trim, Form.RAIL_Z);
+        set(-26, G + 6, -3, trim, Form.RAIL_Z);
+        flight(-17, G, -1, W, 6, 3, stone, true);
         lamp(-27, G + 7, -4);
         set(-27, G + 6, -4, trim, Form.THICK);
         set(-22, G + 6, -4, trim, Form.THICK);
@@ -309,166 +345,6 @@ final class Highwick extends Home {
         chandelier(-7, floors[4] + 5, -19, 2);
     }
 
-    // ---- the great hall
-
-    private void hall() {
-        int u0 = -12, w0 = -4, u1 = 4, w1 = 28, eaves = G + 12;
-        footing(u0 - 1, w0 - 1, u1 + 1, w1 + 1, G - 1, stone);
-        for (int k = 0; k < 2; k++) walls(u0 + k, G, w0 + k, u1 - k, eaves - 1, w1 - k, stone);
-        clear(u0 + 2, G, w0 + 2, u1 - 2, eaves + 16, w1 - 2);
-        box(u0 + 2, G - 1, w0 + 2, u1 - 2, G - 1, w1 - 2, Mix.of(Vox.CHECKER));
-        course(u0, G + 1, w0, u1, w1, trim, STAIR);
-        box(u0 - 1, G, w0 - 1, u1 + 1, G, w0 - 1, stone);
-        box(u0 - 1, G, w1 + 1, u1 + 1, G, w1 + 1, stone);
-        box(u0 - 1, G, w0, u0 - 1, G, w1, stone);
-        box(u1 + 1, G, w0, u1 + 1, G, w1, stone);
-        course(u0, eaves - 1, w0, u1, w1, trim, OVER);
-        roof(u0, w0, u1, w1, eaves, false, 1.5, 1, false, 0, Mix.SLATE, Mix.PLANK_DARK, trim);
-        gable(u0, w0, u1, w1, eaves, false, 1.5, 1, 0, stone);
-        // bays: buttress, window, buttress
-        for (int i = 0; i <= 5; i++) {
-            int w = w0 + 1 + i * 6;
-            for (int s = 0; s < 2; s++) {
-                int u = s == 0 ? u0 - 1 : u1 + 1, out = s == 0 ? W : E;
-                for (int h = G; h < eaves - 2; h++) {
-                    set(u, h, w, h == eaves - 3 ? trim : stone, h == eaves - 3 ? STAIR[out ^ 2] : Form.FULL);
-                    if (h < G + 6) set(u + DU[out], h, w, h == G + 5 ? trim : stone, h == G + 5 ? STAIR[out ^ 2] : Form.FULL);
-                }
-                if (i < 5) lancet(s == 0 ? u0 : u1, G + 5, s == 0 ? w + 4 : w + 2, 3, 6, out, 2, Vox.PANE_LIT, trim);
-                // roof trusses stand on corbels over the buttresses
-                int in = s == 0 ? u0 + 2 : u1 - 2;
-                set(in, eaves - 3, w, trim, OVER[out]);
-                set(in, eaves - 2, w, Vox.TIMBER, Form.THICK);
-                for (int k = 0; k < 5; k++) {
-                    set(in + DU[out ^ 2] * k, eaves - 1 + k, w, Vox.TIMBER_LIE);
-                    set(in + DU[out ^ 2] * (k + 1), eaves - 1 + k, w, Vox.TIMBER_LIE, OVER[out]);
-                }
-            }
-            box(u0 + 2, eaves + 4, w, u1 - 2, eaves + 4, w, Vox.TIMBER_LIE, Form.FULL);
-            if (i < 5) chandelier(-4, eaves - 3, w + 3, 2);
-            if (i > 0 && i < 5) {
-                banner(-9, eaves + 3, w, E, 4);
-                banner(1, eaves + 3, w, W, 4);
-            }
-        }
-        // rose window over the dais, and tall lights under it
-        for (int b = -2; b <= 2; b++) for (int a = -2; a <= 2; a++) if (dist(a, b) < 2.5) for (int k = 0; k < 2; k++)
-            set(-4 + a, eaves + 3 + b, w1 - k, k == 0 ? ((a + b & 1) == 0 ? Vox.STAIN_GOLD : a == 0 || b == 0 ? Vox.STAIN_RED : Vox.STAIN_BLUE) : AIR, k == 0 ? Form.PANE_X : Form.FULL);
-        for (int s = -1; s <= 1; s++) lancet(-3 + s * 4, G + 3, w1, 2, 7, S, 2, Vox.STAIN_GOLD, trim);
-        // the great door, with a porch
-        arch(u1 - 1, G, 11, u1 + 2, 13, 5, false, trim, false);
-        box(u1 + 1, G, 9, u1 + 4, G + 5, 9, stone);
-        box(u1 + 1, G, 15, u1 + 4, G + 5, 15, stone);
-        clear(u1 + 1, G, 10, u1 + 4, G + 5, 14);
-        roof(u1 + 1, 9, u1 + 4, 15, G + 6, true, 1, 1, false, 0, Mix.SLATE, Mix.PLANK_DARK, trim);
-        lantern(u1 + 3, G + 5, 12);
-        for (int s = 0; s < 2; s++) for (int h = 0; h < 4; h++) set(u1 - 2, G + h, s == 0 ? 10 : 14, Vox.BOARD, Form.FLAT_E);
-        torch(u1 + 5, G + 3, 9, W);
-        torch(u1 + 5, G + 3, 15, W);
-        spot("door hall", u1 + 4, G, 12, E);
-        arch(-5, G, w0 - 1, -3, w0 + 1, 4, true, trim, false);
-        // the long hearth down the middle
-        for (int w = 5; w <= 9; w++) for (int u = -6; u <= -2; u++) {
-            boolean edge = u == -6 || u == -2 || w == 5 || w == 9;
-            set(u, G, w, edge ? Vox.HEW_TRIM : Vox.EMBERS, edge ? Form.SLAB : Form.LAYER2);
-        }
-        for (int w = 6; w <= 8; w++) fire(-3.5, G + .3, w + .5, 1.2);
-        // and a little roof over the hole the smoke goes out by
-        int r = eaves + 12;
-        clear(-4, r - 2, 7, -4, r, 8);
-        for (int w = 6; w <= 9; w += 3) for (int a = -5; a <= -3; a += 2) box(a, r, w, a, r + 1, w, Mix.TIMBER);
-        roof(-5, 6, -3, 9, r + 2, false, 1, 1, false, 0, Mix.SLATE, Mix.PLANK_DARK, null);
-        mark("smoke", -3.5, r + 1.4, 8, S, 1.6);
-        mark("hearth 3", -3.5, G, 10.8, N, 3);
-        bench(-6, G, 12, -2, 12);
-        // tables down both sides, laid for people who have not come back
-        for (int s = 0; s < 2; s++) {
-            int u = s == 0 ? -9 : 1, b = u + (s == 0 ? 1 : -1);
-            table(u, G, 1, u, 8);
-            table(u, G, 15, u, 21);
-            bench(b, G, 1, b, 8);
-            bench(b, G, 15, b, 21);
-            for (int w = 1; w <= 21; w += 2) if (w < 9 || w > 14) candles(u, G + 1, w);
-            for (int w = 2; w <= 20; w += 6) if (w < 9 || w > 14) set(u, G + 1, w, Vox.BRASS, Form.POT);
-        }
-        // the dais and an empty chair
-        box(-10, G, 23, 2, G, 26, Mix.HEW_TRIM);
-        box(-10, G, 22, 2, G, 22, Mix.HEW_TRIM, Form.STAIR_S);
-        rug(-5, G + 1, 23, -3, 26, Vox.RUG);
-        rug(-4, G, 13, -4, 21, Vox.CLOTH_RED);
-        set(-4, G + 1, 25, Vox.BRASS, Form.STAIR_S);
-        for (int h = 2; h < 5; h++) set(-4, G + h, 26, Vox.CLOTH_RED, Form.WALL_S);
-        for (int s = -1; s <= 1; s += 2) {
-            set(-4 + s, G + 1, 25, Vox.HEW_TRIM, Form.THICK);
-            candles(-4 + s, G + 2, 25);
-            set(-4 + s * 4, G + 1, 25, Vox.HEW_TRIM, Form.PILLAR);
-            candles(-4 + s * 4, G + 2, 25);
-        }
-        for (int i = 0; i < 26; i++) {
-            int u = -10 + pick(13, i, 2, 1), w = 23 + pick(4, i, 3, 2);
-            if (Math.abs(u + 4) > 1 && empty(u, G + 1, w)) candles(u, G + 1, w);
-        }
-    }
-
-    // ---- the chapel
-
-    private void chapel() {
-        int u0 = 10, w0 = 17, u1 = 27, w1 = 26, eaves = G + 9;
-        footing(u0 - 1, w0 - 1, u1 + 1, w1 + 1, G - 1, stone);
-        walls(u0, G, w0, u1, eaves - 1, w1, stone);
-        clear(u0 + 1, G, w0 + 1, u1 - 1, eaves + 12, w1 - 1);
-        box(u0 + 1, G - 1, w0 + 1, u1 - 1, G - 1, w1 - 1, floor);
-        course(u0, G, w0, u1, w1, trim, STAIR);
-        roof(u0, w0, u1, w1, eaves, true, 2, 1, false, 0, Mix.SLATE, Mix.PLANK_DARK, trim);
-        gable(u0, w0, u1, w1, eaves, true, 2, 1, 0, stone);
-        for (int i = 0; i < 4; i++) {
-            int u = u0 + 1 + i * 5;
-            for (int s = 0; s < 2; s++) {
-                int w = s == 0 ? w0 - 1 : w1 + 1;
-                if (i > 0 || s == 1) for (int h = G; h < eaves - 1; h++) set(u, h, w, h == eaves - 2 ? trim : stone, h == eaves - 2 ? STAIR[s == 0 ? S : N] : Form.FULL);
-                if (i < 3 && !(s == 0 && i == 0)) lancet(s == 0 ? u + 2 : u + 3, G + 3, s == 0 ? w0 : w1, 2, 5, s == 0 ? N : S, 1, i % 2 == 0 ? Vox.STAIN_BLUE : Vox.STAIN_GOLD, trim);
-            }
-        }
-        lancet(u1, G + 3, 21, 2, 7, E, 1, Vox.STAIN_RED, trim);
-        // a turret on the west end, with a lamp hung in it to be seen from the water
-        block(9, 18, 14, 25, G, G + 24, 1, stone, trim);
-        clear(10, G, 19, 13, G + 7, 24);
-        arch(14, G, 20, 15, 23, 6, false, trim, true);
-        box(10, G + 8, 19, 13, G + 8, 24, Mix.PLANK);
-        // Whoever comes in by a window, off a dragon, can step out of it again.
-        box(10, G + 15, 19, 13, G + 15, 24, Mix.PLANK);
-        for (int s = 0; s < 4; s++) lancet(s == E ? 14 : s == W ? 9 : s == N ? 11 : 12, G + 16, s == S ? 25 : s == N ? 18 : s == E ? 21 : 22, 2, 5, s, 1, null, trim);
-        box(11, G + 21, 19, 11, G + 21, 24, Vox.TIMBER_LIE, Form.BEAM_Z);
-        lantern(11, G + 18, 21);
-        spire(11.5, G + 24, 21.5, 3.4, 15, true, Mix.SLATE);
-        finial(11, G + 39, 21, 4, null);
-        // door on the north side
-        clear(12, G, w0 - 1, 13, G + 2, 19);
-        for (int u = 11; u <= 14; u++) for (int h = 0; h < 4; h++) if (u == 11 || u == 14 || h == 3) set(u, G + h, w0 - 1, h == 3 ? trim : stone);
-        spot("door chapel", 12, G, w0 - 1, N);
-        torch(11, G + 2, w0 - 2, S);
-        torch(14, G + 2, w0 - 2, S);
-        // pews, tombs, and more candles than anywhere else
-        for (int u = 16; u <= 22; u += 2) {
-            bench(u, G, 19, u, 20);
-            bench(u, G, 23, u, 24);
-        }
-        rug(14, G, 21, 23, 22, Vox.CLOTH_RED);
-        box(24, G, 18, 26, G, 25, Mix.HEW_TRIM, Form.SLAB);
-        box(25, G, 20, 25, G + 1, 23, Mix.PALE_TRIM);
-        for (int w = 20; w <= 23; w++) candles(25, G + 2, w);
-        for (int i = 0; i < 2; i++) {
-            box(17 + i * 4, G, 18, 18 + i * 4, G, 18, Vox.PALE_TRIM, Form.LAYER6);
-            candles(16 + i * 4, G, 18);
-        }
-        for (int i = 0; i < 40; i++) {
-            int u = 11 + pick(13, i, 5, 1), w = pick(2, i, 6, 2) == 0 ? 18 : 25;
-            if ((u < 12 || u > 13 || w > 18) && empty(u, G, w)) candles(u, G, w);
-        }
-        chandelier(19, G + 7, 21, 2);
-        spot("person orla", 23, G, 21, W);
-    }
-
     // ---- where our squire worked
 
     private void stables() {
@@ -507,7 +383,7 @@ final class Highwick extends Home {
     private void bailey() {
         well(18, G, -4);
         cart(23, G, -11, E, Vox.HAY);
-        cart(9, G, 5, N, null);
+        cart(23, G, 21, N, null);
         stores(26, G, 8, 27, 11, .75);
         // butts and a post to hit
         for (int i = 0; i < 2; i++) {
@@ -517,17 +393,14 @@ final class Highwick extends Home {
         set(14, G, -9, Vox.TIMBER, Form.PILLAR);
         set(14, G + 1, -9, Vox.SACK, Form.THICK);
         set(14, G + 2, -9, Vox.SACK, Form.POT);
-        for (int[] p : new int[][]{{12, 0, E}, {24, 3, W}, {24, 13, W}, {10, -9, S}, {20, 13, N}, {-7, -7, S}, {-20, 0, E}}) lampPost(p[0], G, p[1], p[2]);
-        // behind the hall, a garden with the lake under it
-        for (int w = 3; w <= 26; w++) for (int u = -30; u <= -16; u++) {
-            boolean path = u == -23 || w == 14 || u == -30 || u == -16 || dist(u + 23, w - 14) < 2.7;
+        for (int[] p : new int[][]{{24, 5, W}, {24, 17, W}, {17, 24, N}, {-14, -9, E}, {4, -14, S}}) lampPost(p[0], G, p[1], p[2]);
+        // behind the hall, under her window, a garden with the lake under it
+        for (int w = 1; w <= 27; w++) for (int u = -31; u <= -28; u++) {
+            boolean path = u < -29 || w > 12 && w < 20 || w < 4;
             set(u, G - 1, w, path ? Mix.FLAGS : Mix.of(Vox.SOIL));
-            if (!path && luck(u, 8, w) < .55) set(u, G, w, luck(u, 9, w) < .7 ? Vox.HERBS : Vox.CABBAGE);
+            if (!path && luck(u, 8, w) < .7) set(u, G, w, luck(u, 9, w) < .7 ? Vox.HERBS : Vox.CABBAGE);
         }
-        set(-23, G, 14, Vox.PALE_TRIM, Form.THICK);
-        set(-23, G + 1, 14, Vox.PALE_TRIM, Form.PILLAR);
-        candles(-23, G + 2, 14);
-        bench(-25, G, 27, -21, 27);
-        for (int i = 0; i < 4; i++) spot("person guard " + (i + 1), new int[]{29, 43, -9, 20}[i], G, new int[]{3, 2, -8, 9}[i], new int[]{W, E, S, W}[i]);
+        bench(-29, G, 13, -29, 14);
+        for (int i = 0; i < 4; i++) spot("person guard " + (i + 1), new int[]{29, 43, -5, 20}[i], G, new int[]{3, 2, -9, 9}[i], new int[]{W, E, S, W}[i]);
     }
 }

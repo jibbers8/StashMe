@@ -13,20 +13,20 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /** Nobody is ever sent into a part of the country that is still shut. */
 public class LocksTest {
-    private static final String[] DRAGONS = {"hawthorn", "dirge", "kiln"};
-    private static final String[] MAIN = {"road", "spring", "dead", "fire", "sun"};
+    private static final String[] MAIN = {"road", "coat", "fire", "dead", "siege", "sun"};
     /** Where things were when this was written, for when the country has not been baked. */
     private static final Object[][] AT = {
             {"hearth 1", 662, 480}, {"hearth 2", 594, 550}, {"hearth 3", 496, 510}, {"hearth 6", 480, 792}, {"hearth 9", 522, 190}, {"door barrow 1", 394, 820}, {"door orrin", 564, 905},
             {"organ", 481, 905}, {"person quill", 583, 901}, {"lair dirge", 516, 905}, {"chest 23", 408, 752}, {"door forge", 565, 160}, {"lair kiln", 565, 126}, {"person tam", 114, 520},
             {"door west", 52, 560}, {"lair vesper", 56, 560}, {"lair hawthorn", 905, 640}, {"person bracken", 852, 560}, {"person tull", 473, 479}, {"person folk 1", 579, 552},
-            {"person folk 16", 584, 546}, {"person folk 17", 591, 540}, {"person marrow", 606, 554}, {"person pim", 573, 539}, {"person hob", 593, 524}, {"person wenna", 590, 530}, {"camp rustwood 1", 780, 470}};
+            {"person folk 16", 584, 546}, {"person folk 17", 591, 540}, {"person marrow", 606, 554}, {"person pim", 573, 539}, {"person hob", 593, 524}, {"person wenna", 590, 530}, {"camp rustwood 1", 780, 470},
+            {"seat sorrel", 880, 520}, {"person picket", 858, 523}, {"seat hald", 565, 126}, {"person runa", 562, 161}, {"person mab", 569, 151}, {"seat fenn", 415, 757}, {"seat orla", 496, 516}, {"council 5", 496, 519}, {"throne", 496, 525},
+            {"door keep", 493, 489}, {"seat amaranth", 84, 560}, {"door evenhall", 98, 560}, {"siege way 1", 566, 500}, {"siege way 2", 534, 500}, {"siege way 3", 506, 512}};
     private Places places;
 
     @Before
@@ -39,24 +39,27 @@ public class LocksTest {
         }
     }
 
-    /** The story with so many dragons dead, this far on in this quest, and nothing else going on but this. */
-    private static Facts facts(final int dead, final String main, final int at, final String side, final int sideAt) {
+    /** The story this far on in this great quest, with all that comes before it done and nothing else going on but that other one. Of the two in the middle either may be first. */
+    private static Facts facts(final String main, final int at, final String side, final int sideAt, final boolean south) {
+        final List<String> order = south ? java.util.Arrays.asList("road", "coat", "dead", "fire", "siege", "sun") : java.util.Arrays.asList(MAIN);
         return new Facts() {
             @Override
             public int step(String q) {
                 if (q.equals(side)) return sideAt;
                 if (q.equals(main)) return at;
-                for (String m : MAIN) {
-                    if (m.equals(main)) return 0;
-                    if (m.equals(q)) return -1;
-                }
-                return 0;
+                int i = order.indexOf(q);
+                // Both begin at once.
+                if (i == 2 || i == 3) return i < order.indexOf(main) ? -1 : order.indexOf(main) > 1 ? 1 : 0;
+                return i < 0 ? 0 : i < order.indexOf(main) ? -1 : 0;
             }
 
             @Override
             public boolean flag(String f) {
-                for (int i = 0; i < dead; i++) if (f.equals("freed." + DRAGONS[i])) return true;
-                return false;
+                for (String m : MAIN) for (int i = 1; i <= Quests.of(m).steps.size(); i++) {
+                    Quests.Step s = Quests.of(m).step(i);
+                    if (s.great() && f.equals(s.deed + "." + s.to)) return step(m) < 0 || step(m) > i;
+                }
+                return f.equals("freed.hawthorn") && order.indexOf(main) > 1;
             }
 
             @Override
@@ -73,39 +76,28 @@ public class LocksTest {
         return p == null ? null : new double[]{p.x + s.dx, p.z + s.dz};
     }
 
-    private void open(String why, int dead, double[] at) {
+    private void open(String why, Facts f, double[] at) {
         if (at == null) return;
-        for (int i = dead; i < 3; i++) assertTrue(why + " is behind the " + Locks.values()[i], !Locks.values()[i].in(at[0], at[1]));
-    }
-
-    /** How many dragons are dead while this step is the one to do. */
-    private static int dead(String main, int step) {
-        int n = 0;
-        for (int i = 0; i < 3; i++) for (Quests.Step s : Quests.of(MAIN[i + 1]).steps) {
-            int a = java.util.Arrays.asList(MAIN).indexOf(main);
-            if (s.deed.equals("freed") && (a > i + 1 || a == i + 1 && step > Quests.of(main).steps.indexOf(s) + 1)) n++;
-        }
-        return n;
+        for (Locks l : Locks.values()) assertTrue(why + " is behind the " + l, l.open(f) || !l.in(at[0], at[1]));
     }
 
     @Test
-    public void everyLockHasItsDragon() {
-        for (int i = 0; i < 3; i++) assertEquals(DRAGONS[i], Locks.values()[i].dragon);
-        // And what opens one is never behind it.
-        for (int i = 0; i < 3; i++) open("the lair of " + DRAGONS[i], i, mark("lair " + DRAGONS[i], facts(i, "sun", 1, "", 0)));
-        assertNotNull(mark("lair kiln", facts(0, "road", 1, "", 0)));
-        assertTrue(Locks.DEAD.in(565, 126) && Locks.BRAMBLES.in(516, 905) && Locks.ICE.in(56, 560));
+    public void whatOpensALockIsNeverBehindIt() {
+        Facts first = facts("coat", 4, "", 0, false), last = facts("siege", 5, "", 0, false);
+        for (Locks l : Locks.values()) assertTrue(l + " is open too soon", !l.open(first));
+        open("Sorrel", first, mark("seat sorrel", first));
+        open("Orla", last, mark("seat orla", last));
+        assertTrue(Locks.IRON.open(last) && Locks.BRAMBLES.open(last) && !Locks.LIGHT.open(last));
+        assertNotNull(mark("lair kiln", first));
+        assertTrue(Locks.IRON.in(565, 126) && Locks.BRAMBLES.in(516, 905) && Locks.LIGHT.in(56, 560));
     }
 
     @Test
     public void theStoryNeverPointsBehindALock() {
-        for (String m : MAIN) for (int i = 1; i <= Quests.of(m).steps.size(); i++) {
-            int n = dead(m, i);
-            open(m + " " + i, n, mark(Quests.of(m).step(i).where, facts(n, m, i, "", 0)));
+        for (int south = 0; south < 2; south++) for (String m : MAIN) for (int i = 1; i <= Quests.of(m).steps.size(); i++) {
+            Facts f = facts(m, i, "", 0, south == 1);
+            open(m + " " + i, f, mark(Quests.of(m).step(i).where, f));
         }
-        assertEquals(0, dead("spring", 4));
-        assertEquals(1, dead("spring", 5));
-        assertEquals(3, dead("sun", 1));
     }
 
     @Test
@@ -115,13 +107,11 @@ public class LocksTest {
             if (q.main) continue;
             boolean any = q.id.equals("forty");
             for (String m : MAIN) for (int i = 1; i <= Quests.of(m).steps.size(); i++) {
-                int n = dead(m, i);
-                if (!begins(q.id, facts(n, m, i, "", 0), n)) continue;
+                if (!begins(q.id, facts(m, i, "", 0, false))) continue;
                 any = true;
                 for (int k = 1; k <= q.steps.size(); k++) {
-                    Quests.Step s = q.step(k);
-                    // What is only there to be met once the dragon is dead is not pointed at before.
-                    open(q.id + " " + k + ", begun at " + m + " " + i, n, mark(s.where, facts(n, m, i, q.id, k)));
+                    Facts f = facts(m, i, q.id, k, false);
+                    open(q.id + " " + k + ", begun at " + m + " " + i, f, mark(q.step(k).where, f));
                     found++;
                 }
             }
@@ -131,12 +121,12 @@ public class LocksTest {
     }
 
     /** Whether somebody one can get to would ask it of us now. */
-    private boolean begins(String quest, Facts f, int dead) {
+    private boolean begins(String quest, Facts f) {
         for (People.Person p : People.all()) {
             double[] at = mark("who:" + p.id, f);
             if (at == null) continue;
             boolean shut = false;
-            for (int i = dead; i < 3; i++) shut |= Locks.values()[i].in(at[0], at[1]);
+            for (Locks l : Locks.values()) shut |= !l.open(f) && l.in(at[0], at[1]);
             if (shut) continue;
             for (People.Say s : p.says) {
                 if (!s.when.holds(f)) continue;
@@ -155,11 +145,11 @@ public class LocksTest {
     @Test
     public void nobodyGossipsAboutWhatIsShut() {
         for (String m : MAIN) for (int i = 1; i <= Quests.of(m).steps.size(); i++) {
-            int n = dead(m, i);
+            Facts f = facts(m, i, "", 0, false);
             for (People.Person p : People.all()) for (People.Small s : p.small) {
-                if (!s.when.holds(facts(n, m, i, "", 0))) continue;
-                if (s.when.words.contains("!been.supper")) assertTrue(n > 0);
-                if (s.when.words.contains("!been.duel")) assertTrue(n > 1);
+                if (!s.when.holds(f)) continue;
+                if (s.when.words.contains("!been.supper")) assertTrue(Locks.BRAMBLES.open(f));
+                if (s.when.words.contains("!been.duel")) assertTrue(Locks.IRON.open(f));
             }
         }
     }

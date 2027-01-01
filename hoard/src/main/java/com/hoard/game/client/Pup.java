@@ -334,7 +334,11 @@ public final class Pup implements Eyes.Prop {
         if (key) keyHeld += dt;
         if (way == Way.RIDDEN) {
             // Asked for more than once in our hurry, it does not throw us off again at once.
-            if (key && !keyWas && Feel.now() - upAt > .8f) Ride.I.off(false);
+            if (key && !keyWas && Feel.now() - upAt > .8f) {
+                Ride.I.off(false);
+                // Held a moment longer than it takes, that is not being asked back up.
+                keyHeld = -99;
+            }
         } else if (key && !keyWas) {
             EntityFoe f = meant(p);
             waits = false;
