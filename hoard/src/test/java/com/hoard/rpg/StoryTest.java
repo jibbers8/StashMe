@@ -401,9 +401,10 @@ public class StoryTest {
 
     /** What is said is read while standing in front of somebody: two breaths, and no more of it at a time. And the Queen never shortens a word. */
     @Test
-    public void nobodyTalksTooLong() {
+    public void nobodyTalksTooLong() throws java.io.IOException {
         String who = "";
-        for (String l : com.hoard.rpg.story.Texts.read("people")) {
+        java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(StoryTest.class.getResourceAsStream("/assets/hoard/words/people.txt"), "UTF-8"));
+        for (String l; (l = in.readLine()) != null; ) {
             if (l.startsWith("# ")) who = l;
             if (l.isEmpty() || "#@?~!>*/=".indexOf(l.charAt(0)) >= 0) continue;
             String says = l.replaceAll("\\([a-z]+\\)|\\*", "").trim();
