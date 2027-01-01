@@ -175,6 +175,13 @@ final class Flying {
     }
 
     private static void fire(double x, double y, double z, float wide, float seconds) {
+        // A wick on a lid: it chars nothing, it is heard when one is beside it, and being told of it again only keeps it alight.
+        boolean wick = wide < .5f;
+        if (wick) Noises.at("burning", x, y + .1, z, .3f, 1.5f);
+        for (Fire f : FIRES) if (wick && Math.abs(f.x - x) + Math.abs(f.y - y) + Math.abs(f.z - z) < .1) {
+            f.left = Math.max(f.left, seconds);
+            return;
+        }
         Fire f = new Fire();
         f.x = x;
         f.y = y;
@@ -182,7 +189,7 @@ final class Flying {
         f.wide = wide;
         f.left = seconds;
         FIRES.add(f);
-        Dust.stain("scorch", x, y + .05, z, wide * 2.2, 0x140E0C, .8, 0, seconds + 5);
+        if (!wick) Dust.stain("scorch", x, y + .05, z, wide * 2.2, 0x140E0C, .8, 0, seconds + 5);
     }
 
     /** Solid crumbs thrown up and out. */

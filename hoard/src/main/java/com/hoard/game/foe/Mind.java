@@ -1067,6 +1067,7 @@ class Mind {
             if (me.kind.way != Foe.Way.SHAMBLE) me.legs.stop();
             return;
         }
+        if (scorched()) return;
         if (stoneRest > 0) stoneRest--;
         // Right above it, out of reach of its hands, is as far away as across a river.
         double up = target.posY - me.posY;
@@ -1088,6 +1089,20 @@ class Mind {
             }
         } else unreachable = unreachable < 0 ? unreachable : Math.max(0, unreachable - 2);
         way(g);
+    }
+
+    private final double[] out = new double[2];
+
+    /** Whoever can be frightened does not stand in a fire and fight on: he gets out of it, and goes round it. The dead and the ogres do not notice. */
+    private boolean scorched() {
+        if (me.kind.fear <= 0 || charge > 0 || !me.onGround) return false;
+        double[] f = Shots.hot(me.posX, me.posY, me.posZ, me.width / 2 + 1);
+        if (f == null || !Crowd.skirt(me.posX, me.posZ, target.posX, target.posZ, f[0], f[1], f[2] + me.width / 2, out)) return false;
+        me.legs.drift(out[0], out[1], me.kind.run * pace());
+        me.turn(me.yawTo(target.posX, target.posZ), me.kind.turn);
+        me.guard = false;
+        spotFor = Math.min(spotFor, 1);
+        return true;
     }
 
     /** For the ones who can be gone and come back somewhere else. */
@@ -1363,6 +1378,7 @@ class Mind {
             double score = -way * .5 + Math.min(3, y - target.posY) * .8 - Math.sqrt(Legs.sq(x - me.homeX, z - me.homeZ)) * .08;
             if (Ways.sees(me.worldObj, x, y + me.height * .8, z, target.posX, target.posY + 1.2, target.posZ)) score += 14;
             for (EntityFoe o : me.band.all) if (o != me && Legs.sq(o.posX - x, o.posZ - z) < 6) score -= 4;
+            if (me.kind.fear > 0 && Shots.hot(x, y, z, .5) != null) score -= 30;
             if (score > best) {
                 best = score;
                 spotX = x;

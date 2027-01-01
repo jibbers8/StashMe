@@ -456,6 +456,12 @@ public final class Camps {
         return null;
     }
 
+    /** A barrel that has been cracked, once there has been time to understand what that means: whoever is beside it then does not get away any more. */
+    static double[] cracked(double x, double y, double z, double near) {
+        for (Toy t : TOYS) if (t.fuse > 0 && t.fuse < FUSE - 12 && t.level(y) && t.far(x, z) < OIL + near) return new double[]{t.x, t.z, OIL};
+        return null;
+    }
+
     /** His drum has split, or he has: for a moment all who went by it do not know what to do with their feet. */
     private static void silence(EntityFoe f) {
         if (f.kind.way != Foe.Way.DRUM || !QUIET.add(f)) return;

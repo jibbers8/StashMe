@@ -231,7 +231,11 @@ public abstract class Body implements Role {
         }
         s.time = m.time;
         float wide = 0;
-        for (Limb l : limbs) if (l.foot) wide = Math.max(wide, Math.max(Math.abs(l.rest[0]), Math.abs(l.rest[2])));
+        // Counted, and not "for each": that would leave something behind in every picture.
+        for (int i = 0; i < limbs.size(); i++) {
+            Limb l = limbs.get(i);
+            if (l.foot) wide = Math.max(wide, Math.max(Math.abs(l.rest[0]), Math.abs(l.rest[2])));
+        }
         s.pace = (float) Math.sqrt(m.forward * m.forward + m.left * m.left) + (float) Math.toRadians(Math.abs(m.turning)) * wide / grain;
         if (m.dead >= 0 || !m.grounded && !m.swimming) s.pace *= .3f;
         s.cycle += s.pace * s.dt / stride(s.pace);
