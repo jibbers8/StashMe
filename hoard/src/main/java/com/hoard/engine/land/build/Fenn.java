@@ -22,20 +22,21 @@ final class Fenn extends Home {
     void build() {
         box(X0 - 3, FLOOR - 3, Z0 - 3, X1 + 3, ROOF + 1, Z1 + 3, stone);
         clear(X0, FLOOR, Z0, X1, ROOF - 1, Z1);
-        // the stair tower, and a passage from its foot
-        int tx = 434, tz = 752;
-        box(tx - 3, FLOOR - 2, tz - 3, tx + 3, TOP + 5, tz + 3, stone);
-        clear(tx - 2, FLOOR, tz - 2, tx + 2, TOP + 4, tz + 2);
-        winding(tx - 2, tz - 2, tx + 2, tz + 2, 1, FLOOR, TOP + 1, trim);
-        box(tx - 1, FLOOR, tz - 1, tx + 1, TOP, tz + 1, stone);
-        box(tx - 1, TOP, tz - 1, tx + 1, TOP, tz + 1, trim);
-        clear(tx - 1, TOP + 1, tz + 1, tx, TOP + 2, tz + 4);
-        box(tx - 2, TOP, tz + 3, tx + 1, TOP, tz + 5, Mix.PLANK_OLD);
-        box(tx - 2, FLOOR - 1, tz + 3, tx + 2, FLOOR + 5, 768, stone);
-        clear(tx - 1, FLOOR, tz + 2, tx + 1, FLOOR + 3, 766);
-        box(X1, FLOOR - 1, 763, tx + 1, FLOOR + 5, 767, stone);
-        clear(X1, FLOOR, 764, tx + 1, FLOOR + 3, 766);
+        // the room before it, where those wait who have business here
+        box(431, FLOOR - 2, 756, 440, FLOOR + 8, 774, stone);
+        clear(432, FLOOR, 757, 439, FLOOR + 6, 773);
+        arch(X1 + 1, FLOOR, 763, 431, 767, 7, false, trim, true);
+        // and the tower, its stair turning round a thick middle
+        Home p = at(434, 752, 2);
+        p.box(-3, FLOOR - 2, -3, 3, TOP + 6, 3, stone);
+        p.clear(-2, FLOOR, -2, 2, TOP + 5, 2);
+        p.box(-1, TOP, -2, 2, TOP, 1, trim);
+        p.winding(-2, -2, 2, 2, 1, FLOOR, TOP + 1, trim);
+        p.box(-1, FLOOR, -1, 1, TOP, 1, stone);
+        p.clear(0, TOP + 1, -4, 1, TOP + 2, -2);
+        p.box(-1, TOP, -6, 2, TOP, -3, Mix.PLANK_OLD);
+        p.clear(-2, FLOOR, -4, -2, FLOOR + 1, -3);
         mark("seat fenn", 412.5, FLOOR, 765.5, E, 12);
-        mark("door fenn", tx, TOP + 1, tz + 5.5, S, 0);
+        mark("door fenn", 433.5, TOP + 1, 757.5, S, 0);
     }
 }
