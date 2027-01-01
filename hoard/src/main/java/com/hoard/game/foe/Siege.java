@@ -61,6 +61,8 @@ public final class Siege {
     private final List<Object[]> later = new ArrayList<Object[]>();
     private int laid, wave = -1, quiet, booms;
     private boolean woken, open;
+    /** Who is on the wrong side of the gate, and for how many ticks. */
+    private final java.util.Map<Integer, Integer> without = new java.util.HashMap<Integer, Integer>();
 
     private Siege(WorldServer w, boolean tried) {
         this.w = w;
@@ -216,7 +218,8 @@ public final class Siege {
         wave = -1;
         woken = false;
         open = s.ordinal() > Stage.GATE.ordinal();
-        bars(w, !open);
+        // In the night before one may still come home by the front door.
+        bars(w, !open && s != Stage.NIGHT);
         List<String> who = com.hoard.rpg.Siege.ours(s, facts());
         int front = 0, back = 0;
         for (String k : who) {
@@ -234,8 +237,8 @@ public final class Siege {
 
     /** Places on the walk: the hand-to-hand ones beside the gaps, and whoever shoots between them. */
     private static double[] wall(int i) {
-        double[][] front = {{532.6, 121, 485}, {532.6, 121, 517}, {532.6, 121, 512.6}, {532.4, 121, 480.6}, {532.4, 121, 521.6}, {531.8, 121, 514.8}, {531.8, 121, 487.2}, {531.8, 121, 519.4}, {531.8, 121, 482.4}};
-        double[][] back = {{533.9, 121, 513.4}, {533.9, 121, 488.4}, {533.9, 121, 520.4}, {533.9, 121, 483.4}, {533.9, 121, 515.6}};
+        double[][] front = {{532.4, 121, 485}, {532.2, 121, 518}, {531.8, 121, 489.4}, {531.8, 121, 521.6}, {531.8, 121, 481}, {531.8, 121, 511.8}, {531.8, 121, 487}};
+        double[][] back = {{533.8, 121, 484.7}, {533.8, 121, 516.9}, {533.8, 121, 489.6}, {533.8, 121, 521.6}, {533.8, 121, 480.4}};
         return i >= 10 ? back[(i - 10) % back.length] : front[i % front.length];
     }
 
@@ -329,6 +332,7 @@ public final class Siege {
         for (EntityFoe f : theirs) drowns(f);
         // One of ours has gone over the edge after somebody. He has climbed up again, somehow.
         for (EntityFoe f : ours) if (f.posY < 104) f.setPosition(f.homeX, f.homeY, f.homeZ);
+        if (!open && stage != Stage.NIGHT) for (EntityPlayerMP p : us) outside(p);
         int n = us.size();
         switch (stage) {
             case NIGHT: night(us); break;
@@ -339,6 +343,21 @@ public final class Siege {
             default: if (ticks > 20 * 40) end();
         }
         if (now == this && ticks % 40 == 0) tell("stage");
+    }
+
+    /** Whoever is before the gate when it is shut, or has gone over the wall, is seen from up there, and somebody lets down a rope. */
+    private void outside(EntityPlayerMP p) {
+        boolean out = p.posX > 540.2 && p.posY < 119 && p.getDistanceSq(541, 112, 500.5) < 26 * 26 && !Fighter.of(p).isDying();
+        Integer was = without.get(p.getEntityId());
+        if (!out) without.remove(p.getEntityId());
+        else if (was == null || was < 50) without.put(p.getEntityId(), was == null ? 1 : was + 1);
+        else {
+            without.remove(p.getEntityId());
+            double[] c = camp();
+            p.playerNetServerHandler.setPlayerLocation(c[0], c[1], c[2], (float) c[3], 0);
+            Fighter.of(p).settle(40);
+            Foes.noise(w, "land", c[0], c[1], c[2], 1, 1);
+        }
     }
 
     /** Off the rock, and into the lake or the dark: nobody has to go and look for him. */
@@ -513,7 +532,7 @@ public final class Siege {
         // It is over, and everybody thinks so. Then there is a sound that nobody of theirs can be making.
         if (over != 130) return;
         for (EntityPlayerMP p : us()) {
-            Scenes.play(p, "siege.gate", () -> {
+            Scenes.play(p, "siege.bars", () -> {
                 if (now != this || stage != Stage.GATE) return;
                 opens();
                 bars(w, false);
