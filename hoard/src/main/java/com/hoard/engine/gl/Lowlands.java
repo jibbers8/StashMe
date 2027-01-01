@@ -12,7 +12,7 @@ import java.nio.ByteBuffer;
 
 /** The country as a picture from above, for what happens in the air over it: how much mist gathers in each place, how high the ground is, where the sun falls, and where the water is marsh. */
 final class Lowlands {
-    /** Red mist, green height, blue sun, alpha from 0 in the cold north through a half to 1 in the marsh. A texel is two blocks. */
+    /** Red mist, green height, blue sun, alpha from 0 in the cold north, where nothing burns, through a half to 1 in the marsh. A texel is two blocks. */
     final int texture;
     private static final int N = Land.SIZE / 2;
 
@@ -22,7 +22,7 @@ final class Lowlands {
             for (int x = 0; x < N; x++) {
                 int i = z * N + x, k = s.kind(x * 2, z * 2), w = s.water(x * 2, z * 2);
                 high[i] = Math.max(s.ground(x * 2, z * 2), w);
-                marsh[i] = k == Terrain.SALLOWS ? 1 : k == Terrain.COLD ? 0 : .5f;
+                marsh[i] = k == Terrain.SALLOWS ? 1 : k == Terrain.COLD && !Terrain.kept(x * 2, z * 2) ? 0 : .5f;
                 mist[i] = (k == Terrain.SALLOWS ? 1 : k == Terrain.RUSTWOOD ? .5f : k == Terrain.WESTERING ? .42f : k == Terrain.VALE ? .34f : k == Terrain.DOWNS ? .34f : .16f) + (w > 0 ? .16f : 0);
             }
         float[] near = soft(high, 3), wide = soft(high, 26);

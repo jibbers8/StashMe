@@ -15,6 +15,11 @@ public final class Terrain {
     /** Kinds of country. */
     public static final byte VALE = 0, RUSTWOOD = 1, SALLOWS = 2, COLD = 3, WESTERING = 4, DOWNS = 5;
 
+    /** Round Kilnhall House Marrow has the last fire in the north, and there is light in its windows when nothing else burns. */
+    public static boolean kept(int x, int z) {
+        return (x - 565) * (x - 565) + (z - 112) * (z - 112) < 78 * 78;
+    }
+
     /** How high the ground is. The top cell is this rounded down. */
     public final float[] high = new float[N * N];
     /** The top cell of water here, or 0. */
