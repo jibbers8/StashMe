@@ -180,17 +180,17 @@ void main() {
     } else s = ripples(p, rough, px);
     float crest = 0.0;
     if (sea > 0.0) {
-        // Out there it is a few big shapes that carry many short ones, and here and there one of them breaks.
+        // Out there it is a few big shapes, coming in from the west, that carry many short ones, and here and there one of them breaks.
         float calm = mix(1.0, .5, sea);
         s *= vec3(calm, calm, calm * calm);
         vec2 q = p + 11.0 * vec2(value(p * .013 + uTime * .02), value(p * .013 + 5.0));
-        vec3 swell = wave(q, vec2(.94, .34), 37.0, .55, 3.0, px) + wave(q, vec2(.80, -.60), 21.0, .24, 2.4, px);
+        vec3 swell = wave(q, vec2(-.94, -.34), 37.0, .55, 3.0, px) + wave(q, vec2(-.80, .60), 21.0, .24, 2.4, px);
         // Chop: lumps and not lines, wider than they are deep.
         vec2 k = vec2(.42, 1.1), m = p * k - vec2(uTime * .55, uTime * .12);
         float a = value(m) + .5 * value(m * 2.3 + 7.0), e = .2, near1 = clamp(1.5 - px * 1.6, 0.0, 1.0);
         vec2 chop = vec2(value(m + vec2(e, 0.0)) + .5 * value((m + vec2(e, 0.0)) * 2.3 + 7.0) - a, value(m + vec2(0.0, e)) + .5 * value((m + vec2(0.0, e)) * 2.3 + 7.0) - a) / e;
         s += sea * vec3(swell.xy + chop * k * .13 * near1, swell.z + .004 * (1.0 - near1));
-        crest = sea * (1.0 - uOther) * smoothstep(1.08, 1.32, a + 2.2 * dot(swell.xy, vec2(.94, .34))) * smoothstep(.45, .7, value(p * .035 + uTime * .03));
+        crest = sea * (1.0 - uOther) * smoothstep(1.08, 1.32, a + 2.2 * dot(swell.xy, vec2(-.94, -.34))) * smoothstep(.45, .7, value(p * .035 + uTime * .03));
     }
     if (troubled > .01) {
         // Rings go out from where a fall comes down: how near that is rises towards it, so the slope of that is the way there.
