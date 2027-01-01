@@ -247,25 +247,9 @@ final class Kilnhall extends Home {
         }
     }
 
-    private static final String[] ARMS = {".ooooooo.", ".ooooooo.", ".ooooooo.", "....o....", "....o....", "....o....", "....o....", "..##o##..", ".#######."};
-
-    /** A cloth nine wide with the hammer on it, hanging against that side of the cells it is given. */
-    private void cloth(int u, int y, int w, int back, int tall, int from) {
-        int s = (back + 1) & 3;
-        for (int i = -4; i <= 4; i++) {
-            int end = tall - (Math.abs(i) < 2 ? 0 : Math.abs(i) < 4 ? 1 : 2) - pick(2, u + i, y, w);
-            for (int k = 0; k < end; k++) {
-                int a = u + DU[s] * i, b = w + DW[s] * i, r = k - from;
-                char c = r >= 0 && r < 9 ? ARMS[r].charAt(i + 4) : '.';
-                add(a, y - k, b, c == 'o' ? Vox.CLOTH_CREAM : c == '#' ? Vox.CLOTH_RED : Vox.CLOTH_BLACK, FLAT[back]);
-            }
-        }
-        for (int i = -5; i <= 5; i++) add(u + DU[s] * i, y + 1, w + DW[s] * i, Vox.TIMBER_LIE, back % 2 == 0 ? Form.BEAM_X : Form.BEAM_Z);
-    }
-
     private void cloths() {
-        for (int w = 72; w <= 108; w += 12) cloth(HU, HIGH + 19, w, E, 12, 1);
-        for (int s = -1; s <= 1; s += 2) cloth(s * 21, HIGH + 25, HN, N, 20, 4);
+        for (int w = 72; w <= 108; w += 12) banner(HU, HIGH + 19, w, E, 12);
+        for (int s = -1; s <= 1; s += 2) banner(s * 21, HIGH + 25, HN, N, 20);
     }
 
     /** His hand, with the palm up. Whoever has the hall sits in it. */
@@ -544,7 +528,7 @@ final class Kilnhall extends Home {
         }
         // one notch for every sleep since the sun stopped
         box(-13, LOW + 1, LS, -9, LOW + 4, LS, Vox.TALLY, Form.WALL_S);
-        cloth(-LU + 6, LOW + 11, LN, N, 8, 20);
+        banner(-LU + 6, LOW + 11, LN, N, 8);
     }
 
     /** Where the iron runs: from the furnace down the middle, still hot, under a grating; and out both ways round the floor, where it is let in when there is much to do. */
@@ -648,7 +632,7 @@ final class Kilnhall extends Home {
                 set(s * 9, y + 1, FRONT + 1, Vox.EMBERS, Form.LAYER2);
                 fire(s * 9 + .5, y + 1.2, FRONT + 1.5, .9);
             }
-            cloth(s * 15, LOW + 25, FRONT + 1, N, 20, 5);
+            banner(s * 15, LOW + 25, FRONT + 1, N, 20);
             // the fire the hammer stands in
             for (int u = 8; u <= 21; u++) {
                 set(s * u, LOW - 1, FRONT + 1, Vox.MOLTEN);

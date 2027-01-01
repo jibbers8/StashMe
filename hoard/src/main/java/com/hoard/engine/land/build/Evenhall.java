@@ -101,16 +101,7 @@ final class Evenhall extends Home {
         for (int u = WEST + 2; u < EAST; u += 7) for (int s = -1; s <= 1; s += 2) {
             column(u, s * 16, vault(17) - 1);
             // from one to the next a cloth that has never been taken down to be washed
-            if (u + 7 < EAST) cloth(u + 3, E0 + 16, s * (R - 1), s < 0 ? N : S);
-        }
-    }
-
-    private void cloth(int u, int y, int w, int back) {
-        for (int i = -1; i <= 2; i++) for (int k = 0; k < 13; k++) {
-            if (k == 12 && (i == -1 || i == 2)) continue;
-            // a half sun and two lines, which is what they swear by
-            boolean sun = k == 3 && (i == 0 || i == 1) || k == 4 || k == 6;
-            add(u + i, y - k, w, sun ? Vox.CLOTH_GOLD : Vox.CLOTH_CREAM, FLAT[back]);
+            if (u + 7 < EAST) banner(u + 3, E0 + 16, s * (R - 1), s < 0 ? N : S, 13);
         }
     }
 
@@ -165,6 +156,7 @@ final class Evenhall extends Home {
             box(GATE - 1, E0 + 7, s * 6, GATE + 1, E0 + 7, s * 8, GOLD);
             box(GATE, E0 + 10, s * 6, GATE, E0 + 10, s * 8, GOLD);
             set(GATE, E0 + 11, s * 7, GOLD, Form.SLAB);
+            banner(GATE + 2, E0 + 9, s * 7, W, 7);
             for (int y = 0; y < 5; y++) for (int u = GATE - 5; u < GATE - 1; u++) set(u, E0 + y, s * 6, y == 1 || y == 4 ? Vox.GILT : Vox.CLOTH_CREAM, s < 0 ? Form.FLAT_S : Form.FLAT_N);
         }
         // the land is higher outside, and one comes down to them

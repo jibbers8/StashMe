@@ -43,6 +43,7 @@ public final class Masonry {
         if (near(918, 525, 30, x0, z0, x1, z1)) new Hold(c).build();
         if (near(415, 765, 30, x0, z0, x1, z1)) new Fenn(c).build();
         new Realm(c).build(x0, z0, x1, z1);
+        new Colours(c).build(x0, z0, x1, z1);
     }
 
     private static boolean near(int x, int z, int r, int x0, int z0, int x1, int z1) {

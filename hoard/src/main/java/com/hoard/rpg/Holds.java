@@ -29,8 +29,6 @@ public final class Holds {
                 if (!f.flag("felled.sorrel")) return new House[]{House.LEAVINGS};
                 return f.flag("sorrel.spared") ? new House[]{House.CROWN, House.LEAVINGS} : NOBODY;
             case "westering": return f.flag("felled.amaranth") || f.flag("dawn") ? NOBODY : new House[]{House.GILDED};
-            // What they stuck in the ground before our gate, and did not come back for.
-            case "siege": return f.flag("done:siege") ? NOBODY : new House[]{House.GILDED};
             default: return NOBODY;
         }
     }
