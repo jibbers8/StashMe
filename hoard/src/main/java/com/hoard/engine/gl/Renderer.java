@@ -27,41 +27,51 @@ public final class Renderer {
         final Shader land, cut, landFade, cutFade, body, bits, water, sky, cloud, vesper, lantern, end;
         /** Only for the rich one. */
         final Shader landShade, cutShade, bodyShade, landMirror, cutMirror, bodyMirror, waterMirror, mist, blur, veil, glow, soft;
-        final Shader[] all;
+        private final List<Shader> made = new ArrayList<Shader>();
 
         Look(boolean rich, boolean shadow, boolean samples) {
             key = rich + " " + shadow + " " + samples;
             String d = rich ? "RICH" + (shadow ? " SHADOW" : "") : "", c = d + (samples ? " SAMPLES" : "");
-            List<Shader> l = new ArrayList<Shader>();
-            l.add(land = new Shader("land", d, Mesher.ATTRIBUTES));
-            l.add(cut = new Shader("land", c + " CUT", Mesher.ATTRIBUTES));
-            l.add(landFade = new Shader("land", d + " FADE", Mesher.ATTRIBUTES));
-            l.add(cutFade = new Shader("land", c + " CUT FADE", Mesher.ATTRIBUTES));
-            l.add(water = new Shader("water", d, Waters.ATTRIBUTES));
-            l.add(sky = new Shader("sky", d));
-            l.add(cloud = new Shader("cloud", d, Clouds.ATTRIBUTES));
-            l.add(vesper = new Shader("vesper", d, Vesper.ATTRIBUTES));
-            l.add(lantern = new Shader("lantern", d, Lanterns.ATTRIBUTES));
-            l.add(body = new Shader("body", d, Bodies.ATTRIBUTES));
-            l.add(bits = new Shader("bits", d, Effects.ATTRIBUTES));
-            l.add(end = new Shader("end", d));
-            l.add(landShade = shadow ? new Shader("land", "DEPTH", Mesher.ATTRIBUTES) : null);
-            l.add(cutShade = shadow ? new Shader("land", "DEPTH CUT", Mesher.ATTRIBUTES) : null);
-            l.add(bodyShade = shadow ? new Shader("body", "DEPTH", Bodies.ATTRIBUTES) : null);
-            l.add(landMirror = rich ? new Shader("land", "RICH MIRROR", Mesher.ATTRIBUTES) : null);
-            l.add(cutMirror = rich ? new Shader("land", "RICH MIRROR CUT", Mesher.ATTRIBUTES) : null);
-            l.add(bodyMirror = rich ? new Shader("body", "RICH MIRROR", Bodies.ATTRIBUTES) : null);
-            l.add(waterMirror = rich ? new Shader("water", "RICH MIRROR", Waters.ATTRIBUTES) : null);
-            l.add(mist = rich ? new Shader("mist", d) : null);
-            l.add(blur = rich ? new Shader("blur", d) : null);
-            l.add(veil = rich ? new Shader("veil", d) : null);
-            l.add(glow = rich ? new Shader("glow", d) : null);
-            l.add(soft = rich ? new Shader("soft", d) : null);
-            all = l.toArray(new Shader[0]);
+            land = make("land", d, Mesher.ATTRIBUTES);
+            cut = make("land", c + " CUT", Mesher.ATTRIBUTES);
+            landFade = make("land", d + " FADE", Mesher.ATTRIBUTES);
+            cutFade = make("land", c + " CUT FADE", Mesher.ATTRIBUTES);
+            water = make("water", d, Waters.ATTRIBUTES);
+            sky = make("sky", d);
+            cloud = make("cloud", d, Clouds.ATTRIBUTES);
+            vesper = make("vesper", d, Vesper.ATTRIBUTES);
+            lantern = make("lantern", d, Lanterns.ATTRIBUTES);
+            body = make("body", d, Bodies.ATTRIBUTES);
+            bits = make("bits", d, Effects.ATTRIBUTES);
+            end = make("end", d);
+            landShade = shadow ? make("land", "DEPTH", Mesher.ATTRIBUTES) : null;
+            cutShade = shadow ? make("land", "DEPTH CUT", Mesher.ATTRIBUTES) : null;
+            bodyShade = shadow ? make("body", "DEPTH", Bodies.ATTRIBUTES) : null;
+            landMirror = rich ? make("land", "RICH MIRROR", Mesher.ATTRIBUTES) : null;
+            cutMirror = rich ? make("land", "RICH MIRROR CUT", Mesher.ATTRIBUTES) : null;
+            bodyMirror = rich ? make("body", "RICH MIRROR", Bodies.ATTRIBUTES) : null;
+            waterMirror = rich ? make("water", "RICH MIRROR", Waters.ATTRIBUTES) : null;
+            mist = rich ? make("mist", d) : null;
+            blur = rich ? make("blur", d) : null;
+            veil = rich ? make("veil", d) : null;
+            glow = rich ? make("glow", d) : null;
+            soft = rich ? make("soft", d) : null;
+        }
+
+        private Shader make(String name, String defines, String... attributes) {
+            try {
+                Shader s = new Shader(name, defines, attributes);
+                made.add(s);
+                return s;
+            } catch (IllegalStateException e) {
+                close();
+                throw e;
+            }
         }
 
         void close() {
-            for (Shader s : all) if (s != null) s.close();
+            for (Shader s : made) s.close();
+            made.clear();
         }
     }
 
@@ -84,11 +94,15 @@ public final class Renderer {
     /** Where the picture is made before it goes to the screen, and what that was made for. */
     private Picture picture;
     private String pictureKey;
-    /** So many pixels were too many for the card: from there on it goes without whatever can be spared. */
+    /** So many pixels were too many for the card: from there on it goes without whatever can be spared, and if that is not enough at half the size. */
     private int tooMany = Integer.MAX_VALUE;
+    private boolean halved;
     private Shadows shadows;
     private int shadowLevel;
-    private boolean canShadow = true;
+    /** Smooth is what the shaders do for the edges of leaves when there are samples. */
+    private boolean canShadow = true, canSmooth = true;
+    /** How many pictures running it has been the one look and the other: what only the other needs goes after a while, but not while the two are shown side by side. */
+    private int plainFor, richFor;
     private final Lowlands lowlands;
     private final Clouds clouds = new Clouds();
     private final Vesper vesper = new Vesper();
@@ -97,8 +111,12 @@ public final class Renderer {
     private float mirrored, mirrorThere;
     private final FloatBuffer rings = BufferUtils.createFloatBuffer(48);
     private int copied, copiedWidth, copiedHeight;
-    /** What the plain look is drawn into when even that has to be spared most of its pixels, or null. */
+    /** What the plain look is drawn into when even that has to be spared most of its pixels, or what its samples are put together in, or null. */
     private Target little;
+    /** Where the plain look has its samples, or null. */
+    private Target edges;
+    /** So many pixels were too many for that. */
+    private int roughFrom = Integer.MAX_VALUE;
 
     public Renderer(LandFile land) {
         this.land = land;
@@ -108,6 +126,9 @@ public final class Renderer {
         lanterns = new Lanterns(land.surface);
         shine = new Shine(land);
         effects = new Effects(land, shine);
+        // Whoever sends us his log tells us with this on what it did not work.
+        System.out.println("[hoard] " + GL11.glGetString(GL11.GL_VENDOR) + ", " + GL11.glGetString(GL11.GL_RENDERER) + ", " + GL11.glGetString(GL11.GL_VERSION) + "; " + GL11.glGetInteger(org.lwjgl.opengl.EXTTextureArray.GL_MAX_ARRAY_TEXTURE_LAYERS_EXT) + " layers, "
+                + GL11.glGetInteger(org.lwjgl.opengl.GL20.GL_MAX_VERTEX_UNIFORM_COMPONENTS) + " numbers, " + Target.mostSamples() + " samples, frames " + Target.way() + ", level " + usual());
     }
 
     public void close() {
@@ -125,6 +146,7 @@ public final class Renderer {
         vesper.close();
         lanterns.close();
         if (little != null) little.close();
+        if (edges != null) edges.close();
         if (copied != 0) GL11.glDeleteTextures(copied);
         for (int q : new int[]{wet, query}) if (q != 0) GL15.glDeleteQueries(q);
     }
@@ -450,26 +472,27 @@ public final class Renderer {
         }
         far = q.far;
         fine = s.rich && canRich;
-        int tw = Math.max(16, Math.round(s.width * q.scale)), th = Math.max(16, Math.round(s.height * q.scale));
-        boolean tiny = !fine && q.scale < .6f && Target.can();
-        if (little != null && (!tiny || little.width != tw || little.height != th)) {
-            little.close();
-            little = null;
-        }
-        if (tiny && little == null) try {
-            little = new Target(tw, th, Target.Colour.BYTES, true);
-        } catch (IllegalStateException e) {
-            // Then it stays as big as it is.
-        }
+        if (fine) plainFor = 0;
+        else richFor = 0;
+        poor = !canRich;
         if (!fine) {
-            if (!canRich && picture != null) {
-                picture.close();
-                picture = null;
-                pictureKey = null;
+            if (++plainFor > 200 || !canRich) noPicture();
+            plain(s);
+            boolean many = edges != null && canSmooth;
+            if (classic == null || !classic.key.equals("false false " + many)) {
+                if (classic != null) classic.close();
+                classic = null;
+                if (many) try {
+                    classic = new Look(false, false, true);
+                } catch (IllegalStateException e) {
+                    System.err.println("[hoard] no smooth leaves: " + e.getMessage());
+                    canSmooth = false;
+                }
+                if (classic == null) classic = new Look(false, false, false);
             }
-            if (classic == null) classic = new Look(false, false, false);
             return classic;
         }
+        if (++richFor > 200) noPlain();
         int level = canShadow ? q.shadows : 0;
         if (level != shadowLevel) {
             if (shadows != null) shadows.close();
@@ -484,11 +507,15 @@ public final class Renderer {
                     shadowLevel = 0;
                 }
         }
-        int w = Math.max(16, Math.round(s.width * q.scale)), h = Math.max(16, Math.round(s.height * q.scale));
-        if (w * h >= tooMany) {
+        int w = Math.max(16, Math.round(s.width * q.scale)), h = Math.max(16, Math.round(s.height * q.scale)), size = w * h;
+        if (size >= tooMany) {
             q.smooth = Math.min(q.smooth, 1);
             q.water = 0;
             q.mist = q.bloom = false;
+            if (halved) {
+                w = Math.max(16, w / 2);
+                h = Math.max(16, h / 2);
+            }
         }
         String key = w + " " + h + " " + q.smooth + " " + q.water + " " + q.mist + " " + q.bloom;
         if (!key.equals(pictureKey)) {
@@ -501,30 +528,89 @@ public final class Renderer {
             } catch (IllegalStateException e) {
                 System.err.println("[hoard] no room for so big a picture: " + e.getMessage());
                 pictureKey = null;
-                if (w * h < tooMany) tooMany = w * h;
+                if (size < tooMany) {
+                    tooMany = size;
+                    halved = false;
+                } else if (!halved) halved = true;
                 else canRich = false;
                 return prepare(s);
             }
         }
-        if (rich == null || !rich.key.equals("true " + (shadows != null) + " " + (picture.samples > 0))) {
+        boolean many = picture.samples > 0 && canSmooth;
+        if (rich == null || !rich.key.equals("true " + (shadows != null) + " " + many)) {
             if (rich != null) rich.close();
-            rich = null;
-            try {
-                rich = new Look(true, shadows != null, picture.samples > 0);
-            } catch (IllegalStateException e) {
-                // There are drivers that refuse what all the others take. First without shadows, and then the plain look, before there is no game at all.
-                System.err.println("[hoard] no rich look: " + e.getMessage());
-                if (shadows != null) {
-                    shadows.close();
-                    shadows = null;
-                    canShadow = false;
-                    shadowLevel = 0;
-                } else canRich = false;
-                return prepare(s);
+            rich = richest(shadows != null, many);
+            if (rich == null) canRich = false;
+            if (shadows != null && !canShadow) {
+                shadows.close();
+                shadows = null;
+                shadowLevel = 0;
             }
+            if (rich == null) return prepare(s);
         }
         return rich;
     }
+
+    /** There are drivers that refuse what all the others take. So first it goes without smooth leaves, then without shadows, then without both. Null if it will not have the rich look at all, and then there is still the plain one. */
+    private Look richest(boolean dark, boolean many) {
+        for (int i = 0; i < 4; i++) {
+            boolean d = i < 2, m = (i & 1) == 0;
+            if (d && !dark || m && !many) continue;
+            try {
+                Look l = new Look(true, d, m);
+                if (dark && !d) canShadow = false;
+                if (many && !m) canSmooth = false;
+                return l;
+            } catch (IllegalStateException e) {
+                System.err.println("[hoard] no rich look" + (d ? " with shadows" : "") + (m ? " with smooth leaves" : "") + ": " + e.getMessage());
+            }
+        }
+        return null;
+    }
+
+    private void noPicture() {
+        if (picture != null) picture.close();
+        picture = null;
+        pictureKey = null;
+        if (shadows != null) shadows.close();
+        shadows = null;
+        shadowLevel = 0;
+    }
+
+    private void noPlain() {
+        if (little != null) little.close();
+        if (edges != null) edges.close();
+        little = edges = null;
+    }
+
+    /** The plain look goes straight to the screen, unless it is to be smaller than that, or to have samples. */
+    private void plain(Stage s) {
+        Quality q = s.quality;
+        boolean tiny = q.scale < .6f && Target.can();
+        int w = tiny ? Math.max(16, Math.round(s.width * q.scale)) : s.width, h = tiny ? Math.max(16, Math.round(s.height * q.scale)) : s.height;
+        int samples = tiny || q.smooth < 2 || !Target.canSamples() ? 0 : Math.min(q.smooth, Target.mostSamples());
+        if (!tiny && samples < 2 || w * h >= roughFrom) {
+            noPlain();
+            return;
+        }
+        if (little != null && little.width == w && little.height == h && (edges == null ? 0 : edges.samples) == samples) return;
+        noPlain();
+        try {
+            little = new Target(w, h, Target.Colour.BYTES, tiny);
+            if (!tiny) edges = new Target(w, h, Target.Colour.BYTES, true, samples);
+        } catch (IllegalStateException e) {
+            // Then it stays as big as it is, and as jagged.
+            noPlain();
+            roughFrom = w * h;
+        }
+    }
+
+    /** Whether the rich look has been tried on this card and could not be had. */
+    public static boolean poor() {
+        return poor;
+    }
+
+    private static boolean poor;
 
     /** How much of the ground round us has something solid high over our heads, 0 to 1. A hall with holes in its roof is still a hall. */
     private float roof(Stage s) {
@@ -594,7 +680,7 @@ public final class Renderer {
             part("mirror");
             mirror(s, look, dt);
             picture.drawn.into();
-        } else if (little != null) little.into();
+        } else if (little != null) (edges != null ? edges : little).into();
         else {
             Target.bind(to);
             GL11.glViewport(0, 0, s.width, s.height);
@@ -609,7 +695,7 @@ public final class Renderer {
         GL11.glBindTexture(Tiles.KIND, tiles.texture);
         ground.draw(Ground.SOLID, look.land, look.landFade, seen, s.x, s.y, s.z, 1e9f);
         GL11.glDisable(GL11.GL_CULL_FACE);
-        boolean cover = fine && picture.samples > 0;
+        boolean cover = fine ? picture.samples > 0 : edges != null;
         if (cover) GL11.glEnable(GL13.GL_SAMPLE_ALPHA_TO_COVERAGE);
         look.cut.use();
         ground.draw(Ground.CUT, look.cut, look.cutFade, seen, s.x, s.y, s.z, 1e9f);
@@ -719,7 +805,7 @@ public final class Renderer {
                 look.bodyShade.use().matrix("uSee", see).sampler("uPicture", 0);
                 GL11.glDisable(GL11.GL_CULL_FACE);
                 for (Stage.Actor a : s.actors)
-                    if (planes.ball((float) (a.x - x), (float) (a.y - y), (float) (a.z - z), 12 * a.scale)) bodies.draw(look.bodyShade, a, x, y, z);
+                    if (planes.ball((float) (a.x - x), (float) (a.y - y), (float) (a.z - z), bodies.reach(a))) bodies.draw(look.bodyShade, a, x, y, z);
                 GL11.glEnable(GL11.GL_CULL_FACE);
             }
         });
@@ -756,6 +842,8 @@ public final class Renderer {
     private int wet;
     /** dry: not one pixel of water was to be seen when it was last counted. */
     private boolean asked, soaked, dry;
+    /** From where, and which way, the water was looked for that is being counted, and that has been. */
+    private double[] askedFrom = new double[6], countedFrom = new double[6];
     private final Planes mirrorSeen = new Planes();
 
     private void mirror(Stage s, Look look, float dt) {
@@ -764,6 +852,9 @@ public final class Renderer {
             int many = GL15.glGetQueryObjecti(wet, GL15.GL_QUERY_RESULT);
             soaked = many > 40 * Math.max(1, picture.samples);
             dry = many == 0;
+            double[] f = countedFrom;
+            countedFrom = askedFrom;
+            askedFrom = f;
             asked = false;
         }
         if (picture.mirror == null) return;
@@ -834,7 +925,8 @@ public final class Renderer {
         rings.position(48).flip();
         if (fine) {
             // What is behind the water is only asked for where there is water; but a picture without mist is given on from here.
-            if (!dry || under || picture.mist == null) picture.drawn.give(picture.kept, true, true);
+            // Whoever has turned since it was counted may have some before him now, and would see the last picture in it.
+            if (!dry || turned(s) || under || picture.mist == null) picture.drawn.give(picture.kept, true, true);
             texture(1, picture.kept.colour);
             texture(2, picture.kept.depth);
             texture(3, lowlands.texture);
@@ -860,6 +952,8 @@ public final class Renderer {
         if (ask) {
             if (wet == 0) wet = GL15.glGenQueries();
             GL15.glBeginQuery(GL15.GL_SAMPLES_PASSED, wet);
+            double[] from = {s.x, s.y, s.z, s.yaw, s.pitch, s.fov};
+            System.arraycopy(from, 0, askedFrom, 0, 6);
         }
         waters.draw(w, seen, s.x, s.y, s.z, false);
         if (ask) {
@@ -869,6 +963,11 @@ public final class Renderer {
         GL11.glBindTexture(Tiles.KIND, 0);
         GL11.glDisable(GL11.GL_BLEND);
         if (fine) for (int i : new int[]{7, 3, 2, 1, 0}) texture(i, 0);
+    }
+
+    private boolean turned(Stage s) {
+        double[] f = countedFrom;
+        return Math.abs(s.x - f[0]) + Math.abs(s.y - f[1]) + Math.abs(s.z - f[2]) > 1.5 || Math.abs(s.yaw - f[3]) + Math.abs(s.pitch - f[4]) + Math.abs(s.fov - f[5]) > 2;
     }
 
     /** What lies between us and everything there is so far. */
@@ -923,6 +1022,7 @@ public final class Renderer {
             texture(1, picture.glow.length > 0 ? picture.glow[0].colour : 0);
             texture(0, picture.kept.colour);
         } else if (little != null) {
+            if (edges != null) edges.give(little, true, false);
             Target.bind(to);
             GL11.glViewport(0, 0, s.width, s.height);
             texture(0, little.colour);

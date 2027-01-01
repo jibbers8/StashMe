@@ -125,7 +125,7 @@ public class SettingsBoard extends Board {
         String says = "";
         int each = Math.min(22, ph / Math.max(1, l.size()));
         for (final Option o : l) {
-            if (on != null && on.startsWith(o.id + "/")) says = o.says;
+            if (on != null && on.startsWith(o.id + "/")) says = o.says();
             if (o.id.equals("look")) rowAt = y;
             row(o, x, y, pw, each, false);
             y += each;

@@ -35,13 +35,13 @@ public final class Quality {
         return this;
     }
 
-    /** Next to nothing: for a machine that cannot even do the least of {@link #all}. */
+    /** Next to nothing: for a machine that cannot even do the least of {@link #all}. But the castle stays where it is on the horizon: in its coarsest cubes the far land costs next to nothing, and it is what one walks by. */
     public Quality bare() {
         shadows = water = smooth = 0;
         mist = bloom = false;
         scale = .5f;
-        far = 48;
-        detail = .4f;
+        far = Math.min(far, 448);
+        detail = .25f;
         return this;
     }
 
@@ -51,7 +51,16 @@ public final class Quality {
         if (told != null) return Math.max(0, Math.min(2, told));
         String card = String.valueOf(org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER)).toLowerCase(java.util.Locale.ROOT);
         if (card.contains("llvmpipe") || card.contains("softpipe") || card.contains("swiftshader") || card.contains("gdi generic") || card.contains("basic render")) return 0;
+        return usual(card);
+    }
+
+    /** By the name the card gives itself, in small letters. */
+    static int usual(String card) {
         if (card.contains("intel") && !card.contains("arc")) return card.contains("iris") || card.contains("xe") ? 1 : 0;
+        // Those that are part of the processor say "graphics" and no number of a card of their own, or a small one ("vega 8", "780m").
+        if (card.contains("radeon") && card.contains("graphics") && !card.matches(".*\\b(rx|pro|r9|hd) ?\\w*\\d.*") || card.contains("arc(tm) graphics") || card.contains("radeon") && card.matches(".*\\b\\d{3}m\\b.*")) return 1;
+        // And the small old ones.
+        if (card.matches(".*geforce (gt|mx) ?\\d.*")) return 1;
         return 2;
     }
 }
