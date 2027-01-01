@@ -1,8 +1,6 @@
 package com.hoard.game.client.ui;
 
 import com.hoard.engine.glass.Inks;
-import com.hoard.engine.glass.Letters;
-import com.hoard.engine.glass.Sheets;
 
 import net.minecraft.client.LoadingScreenRenderer;
 import net.minecraft.client.Minecraft;
@@ -25,8 +23,17 @@ public final class Curtain extends LoadingScreenRenderer {
         this.mc = mc;
     }
 
+    /** Whose cloth hangs behind the candle this time, and where it stands. They take turns, so that one has seen them all before one has met anybody. */
+    private static int whose = -1;
+
+    private static com.hoard.rpg.House house() {
+        if (whose < 0) whose = (int) (System.currentTimeMillis() / 1000 % 5);
+        return com.hoard.rpg.House.values()[whose % 5];
+    }
+
     /** Down at once. */
     public static void drop() {
+        if (dark <= 0) whose = house().ordinal() + 1;
         dark = 1.35f;
         fell = System.nanoTime();
         lit = false;
@@ -77,16 +84,12 @@ public final class Curtain extends LoadingScreenRenderer {
     }
 
     static void paint(Window w) {
-        float t = (System.nanoTime() / 1000000L % 1000000L) / 1000f;
-        w.fill(0, 0, w.wide, w.high, Inks.NIGHT);
-        int x = w.wide / 2, y = w.high / 2;
-        for (int i = 3; i > 0; i--) w.fill(x - 12 * i, y - 10 * i, 24 * i, 20 * i, 0x0AF0A040);
-        w.fill(x - 2, y + 3, 4, 14, Inks.TALLOW);
-        w.fill(x + 1, y + 4, 1, 13, Inks.TALLOW_SHADE);
-        w.fill(x - 6, y + 17, 12, 2, Inks.IRON_LIGHT);
-        w.fill(x - 4, y + 19, 8, 1, Inks.IRON);
-        w.pic(Sheets.flame(t, 3), x - 4, y - 5);
-        Letters.PLAIN.middle(w, words, x, y + 28, Inks.INK_FAINT);
+        draw(w, house(), (System.nanoTime() / 1000000L % 1000000L) / 1000f, words);
+    }
+
+    /** One candle on the floor of a dark hall, and as much as it shows of what hangs there. */
+    static void draw(com.hoard.engine.glass.Canvas w, com.hoard.rpg.House h, float t, String words) {
+        com.hoard.rpg.glass.Cloth.waiting(w, h, t, words);
     }
 
     private void show() {

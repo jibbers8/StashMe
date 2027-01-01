@@ -105,7 +105,26 @@ public enum House {
             "...OOooo.oooc..",
             "...Ooooo.oooc..",
             "...OOoo...ooc..",
-            "...O.oc...o.c..");
+            "...O.oc...o.c.."),
+    /** Nobody's, until somebody takes the high seat whom a dragon has woken for. Not one of the five. */
+    OURS("The Evening's Heir", "wherever we are", "Somebody had to", 0xA8362C, 0xE8C070, 0x5E1A1C, new String[]{
+            "o...o...o", "oo.oo..oo", "ooooooooo", "oo.ooo.oo", "o..ooo..o", "...ooo...", "....oo...", "..o..oo..", "..ooooo.."},
+            "O......O......c",
+            "OO....OOo....cc",
+            "OoO...Oko...ocO",
+            "OooO.OOoo..oocc",
+            "OoooOOooooooocc",
+            "Ooo.OOooooo.occ",
+            "Oo...Ooooo...oc",
+            "Oo...Ooooo...oc",
+            "O....Ooooc....c",
+            ".....OoooC.....",
+            "......Oooc.....",
+            "......Ooocc....",
+            ".......Ooooc...",
+            "....c...cooc...",
+            "....cc.ccoc....",
+            ".....cccc......");
 
     public final String name, seat, words;
     /** The cloth, what is sewn on it, and its second colour. */
@@ -160,7 +179,7 @@ public enum House {
     private int foot(int x, int wide, int high) {
         double m = (wide - 1) / 2., off = Math.abs(x - m) / Math.max(1, m);
         switch (this) {
-            case CROWN: return (int) Math.round((1 - off) * high * .2); // two tails
+            case CROWN: case OURS: return (int) Math.round((1 - off) * high * .2); // two tails
             case FENN: return (int) Math.round(off * off * high * .3); // runs down to a drop
             case LEAVINGS: return (x * 7919 >> 3 & 3) * Math.max(1, high / 34) + (x % 5 == 3 ? high / 10 : 0) + (x > wide * .7 ? high / 12 : 0); // torn
             default: return 0;
@@ -179,7 +198,7 @@ public enum House {
             double weave = ((x + y & 1) == 0 ? 1 : .955) * (1.04 - .14 * y / high);
             int c = tone(field, weave);
             switch (this) {
-                case CROWN:
+                case CROWN: case OURS:
                     if (in < edge || left <= edge) c = tone(charge, weave * .95);
                     else if (in == edge || left == edge + 1) c = tone(field, .62);
                     break;
@@ -219,6 +238,31 @@ public enum House {
             if (c != 0 && y0 + j < high && p[at] != 0) p[at] = tone(c, (i + j & 1) == 0 ? 1 : .97);
             // A dark thread round it on the lower side, which is what makes it lie on the cloth.
             else if (c == 0 && !small && k > 1 && j >= 1 && i >= 1 && y0 + j < high && p[at] != 0 && ink(a[(j - 1) / k].charAt((i - 1) / k)) != 0) p[at] = tone(p[at], .6);
+        }
+        return p;
+    }
+
+    /** The same flying from a mast: its left side is the mast, and it is half as high as it is wide, or less. */
+    public int[] flag(int wide, int high) {
+        int[] p = new int[wide * high];
+        for (int y = 0; y < high; y++) for (int x = 0; x < wide; x++) {
+            double out = x / (double) wide, m = Math.abs(y - (high - 1) / 2.) / (high / 2.);
+            // Narrower to the end, and cut each in its own way.
+            double edge = this == FENN ? 1 - out * out * .9 : this == GILDED ? 1 : 1 - out * .35;
+            if (m > edge) continue;
+            if ((this == CROWN || this == OURS) && out > .78 + .2 * m) continue;
+            if (this == LEAVINGS && out > .8 + (y * 7919 >> 4 & 3) * .06) continue;
+            double weave = ((x + y & 1) == 0 ? 1 : .955) * (1.02 - .1 * out);
+            int c = tone(field, weave);
+            if (this == MARROW && out > .58 + Math.abs(y % 6 - 3) * .03) c = tone(trim, weave);
+            if (this == FENN && Math.abs(y - high / 2. - Math.sin(x * .55) * 1.6) < .8 && out > .5) c = tone(trim, weave);
+            if ((this == CROWN || this == OURS || this == GILDED) && m > edge - 2.2 / high * 2) c = tone(charge, weave);
+            if (this == LEAVINGS && out > .5 && out < .66 && y > high * .5) c = tone(charge, weave * .8);
+            p[y * wide + x] = c;
+        }
+        for (int j = 0; j < 9; j++) for (int i = 0; i < 9; i++) {
+            int c = ink(arms[j].charAt(i)), k = Math.max(1, (high - 3) / 9), x0 = 2 + wide / 16, y0 = (high - 9 * k) / 2;
+            if (c != 0) for (int a = 0; a < k * k; a++) p[(y0 + j * k + a / k) * wide + x0 + i * k + a % k] = c;
         }
         return p;
     }
