@@ -93,6 +93,32 @@ public final class Controls {
         return k == null ? "?" : name(k.getKeyCode());
     }
 
+    /** Once, before the first step: we sneak and sprint with the keys they are used to, and none of ours lies on one they walk or fight with. */
+    static void settleIn() {
+        if (Choices.kept("keys") != null) return;
+        Choices.keep("keys", "settled");
+        GameSettings g = Minecraft.getMinecraft().gameSettings;
+        KeyBinding sneak = find("key.hoard.sneak"), sprint = find("key.hoard.sprint");
+        if (sneak == null || sprint == null) return;
+        if (g.keyBindSneak.getKeyCode() != 0 && sneak.getKeyCode() == sneak.getKeyCodeDefault()) sneak.setKeyCode(g.keyBindSneak.getKeyCode());
+        if (g.keyBindSprint.getKeyCode() != 0 && sprint.getKeyCode() == sprint.getKeyCodeDefault()) sprint.setKeyCode(g.keyBindSprint.getKeyCode());
+        List<Integer> theirs = new ArrayList<Integer>();
+        for (KeyBinding k : new KeyBinding[]{g.keyBindForward, g.keyBindBack, g.keyBindLeft, g.keyBindRight, g.keyBindJump, g.keyBindAttack, g.keyBindUseItem, sneak, sprint}) theirs.add(k.getKeyCode());
+        List<Integer> all = new ArrayList<Integer>(theirs);
+        for (KeyBinding k : g.keyBindings) if (OURS.equals(k.getKeyCategory())) all.add(k.getKeyCode());
+        for (KeyBinding k : g.keyBindings) {
+            if (!OURS.equals(k.getKeyCategory()) || k == sneak || k == sprint || k.getKeyCode() == 0 || !theirs.contains(k.getKeyCode())) continue;
+            for (int c : new int[]{Keyboard.KEY_W, Keyboard.KEY_T, Keyboard.KEY_V, Keyboard.KEY_X, Keyboard.KEY_Z, Keyboard.KEY_H, Keyboard.KEY_B, Keyboard.KEY_N, Keyboard.KEY_Y}) {
+                if (all.contains(c)) continue;
+                all.add(c);
+                k.setKeyCode(c);
+                break;
+            }
+        }
+        KeyBinding.resetKeyBindingArrayAndHash();
+        save();
+    }
+
     static String name(int code) {
         switch (code) {
             case 0: return "none";

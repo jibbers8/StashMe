@@ -383,6 +383,7 @@ public final class Glass {
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
+        Controls.settleIn();
         if (later != null) {
             Runnable r = later;
             later = null;
