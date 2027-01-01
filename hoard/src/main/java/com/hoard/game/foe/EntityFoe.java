@@ -390,7 +390,11 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return held > 0;
     }
 
+    /** Its mark came over from somebody else. */
+    public boolean passed;
+
     public void prime(Blow.Prime p, float seconds) {
+        if (p != Blow.Prime.NONE) passed = false;
         prime = p;
         primer = null;
         primeLeft = p == Blow.Prime.NONE ? 0 : Math.round(seconds * 20);

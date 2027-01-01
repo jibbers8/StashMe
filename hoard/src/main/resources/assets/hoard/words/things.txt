@@ -43,7 +43,7 @@ stove        | none              | Look at the stove             | chest 23 -1 1
 organ        | none              | Put the pipe back and play it | organ           | dead=4 has:item.pipe | take:item.pipe do:organ
 forge        | item.longcandle   | Light the Long Candle         | door forge      | fire=4 has:item.longcandle | take:item.longcandle do:forge
 oil          | item.oil          | Take the oil                  | door west 3 3   | lamp=1    | give:item.oil
-west         | none              | Fly into the sun              | door west       | sun=2 freed.kiln | do:west
+west         | none              | Fly into the sun              | door west       | sun>1 !freed.vesper freed.kiln | do:west
 
 / What the town does with itself afterwards. Nothing to touch: a - where the words would be.
 tub.1        | tub               | -                             | door inn 2 2    | freed.hawthorn |

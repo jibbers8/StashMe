@@ -436,6 +436,11 @@ public final class Renderer {
             // Then it stays as big as it is.
         }
         if (!fine) {
+            if (!canRich && picture != null) {
+                picture.close();
+                picture = null;
+                pictureKey = null;
+            }
             if (classic == null) classic = new Look(false, false, false);
             return classic;
         }

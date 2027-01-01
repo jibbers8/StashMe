@@ -283,15 +283,18 @@ public final class Combat {
         World w = on.worldObj;
         float more = both ? Together.HARM : 1;
         if (f != null) tell(f, p.name().toLowerCase(java.util.Locale.ROOT), at, on, told);
+        // A mark that has jumped once does not jump again.
+        boolean may = !on.passed;
         List<EntityFoe> near = near(w, at.xCoord, at.yCoord, at.zCoord, (p == Blow.Prime.CHARGED ? 8 : p == Blow.Prime.BURNING ? 3.6 : 3) * (both ? Together.REACH : 1), on);
         switch (p) {
             case BURNING:
                 for (EntityFoe e : near) hurtBy(f, e, "erupt", 16 * more, 26 * more, 7, at);
                 break;
             case CHILLED:
-                if (both || f != null && f.kit.wears(Charm.SALT)) for (EntityFoe e : near) {
+                if (both || may && f != null && f.kit.wears(Charm.SALT)) for (EntityFoe e : near) {
                     hurtBy(f, e, "shatter", 6 * more, 10 * more, 2, at);
                     prime(f, e, Blow.Prime.CHILLED);
+                    if (!both && e.prime() == Blow.Prime.CHILLED) e.passed = true;
                 }
                 break;
             default:
@@ -303,7 +306,11 @@ public final class Combat {
         }
         if (f == null) return;
         if (f.kit.knows(Skill.THIEF)) f.fill(12);
-        if (f.kit.knows(Skill.LINGER) && !near.isEmpty() && near.get(0).prime() == Blow.Prime.NONE) prime(f, near.get(0), p);
+        if (may && f.kit.knows(Skill.LINGER)) for (EntityFoe e : near) if (!e.isDead && e.getHealth() > 0 && e.prime() == Blow.Prime.NONE) {
+            prime(f, e, p);
+            if (e.prime() == p) e.passed = true;
+            break;
+        }
     }
 
     /** One whom somebody of ours has thrown has run into a friend of his, or, with null, into a wall. */

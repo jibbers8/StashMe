@@ -144,6 +144,7 @@ public final class Hedges {
             boolean stood = p.onGround;
             p.moveEntity(wx - p.posX, 0, wz - p.posZ);
             p.onGround = stood;
+            if (p.posX < 3 || p.posZ < 3 || p.posX > 1021 || p.posZ > 1021) p.setPosition(lastX, p.posY, lastZ);
             if (wx != p.posX) p.motionX = 0;
             if (wz != p.posZ) p.motionZ = 0;
             if (quiet == 0) {

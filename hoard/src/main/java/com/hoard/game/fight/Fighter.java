@@ -288,6 +288,19 @@ public final class Fighter {
         Wire.to(p, "wake", null);
     }
 
+    /** Back there because we ask for it: out of a hole that nobody has found yet. Not out of a fight, and it mends nothing. */
+    void home() {
+        if (hunted() || down != null || isDying()) return;
+        float health = p.getHealth(), breath = stamina;
+        int flasks = kit.flasks;
+        p.mountEntity(null);
+        wake();
+        p.setHealth(health);
+        stamina = breath;
+        kit.flasks = flasks;
+        kit.changed();
+    }
+
     private void restore() {
         p.setHealth(p.getMaxHealth());
         stamina = 100;

@@ -165,9 +165,16 @@ public final class Sunward {
         caught(p, dt);
         if (her != null && !hinted && her.motion.extra < .3f && her.foe.health01() < .67f && Pup.riding() && d < 60) {
             hinted = true;
-            Glass.hint("She has wound herself up. Fly over her back, and {key.hoard.dragon} to get down");
+            hintFor = 9;
+        }
+        if (hintFor > 0) {
+            hintFor -= dt;
+            if (!Pup.riding()) hintFor = 0;
+            else Glass.hint("She has wound herself up. Fly over her back, and {key.hoard.dragon} to get down");
         }
     }
+
+    private float hintFor;
 
     private Seen find() {
         if (her != null && !her.foe.isDead && her.gone < 3) return her;

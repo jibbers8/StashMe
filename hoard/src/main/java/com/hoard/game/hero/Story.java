@@ -148,6 +148,8 @@ public final class Story implements Tale.Hands {
         if (!here) return;
         ticks++;
         if (ticks % 20 == 0) page().setInteger("seconds", page().getInteger("seconds") + 1);
+        // A friend put the egg in the fire: there is one for each of us.
+        if (ticks % 20 == 0 && tale.lostEgg(stage())) hatched("");
         if (ticks % 5 == 0) for (Quests.Quest q : tale.going()) {
             Quests.Step s = q.step(tale.step(q.id));
             if (!s.deed.equals(Deeds.REACHED)) continue;
