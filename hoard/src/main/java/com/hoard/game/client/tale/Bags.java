@@ -199,6 +199,8 @@ public final class Bags {
         if (mc.currentScreen instanceof Show) fill();
         Chart c = chart();
         if (c != null) {
+            if (Show.now() instanceof PackBoard) ((PackBoard) Show.now()).dry(c, Hoard.places());
+            else if (Show.now() instanceof HearthPage) ((HearthPage) Show.now()).dry(c, Hoard.places());
             if (before != null) {
                 seen(before);
                 before = null;

@@ -28,7 +28,7 @@ public final class PackBoard extends Board {
     private static int last;
 
     private final Bag bag;
-    private final ChartView chart;
+    private ChartView chart;
     private int page;
     private float turned = 9;
     /** Which of the two hands, three charms or three keys is being filled. */
@@ -45,6 +45,11 @@ public final class PackBoard extends Board {
         this.chart = chart == null ? null : new ChartView(chart, places);
         this.page = page < 0 ? last : page;
         slot = this.page == ARMS ? bag.held : 0;
+    }
+
+    /** The map has been drawn while we were reading. */
+    public void dry(Chart drawn, Places places) {
+        if (chart == null) chart = new ChartView(drawn, places);
     }
 
     private void turn(int k) {

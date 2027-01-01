@@ -22,7 +22,7 @@ public final class HearthPage extends Board {
     }
 
     private final Bag bag;
-    private final ChartView chart;
+    private ChartView chart;
     private final Acts acts;
     private final int here;
     private boolean going, crossed;
@@ -41,6 +41,11 @@ public final class HearthPage extends Board {
         this.chart = chart == null ? null : new ChartView(chart, places);
         this.here = here;
         this.acts = acts;
+    }
+
+    /** The map has been drawn while we were reading. */
+    public void dry(Chart drawn, Places places) {
+        if (chart == null) chart = new ChartView(drawn, places);
     }
 
     private int lit() {
