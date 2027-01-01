@@ -37,6 +37,8 @@ public final class ShopPage extends Board {
     private float struck = 9, no = 9, bought = 9, ends;
     private String done = "";
     private boolean first = true;
+    /** What was clicked on, and what the right side is about: what is under the mouse, or that, or the last that was. */
+    private String picked = "", shown = "";
 
     public ShopPage(String shop, String keeper, Bag bag, Acts acts) {
         this.shop = shop;
@@ -55,6 +57,8 @@ public final class ShopPage extends Board {
         struck += step;
         no += step;
         bought += step;
+        if (on != null && (on.startsWith("up:") || on.startsWith("b:"))) shown = on;
+        else if (!picked.isEmpty()) shown = picked;
         int pw = Math.min(w - 14, 336), ph = Math.min(h - 14, 206), x = (w - pw) / 2, y = (h - ph) / 2;
         float in = in(), jolt = struck < .12f ? 2 : 0;
         c.push(0, 12 * (1 - in) + jolt, in);
@@ -123,7 +127,7 @@ public final class ShopPage extends Board {
     }
 
     private void details(int rx, int y, int rw, int bottom) {
-        String at = on == null ? "" : on;
+        String at = shown;
         if (at.startsWith("up:")) {
             String id = at.substring(3);
             Weapon v = Weapons.of(id);
@@ -178,8 +182,27 @@ public final class ShopPage extends Board {
     private void foot(int rx, int rw, int bottom, String s, int cost) {
         boolean can = bag.ends >= cost;
         Parts.price(c, cost, rx + (rw - Parts.priceWide(cost)) / 2, bottom - 42, can);
-        // It says what a click or Enter does; the thing itself is what one clicks.
-        Parts.seal(c, can ? s : "Not enough wax", rx + rw / 2 - 45, bottom - 29, 90, true, can);
+        // A click on the thing takes it in hand; a second one, or the seal, pays.
+        boolean hot = spot("pay", rx + rw / 2 - 45, bottom - 29, 90, 18, this::pay);
+        Parts.seal(c, can ? s : "Not enough wax", rx + rw / 2 - 45, bottom - 29, 90, hot || shown.equals(picked), can);
+    }
+
+    /** For what is shown above the seal. */
+    private void pay() {
+        picked = shown;
+        if (shown.startsWith("up:")) raise(shown.substring(3));
+        else {
+            Shops.Ware v = Shops.of(shop, shown.substring(2));
+            if (v != null) buy(v);
+        }
+    }
+
+    /** Whether this one is in hand already. If not, it is now, and nothing is paid yet. */
+    private boolean picks(String id) {
+        if (id.equals(picked)) return true;
+        picked = id;
+        host.noise("ui.click", .6f, 1);
+        return false;
     }
 
     private boolean had(Shops.Ware v) {
@@ -196,7 +219,8 @@ public final class ShopPage extends Board {
     }
 
     private void buy(Shops.Ware v) {
-        if (had(v) || bought < .25f) return;
+        // The last press of the talk before is not one of ours.
+        if (time < .5f || !picks("b:" + v.id) || had(v) || bought < .25f) return;
         if (bag.ends < v.cost) {
             no = 0;
             host.noise("ui.deny", .8f, 1);
@@ -208,6 +232,7 @@ public final class ShopPage extends Board {
     }
 
     private void raise(String id) {
+        if (time < .5f || !picks("up:" + id)) return;
         int l = bag.level(id);
         if (l >= Weapon.MOST || struck < .5f) return;
         if (bag.ends < acts.price(l)) {
