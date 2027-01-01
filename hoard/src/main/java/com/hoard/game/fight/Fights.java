@@ -29,6 +29,7 @@ public final class Fights {
 
     public static void register() {
         MinecraftForge.EVENT_BUS.register(new Fights());
+        Downs.register();
         Wire.onServer("blow", (p, t) -> {
             Fighter f = Fighter.of(p);
             EntityFoe e = foe(p, t);
@@ -49,8 +50,9 @@ public final class Fights {
             } else if (e.open() && Fighter.free(e, f)) {
                 f.finishing = e;
                 f.finishingUntil = f.now + 120;
-                f.safeUntil = f.now + Math.round(t.getFloat("for") * 20) + 6;
-                e.taken(p, t.getFloat("for") + .15f);
+                float takes = Math.max(0, Math.min(6, t.getFloat("for")));
+                f.safeUntil = f.now + Math.round(takes * 20) + 6;
+                e.taken(p, takes + .15f);
             }
         });
         Wire.onServer("spell", (p, t) -> {
@@ -83,11 +85,14 @@ public final class Fights {
             EntityFoe e = foe(p, t);
             if (e != null) e.pull(new net.minecraft.util.Vec3(p.posX, p.posY, p.posZ));
         });
-        Wire.onServer("burn", (p, t) -> Magic.burn(Fighter.of(p), Combat.vec(t, "a"), Math.min(5, t.getFloat("wide"))));
+        Wire.onServer("burn", (p, t) -> {
+            if (near(p, Combat.vec(t, "a"))) Magic.burn(Fighter.of(p), Combat.vec(t, "a"), Math.min(5, t.getFloat("wide")));
+        });
         // The end of the Snuffer's beam: everybody in, and then out.
         Wire.onServer("snuff", (p, t) -> {
             net.minecraft.util.Vec3 at = Combat.vec(t, "a");
             Fighter f = Fighter.of(p);
+            if (!near(p, at) || f.isDying()) return;
             if (t.getBoolean("in")) for (EntityFoe e : Combat.near(p.worldObj, at.xCoord, at.yCoord, at.zCoord, 5, null)) e.pull(at);
             else Combat.around(f, at.xCoord, at.yCoord, at.zCoord, 3.4, "snuffer", com.hoard.rpg.Moves.of("snuffer.1").harm * f.kit.weapon().at(f.kit.level()), 45, 11, null);
         });
@@ -112,7 +117,8 @@ public final class Fights {
         Wire.onServer("land", (p, t) -> Combat.around(Fighter.of(p), p.posX, p.posY, p.posZ, 4, "bootnail", 8, 30, 8, null));
         Wire.onServer("fall", (p, t) -> {
             Fighter f = Fighter.of(p);
-            p.setHealth(Math.max(0, p.getHealth() - t.getFloat("harm")));
+            if (f.isDying()) return;
+            p.setHealth(Math.max(0, p.getHealth() - Math.max(0, t.getFloat("harm"))));
             if (p.getHealth() <= 0) f.fell(null);
         });
         Wire.onServer("kit.do", (p, t) -> {
@@ -132,6 +138,11 @@ public final class Fights {
 
     private static boolean carries(Fighter f, String weapon) {
         return f.kit.hand[0].equals(weapon) || f.kit.hand[1].equals(weapon);
+    }
+
+    /** Whether anything of his can have come as far as that. */
+    private static boolean near(EntityPlayerMP p, net.minecraft.util.Vec3 at) {
+        return p.getDistanceSq(at.xCoord, at.yCoord, at.zCoord) < 90 * 90;
     }
 
     private static EntityFoe foe(EntityPlayerMP p, NBTTagCompound t) {

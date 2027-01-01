@@ -46,6 +46,15 @@ def erupt(r, i):
     return hall(mix((knock(r, 3, 1800), 12), (knock(r, 1.5, 4200), 9, .009), (thump(260, 34, .75, .045, 3.2), 5, .002), (whoosh(r, 1.0, np.linspace(1300, 110, n(1.)), decay(1., .8, .003), 1., .8), 7), (flame(r, 1.3, 2.4, 11, 130) * e, 8, .02)), -11, sec=1.9, bright=3400, dark=200, seed=21)
 
 
+# two of us
+@spell('together', 3, -9, 'world')
+def together(r, i):
+    """What a friend has left on them and we set off: a stroke, and out of it two bells a fifth apart that lean on each other and go up."""
+    f = 392 * 2 ** (r.uniform(-.15, .15) / 12)
+    low_, high_ = (ring(1.5, [q, q * 2.003, q * 2.76, q * 5.41], [1.2, .8, .45, .2], [1, .5, .35, .18], r, .001) for q in (f, f * 1.5))
+    return hall(mix((knock(r, 2.4, 2400), 7), (thump(190, 42, .6, .04, 2.8), 6), (pan(low_, -.35), 1, .004), (pan(high_, .35), 1, .09), (whoosh(r, .8, np.linspace(500, 3200, n(.8)), decay(.8, .6, .05), .7, .4), -5, .02)), -9, sec=1.9, bright=6500, dark=250, seed=23)
+
+
 # frost
 def creakice(r, s, f0, f1, sharp=8):
     """What a frozen lake says: the high part of a crack arrives before the low, so it chirps down."""

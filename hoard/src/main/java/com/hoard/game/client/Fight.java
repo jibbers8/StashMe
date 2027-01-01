@@ -160,6 +160,10 @@ public final class Fight {
 
     // ---- the rest
     float dying = -1;
+    /** Down on our knees, where a friend can still pull us up: seconds left, or -1; how far we are up already, 0 to 1, and who is at it; how long ago we last heard about it. */
+    float kneels = -1, pulled;
+    String puller = "";
+    private float unheard;
     /** Seconds into changing weapons, or less than 0; what we see in our hand until it is out of sight. */
     float swap = -1;
     String shown = "";
@@ -181,6 +185,8 @@ public final class Fight {
         Wire.onClient("off", t -> Offs.off(t.getString("what"), t.getDouble("ax"), t.getDouble("ay"), t.getDouble("az"), t.getInteger("on")));
         Wire.onClient("die", t -> I.die());
         Wire.onClient("wake", t -> I.wake());
+        Wire.onClient("down", t -> I.down(t));
+        Wire.onClient("raised", t -> I.raised());
         Wire.onClient("luck", t -> I.luck());
     }
 
@@ -230,7 +236,7 @@ public final class Fight {
         drawing = guard = false;
         step = -1;
         dodge = slide = swap = drink = inspect = -1;
-        dying = -1;
+        dying = kneels = -1;
         winded = queued = dodgeQueued = haste = 0;
         pushX = pushZ = 0;
         towed = null;
@@ -1544,6 +1550,7 @@ public final class Fight {
             Feel.flash(.7f, .85f, 1, .16f, .15f);
             Noises.near("dodge", 1, 1.4f);
         } else if (how.equals("hurt")) {
+            Friends.I.torn();
             float harm = tag.getFloat("harm"), w = Math.min(1.5f, .45f + harm / 28);
             hurtAgo = 0;
             hurtSide = (float) side;
@@ -1592,7 +1599,41 @@ public final class Fight {
         }
     }
 
+    private void down(NBTTagCompound t) {
+        if (kneels < 0) {
+            sink();
+            Feel.greyTo = .6f;
+            Noises.near("hurt", 1, .7f);
+        }
+        kneels = t.getFloat("left");
+        pulled = t.getFloat("pull");
+        puller = t.getString("who");
+        unheard = 0;
+    }
+
+    /** With a friend's hand under our arm. */
+    private void raised() {
+        dying = kneels = -1;
+        Feel.greyTo = 0;
+        Feel.hurt = 0;
+        Feel.flash(1, .85f, .55f, .35f, .5f);
+        Feel.release();
+        Noises.near("hearth", 1, 1.15f);
+    }
+
     private void die() {
+        boolean knelt = kneels >= 0;
+        sink();
+        kneels = -1;
+        // We are half way to the ground already.
+        if (knelt) dying = .33f;
+        Feel.greyTo = 1;
+        Noises.near("die", 1, 1);
+        Music.duck(2.2, 0);
+        stoodBy = Pup.I.stands(mc.thePlayer);
+    }
+
+    private void sink() {
         dying = 0;
         move = null;
         drawing = guard = false;
@@ -1600,12 +1641,8 @@ public final class Fight {
         Reckon.clear();
         Spells.stop();
         Feel.slow(.3f, 1.2f, .5f);
-        Feel.greyTo = 1;
         Feel.hurt = 1;
         Feel.rattle(.6f);
-        Noises.near("die", 1, 1);
-        Music.duck(2.2, 0);
-        stoodBy = Pup.I.stands(mc.thePlayer);
     }
 
     /** Whoever our dragon has put itself in front of, this once, for us to see it before it gets dark. */
@@ -1616,6 +1653,17 @@ public final class Fight {
         dying += Feel.dt;
         float k = Math.min(1, dying / .7f);
         k = k * k * (3 - 2 * k);
+        if (kneels >= 0) {
+            kneels = Math.max(0, kneels - Feel.real);
+            // It comes and goes, and a little less of it the further we are up again.
+            float sway = (float) Math.sin(dying * 1.3) * (1 - pulled);
+            s.y -= (.66 - .3 * pulled) * k;
+            s.roll += (4 + 3 * sway) * k;
+            s.pitch += (9 + 2 * sway) * k * (1 - pulled);
+            // In case nobody ever says how it ended.
+            if ((unheard += Feel.real) > 6) raised();
+            return;
+        }
         s.y -= 1.28 * k;
         s.roll += 62 * k;
         s.pitch += (8 - s.pitch) * k * .8f;

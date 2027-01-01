@@ -463,6 +463,7 @@
   "talk.low": {"category": "player", "sounds": ["hoard:talk/low_1", "hoard:talk/low_2", "hoard:talk/low_3", "hoard:talk/low_4", "hoard:talk/low_5", "hoard:talk/low_6"]},
   "thorn.rise": {"category": "hostile", "sounds": ["hoard:thorn/rise_1", "hoard:thorn/rise_2", "hoard:thorn/rise_3", "hoard:thorn/rise_4"]},
   "thorn.stir": {"category": "hostile", "sounds": ["hoard:thorn/stir_1", "hoard:thorn/stir_2", "hoard:thorn/stir_3"]},
+  "together": {"category": "player", "sounds": ["hoard:together_1", "hoard:together_2", "hoard:together_3"]},
   "tree.creak": {"category": "block", "sounds": ["hoard:tree/creak_1", "hoard:tree/creak_2", "hoard:tree/creak_3"]},
   "tree.fall": {"category": "block", "sounds": ["hoard:tree/fall_1", "hoard:tree/fall_2", "hoard:tree/fall_3"]},
   "troll.alert": {"category": "hostile", "sounds": ["hoard:troll/alert_1", "hoard:troll/alert_2", "hoard:troll/alert_3"]},

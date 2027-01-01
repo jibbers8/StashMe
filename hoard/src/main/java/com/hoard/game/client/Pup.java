@@ -297,7 +297,7 @@ public final class Pup implements Eyes.Prop {
         } else if (key && keyHeld > .4f && age > 2 && !calling && way != Way.STRIKE) call(p);
         keyWas = key;
         // Being told that it is good.
-        if (way != Way.RIDDEN && prey == null && praised > 4 && still > .2f && Keys.down(Controls.TALK) && looking(p, age == 1 ? 1.9 : 3.5 + HIGH[age])) {
+        if (way != Way.RIDDEN && !Mine.busy() && prey == null && praised > 4 && still > .2f && Keys.down(Controls.TALK) && looking(p, age == 1 ? 1.9 : 3.5 + HIGH[age])) {
             praised = 0;
             glad(.5f);
             begin(age < 3 ? "purr" : "purr");

@@ -79,6 +79,7 @@ public final class Wire {
         public void fromBytes(ByteBuf b) {
             about = ByteBufUtils.readUTF8String(b);
             tag = ByteBufUtils.readTag(b);
+            if (tag == null) tag = new NBTTagCompound();
         }
 
         @Override
@@ -88,12 +89,23 @@ public final class Wire {
         }
     }
 
+    /** Whether every number in it is one that can be reckoned with. */
+    private static boolean fine(NBTTagCompound t) {
+        for (Object k : t.getKeySet()) {
+            net.minecraft.nbt.NBTBase b = t.getTag((String) k);
+            if (b instanceof NBTTagCompound ? !fine((NBTTagCompound) b) : (b.getId() == 5 || b.getId() == 6) && !com.hoard.rpg.Asked.fine(t.getDouble((String) k))) return false;
+        }
+        return true;
+    }
+
     public static final class ServerSide implements IMessageHandler<Note, IMessage> {
         @Override
         public IMessage onMessage(final Note n, final MessageContext c) {
             final EntityPlayerMP p = c.getServerHandler().playerEntity;
             final ToServer who = SERVER.get(n.about);
             if (who == null) Hoard.LOG.warn("nobody on the server listens for " + n.about);
+            // What is not a number, or is beyond all numbers, was never on anybody's hands or feet.
+            else if (!fine(n.tag)) Hoard.LOG.warn("refused a note about " + n.about + ": no such number");
             else p.getServerForPlayer().addScheduledTask(new Runnable() {
                 @Override
                 public void run() {

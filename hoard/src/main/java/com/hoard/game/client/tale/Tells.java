@@ -40,7 +40,10 @@ final class Tells implements Glass.Teller {
         }
         n.draw = Mine.KIT.bare() ? 0 : Mine.KIT.weapon().family == Family.BOW || Mine.KIT.weapon().family == Family.STAFF ? Mine.draw() : 0;
         n.dragon = Ours.stage > 0 ? "dragon." + Ours.stage : null;
-        n.dying = Mine.dying();
+        n.left = Mine.kneels();
+        n.pull = Mine.pulled();
+        n.puller = Mine.puller();
+        n.dying = Mine.dying() && n.left < 0;
         if (n.dying != dead) Music.only((dead = n.dying) ? "dead" : null);
         foes(n, p);
         quest(n, p);

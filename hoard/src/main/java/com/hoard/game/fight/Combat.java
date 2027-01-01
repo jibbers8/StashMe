@@ -11,6 +11,7 @@ import com.hoard.rpg.Charm;
 import com.hoard.rpg.Family;
 import com.hoard.rpg.Move;
 import com.hoard.rpg.Skill;
+import com.hoard.rpg.Together;
 import com.hoard.rpg.Weapon;
 
 import net.minecraft.entity.Entity;
@@ -65,6 +66,7 @@ public final class Combat {
     static Blow.Outcome touched(Fighter f, EntityFoe to, Move m, NBTTagCompound t) {
         // Not through a wall or up through the floor, from the chest or, over something low, from the eye.
         Vec3 at = vec(t, "a");
+        if (to.getDistanceSq(at.xCoord, at.yCoord, at.zCoord) > 64 * 64) return Blow.Outcome.MISSED;
         if (!Ways.blow(f.p.worldObj, f.p.posX, f.p.posY + 1.2, f.p.posZ, at.xCoord, at.yCoord, at.zCoord) && !Ways.blow(f.p.worldObj, f.p.posX, f.p.posY + 1.62, f.p.posZ, at.xCoord, at.yCoord, at.zCoord) && m.family.melee())
             return Blow.Outcome.MISSED;
         Weapon w = f.kit.weapon();
@@ -129,7 +131,7 @@ public final class Combat {
         if (o == Blow.Outcome.KILLED && f.kit.knows(Skill.FOLLOW)) f.ration.cut();
         if (o == Blow.Outcome.KILLED) f.magpie = true;
         else if (o != Blow.Outcome.GUARDED) {
-            if (t.getFloat("up") > 0) to.throwUp(t.getFloat("up"));
+            if (t.getFloat("up") > 0) to.throwUp(Math.min(16, t.getFloat("up")));
             if (t.getBoolean("pull")) to.pull(new Vec3(f.p.posX, f.p.posY, f.p.posZ));
         }
         if (m.id.equals("knives.open") && w.is("cutpurses")) f.stamina = Math.min(100, f.stamina + Fighter.DODGE_COSTS);
@@ -183,6 +185,12 @@ public final class Combat {
             b.poise *= to.ambushed();
             tell(f, "ambush", b.at != null ? b.at : new Vec3(to.posX, to.posY + to.height * .6, to.posZ), to);
         }
+        String left = to.primer;
+        boolean both = had != Blow.Prime.NONE && f != null && Together.is(left, f.p.getName());
+        if (both) {
+            b.harm += Together.MORE;
+            b.poise += Together.MORE;
+        }
         if (had != Blow.Prime.NONE) {
             to.prime(Blow.Prime.NONE, 0);
             if (had == Blow.Prime.CHILLED) {
@@ -197,9 +205,10 @@ public final class Combat {
         boolean wasBurning = had == Blow.Prime.BURNING || to.prime() == Blow.Prime.BURNING;
         Blow.Outcome o = to.take(b);
         if (f != null && o != Blow.Outcome.MISSED) Near.landed(f.p, to, to.kind.made, at, b.way, b.harm, b.heavy, b.critical, b.melee ? had.name() : "");
-        if (had != Blow.Prime.NONE) goOff(f, to, had, at, b.shown != had.ordinal());
+        if (had != Blow.Prime.NONE) goOff(f, to, had, at, b.shown != had.ordinal(), both);
+        if (both) together(f, left, at, to);
         if (other != null && other != had) {
-            goOff(f, to, other, at, true);
+            goOff(f, to, other, at, true, false);
             // Both at once, and then what they make of each other.
             mix(f, to, com.hoard.rpg.Mix.of(had.ordinal(), other.ordinal()), at);
         }
@@ -228,6 +237,7 @@ public final class Combat {
         }
         if (both && to.prime() != Blow.Prime.NONE && to.prime() != p) SECOND.put(to.getEntityId(), to.prime());
         to.prime(p, seconds);
+        to.primer = f == null ? null : f.p.getName();
         if (p == Blow.Prime.CHILLED) to.chill(.45f, 3.5f);
     }
 
@@ -253,25 +263,36 @@ public final class Combat {
         for (EntityFoe e : near(on.worldObj, at.xCoord, at.yCoord, at.zCoord, 20, null)) e.loses(f.p);
     }
 
-    /** What was on them goes off. The one who struck has been shown it already, unless told. */
-    private static void goOff(Fighter f, EntityFoe on, Blow.Prime p, Vec3 at, boolean told) {
+    /** One of us had left it there and another set it off: everybody hears that, and the two of them have something from it. */
+    private static void together(Fighter f, String left, Vec3 at, EntityFoe on) {
+        tell(f, "together", at, on);
+        f.fill(Together.FOCUS);
+        net.minecraft.entity.player.EntityPlayer o = on.worldObj.getPlayerEntityByName(left);
+        if (!(o instanceof EntityPlayerMP) || Fighter.of((EntityPlayerMP) o).isDying()) return;
+        Fighter.of((EntityPlayerMP) o).fill(Together.FOCUS);
+        Fighter.of((EntityPlayerMP) o).vigour();
+    }
+
+    /** What was on them goes off. The one who struck has been shown it already, unless told. both: it was a friend who had left it there. */
+    private static void goOff(Fighter f, EntityFoe on, Blow.Prime p, Vec3 at, boolean told, boolean both) {
         World w = on.worldObj;
+        float more = both ? Together.HARM : 1;
         if (f != null) tell(f, p.name().toLowerCase(java.util.Locale.ROOT), at, on, told);
-        List<EntityFoe> near = near(w, at.xCoord, at.yCoord, at.zCoord, p == Blow.Prime.CHARGED ? 8 : p == Blow.Prime.BURNING ? 3.6 : 3, on);
+        List<EntityFoe> near = near(w, at.xCoord, at.yCoord, at.zCoord, (p == Blow.Prime.CHARGED ? 8 : p == Blow.Prime.BURNING ? 3.6 : 3) * (both ? Together.REACH : 1), on);
         switch (p) {
             case BURNING:
-                for (EntityFoe e : near) hurtBy(f, e, "erupt", 16, 26, 7, at);
+                for (EntityFoe e : near) hurtBy(f, e, "erupt", 16 * more, 26 * more, 7, at);
                 break;
             case CHILLED:
-                if (f != null && f.kit.wears(Charm.SALT)) for (EntityFoe e : near) {
-                    hurtBy(f, e, "shatter", 6, 10, 2, at);
+                if (both || f != null && f.kit.wears(Charm.SALT)) for (EntityFoe e : near) {
+                    hurtBy(f, e, "shatter", 6 * more, 10 * more, 2, at);
                     prime(f, e, Blow.Prime.CHILLED);
                 }
                 break;
             default:
                 int n = 0;
                 for (EntityFoe e : near) if (n++ < 5) {
-                    hurtBy(f, e, "arc", 12, 16, 2, at);
+                    hurtBy(f, e, "arc", 12 * more, 16 * more, 2, at);
                     e.hold(.35f);
                 }
         }
@@ -426,6 +447,7 @@ public final class Combat {
             t.setBoolean("open", true);
         }
         if (f.now < f.mercyUntil) return Blow.Outcome.MISSED;
+        f.pulls = -1;
         float harm = b.harm * (1 - f.kit.armour().keeps);
         // Nobody can hold a staff and brace himself.
         if (f.kit.weapon().family == Family.STAFF) harm *= 1.2f;

@@ -58,6 +58,10 @@ public final class Fighter {
     int finishingUntil;
     /** Ticks since we fell, or -1. */
     int dying = -1;
+    /** On our knees and not out yet, or null; who did it; and the number of the friend we are pulling up, or -1. While we are down we count as dying, at its very beginning. */
+    com.hoard.rpg.Down down;
+    String by = "";
+    int pulls = -1;
     private float sentFocus = -1, sentStamina = -1;
     private double lastX, lastZ;
 
@@ -106,6 +110,10 @@ public final class Fighter {
         p.stepHeight = 1.05f;
         p.extinguish();
         p.setAir(300);
+        if (down != null) {
+            Downs.tick(this);
+            return;
+        }
         if (dying >= 0) {
             if (++dying == 64) wake();
             return;
@@ -224,10 +232,14 @@ public final class Fighter {
         // Written down, or leaving the game while we lie there would undo it.
         Hero.of(p).page("fight").setBoolean("fell", true);
         guard = false;
+        if (!Downs.begin(this, by)) die(by == null ? "" : by.getName());
+    }
+
+    void die(String by) {
         NBTTagCompound t = new NBTTagCompound();
-        t.setString("by", by == null ? "" : by.getName());
+        t.setString("by", by);
         Wire.to(p, "die", t);
-        Deeds.tell(p, Deeds.DIED, by == null ? "" : by.getName());
+        Deeds.tell(p, Deeds.DIED, by);
     }
 
     /** At the last hearth, with everything but our pride. */
@@ -284,6 +296,11 @@ public final class Fighter {
 
     public boolean isDying() {
         return dying >= 0;
+    }
+
+    /** On our knees, where a friend can still pull us up, or null. */
+    public com.hoard.rpg.Down down() {
+        return down;
     }
 
     /** What a spell costs us now, or less than 0 if there is not that much Focus. */

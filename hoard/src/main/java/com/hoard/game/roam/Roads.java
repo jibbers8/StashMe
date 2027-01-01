@@ -9,6 +9,7 @@ import com.hoard.game.hero.Kit;
 import com.hoard.game.hero.Story;
 import com.hoard.game.net.Wire;
 import com.hoard.game.world.HoardWorld;
+import com.hoard.rpg.Asked;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
@@ -31,8 +32,11 @@ public final class Roads {
     private void told(EntityPlayerMP p, NBTTagCompound t) {
         String what = t.getString("do"), id = t.getString("id");
         Story s = Story.of(p);
-        if (what.equals("flag")) s.tale.raise(id);
-        else if (what.equals("found")) s.found(id);
+        if (what.equals("flag")) {
+            if (Asked.flag(id)) s.tale.raise(id);
+        } else if (what.equals("found")) {
+            if (Asked.found(id)) s.found(id);
+        }
         else if (what.equals("press")) {
             for (Object o : p.worldObj.playerEntities) if (o != p && ((EntityPlayerMP) o).getDistanceToEntity(p) < 60) Wire.to((EntityPlayerMP) o, "roam", t);
         } else if (what.equals("play")) {
@@ -46,20 +50,42 @@ public final class Roads {
             s.gift(e);
         } else if (what.equals("rouse")) {
             double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
-            if (p.getDistance(x, y, z) > 90) return;
+            if (p.getDistance(x, y, z) > 90 || !asked(p).rouse(id, System.nanoTime() / 1e9)) return;
             EntityFoe f = Foes.put(p.worldObj, id, x, y, z, "road");
             f.rotationYaw = f.renderYawOffset = f.rotationYawHead = t.getFloat("yaw");
             f.hunt(p);
-        } else if (what.equals("rest")) p.heal(p.getMaxHealth());
+        } else if (what.equals("rest")) {
+            // Under the oak, and not with anybody after us.
+            if (by(p, "aside.oak.bed") && !beset(p)) com.hoard.game.fight.Fighter.of(p).heal(p.getMaxHealth());
+        }
         else if (what.equals("door")) {
             Places.Place to = Hoard.places().one(id);
             // Out of the opening and one step on, with our back to it.
-            if (to != null && id.startsWith("aside")) {
+            if (to != null && (id.equals("aside.door.out") ? by(p, "aside door") : id.equals("aside door") && by(p, "aside.door.out"))) {
                 int[] o = opening(to);
                 p.playerNetServerHandler.setPlayerLocation(Math.floor(to.x) + .5, to.y, Math.floor(to.z) + .5, (float) Math.toDegrees(Math.atan2(o[0], -o[1])), 0);
             }
         } else if (what.equals("purse")) take(p);
         else if (what.equals("purse back")) give(p);
+    }
+
+    private static final java.util.Map<String, Asked> ASKED = new java.util.HashMap<String, Asked>();
+
+    private static Asked asked(EntityPlayerMP p) {
+        Asked a = ASKED.get(p.getName());
+        if (a == null) ASKED.put(p.getName(), a = new Asked());
+        return a;
+    }
+
+    /** Whether he stands at that place. */
+    private static boolean by(EntityPlayerMP p, String mark) {
+        Places.Place m = Hoard.places().one(mark);
+        return m != null && p.getDistance(m.x, m.y, m.z) < 6;
+    }
+
+    private static boolean beset(EntityPlayerMP p) {
+        for (Object o : p.worldObj.loadedEntityList) if (o instanceof EntityFoe && !((EntityFoe) o).isDead && ((EntityFoe) o).knowsUs() && ((EntityFoe) o).getDistanceToEntity(p) < 30) return true;
+        return false;
     }
 
     /** Which way from its mark the opening of a door is: the free block with a post on either side of it. */

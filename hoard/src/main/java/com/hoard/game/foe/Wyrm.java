@@ -272,6 +272,7 @@ abstract class Wyrm extends Mind {
     boolean lastGasp(Blow b) {
         me.dying = 0;
         EntityPlayerMP who = winner();
+        com.hoard.game.fight.Downs.all(me.worldObj);
         // From here on it is beaten, whether or not anybody stays to watch.
         for (EntityPlayer p : me.worldObj.playerEntities) if (p instanceof EntityPlayerMP) page((EntityPlayerMP) p).setBoolean(Beaten.beaten(me.kind.id), true);
         me.aware = false;
