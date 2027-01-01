@@ -288,7 +288,7 @@ public final class Pup implements Eyes.Prop {
             if (key && !keyWas && Feel.now() - upAt > .8f) Ride.I.off(false);
         } else if (key && !keyWas) {
             EntityFoe f = aimed(p, 22);
-            if (age > 2 && drops(p)) catches(p);
+            if (age > 2 && drops(p) && !kin(p)) catches(p);
             else if (age > 2 && prey == null && begun(f) == 0) call(p);
             else if (age < 3 || prey != null) asked(p);
             keyHeld = 0;
@@ -311,12 +311,18 @@ public final class Pup implements Eyes.Prop {
         return l < reach && (dx * v.xCoord + dy * v.yCoord + dz * v.zCoord) / l > .8;
     }
 
-    private void call(EntityPlayerSP p) {
+    /** Whether one of the great ones is at us. */
+    private boolean kin(EntityPlayerSP p) {
         for (Entity e : mc.theWorld.loadedEntityList)
-            if (!Sunward.there() && e instanceof EntityFoe && ((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON && ((EntityFoe) e).glimpse != null && motionOf((EntityFoe) e) > .5f && e.getDistanceSqToEntity(p) < 60 * 60) {
-                Glass.note("dragon." + age, "It will not be ridden at one of its own kind");
-                return;
-            }
+            if (!Sunward.there() && e instanceof EntityFoe && ((EntityFoe) e).kind.way == com.hoard.rpg.Foe.Way.DRAGON && ((EntityFoe) e).glimpse != null && motionOf((EntityFoe) e) > .5f && e.getDistanceSqToEntity(p) < 60 * 60) return true;
+        return false;
+    }
+
+    private void call(EntityPlayerSP p) {
+        if (kin(p)) {
+            Glass.note("dragon." + age, "It will not be ridden at one of its own kind");
+            return;
+        }
         if (Ride.low(mc.theWorld, p)) {
             Glass.note("dragon." + age, "There is no room for it in here");
             return;

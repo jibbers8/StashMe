@@ -179,6 +179,8 @@ public final class Combat {
         if ("dragon".equals(b.by) && f != null && f.kit.wears(Charm.SLIPPER)) b.melee = true;
         Blow.Prime had = b.melee ? to.prime() : Blow.Prime.NONE, other = b.melee ? SECOND.remove(to.getEntityId()) : null;
         b.had = had;
+        // The one on top has run out, and with it whatever was under it.
+        if (had == Blow.Prime.NONE) other = null;
         // Out of the blue. By our own hand, that is: a fire that creeps up on somebody is no great feat.
         if (f != null && (b.melee && !"dragon".equals(b.by) || com.hoard.rpg.Spell.of(b.by) != null) && to.ambushed() > 1) {
             boolean not = f.kit.knows(Skill.NOTTHERE);
