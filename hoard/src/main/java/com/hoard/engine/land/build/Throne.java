@@ -228,7 +228,7 @@ final class Throne extends Home {
             set(-22, G + 4, MID + s, wax, Form.LAYER2);
             set(-21, G + 3, MID + s, wax, Form.LOW);
         }
-        mark("throne", -21, G + 3, MID + .5, E, 0);
+        mark("throne", -20.5, G + 3, MID + .5, E, 0);
         // Somebody lay here once with her head beside his. It is worn into the stone.
         for (int w = -5; w <= 4; w++) for (int u = -4; u <= 5; u++) {
             double d = dist(u, w);

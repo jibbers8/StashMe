@@ -1,0 +1,15 @@
+/ She sits down. She has somebody's hand.
+at throne
+silence 14
+cast queen at -1 0 facing 6 0
+mood queen chair
+cast me at .2 -1.5 facing queen
+look queen to 9 0 1
+look me to queen
+cam 8 1.4 .6 -> -.8 0 2 fov 42
+go 5.5 1 .9 -> -.8 0 1.6 for 5
+wait 3.4
+look queen to me
+shot face queen for 3 fov 40
+dark 1 for 1.6
+wait 1.7
