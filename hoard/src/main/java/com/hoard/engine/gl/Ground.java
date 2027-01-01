@@ -44,6 +44,9 @@ public final class Ground {
         float there;
         double far;
         long used;
+        /** Its four quarters, once they have been asked for. One that is gone has given back what it had and must be made anew. */
+        final Node[] kids = new Node[4];
+        boolean gone;
 
         Node(int level, int x, int z, int origin) {
             this.level = level;
@@ -132,6 +135,17 @@ public final class Ground {
         return n;
     }
 
+    /** One of its four quarters, when its first is there among the finer ones. */
+    private Node kid(Node n, int i, int cx, int cz) {
+        Node c = n.kids[i];
+        if (c == null || c.gone) c = n.kids[i] = node(n.level - 1, cx + (i & 1), cz + (i >> 1));
+        c.used = frame;
+        return c;
+    }
+
+    /** The coarsest ones, which are never thrown away. */
+    private Node[] tops;
+
     private void ask(final Node n, double worth) {
         if (n.asked) return;
         n.asked = true;
@@ -189,10 +203,15 @@ public final class Ground {
             n.ready = true;
         }
         for (Node n : shown) n.on = false;
+        int many = 0;
         int top = land.grids.length - 1, across = land.grids[top].across;
-        for (int i = 0; i < across; i++) for (int j = 0; j < across; j++) visit(node(top, i, j), x, z, far, detail);
+        if (tops == null) {
+            tops = new Node[across * across];
+            for (int i = 0; i < tops.length; i++) tops[i] = node(top, i / across, i % across);
+        }
+        for (Node n : tops) visit(n, x, z, far, detail);
         // The coarsest of the whole country, last of all and then for good: wherever we are carried there is ground to stand in for what is not built.
-        if (frame == 1) for (int i = 0; i < across; i++) for (int j = 0; j < across; j++) ask(node(top, i, j), 1e6);
+        if (frame == 1) for (Node n : tops) ask(n, 1e6);
         if (lacking > ROUND_US) arriving = false;
         for (Node n : shown) n.far = n.distance(x, z);
         for (Iterator<Node> it = shown.iterator(); it.hasNext(); ) {
@@ -211,12 +230,15 @@ public final class Ground {
                 return Double.compare(a.far, b.far);
             }
         });
-        if (frame % 60 == 0)
-            for (Iterator<Node> it = nodes.values().iterator(); it.hasNext(); ) {
+        // What nobody has needed for a while goes, a few at a time, or after a long walk it would be hundreds in one picture.
+        if (frame % 10 == 0)
+            for (Iterator<Node> it = nodes.values().iterator(); it.hasNext() && many < 8; ) {
                 Node n = it.next();
                 if (n.level > 1 || !n.ready || n.on || n.there > 0 || frame - n.used < 900) continue;
                 if (n.buffer != 0) GL15.glDeleteBuffers(n.buffer);
+                n.gone = true;
                 it.remove();
+                many++;
             }
     }
 
@@ -233,12 +255,12 @@ public final class Ground {
             if (cx >= 0 && cz >= 0 && n.left >= g.origin && n.north >= g.origin && cx + 1 < g.across && cz + 1 < g.across) {
                 boolean all = true;
                 for (int i = 0; i < 4; i++) {
-                    Node c = node(n.level - 1, cx + (i & 1), cz + (i >> 1));
+                    Node c = kid(n, i, cx, cz);
                     ask(c, c.distance(x, z));
                     all &= c.ready;
                 }
                 if (all) {
-                    for (int i = 0; i < 4; i++) visit(node(n.level - 1, cx + (i & 1), cz + (i >> 1)), x, z, far, detail);
+                    for (int i = 0; i < 4; i++) visit(n.kids[i], x, z, far, detail);
                     return true;
                 }
                 lacking = Math.min(lacking, d);
