@@ -28,6 +28,7 @@ final class Mutter {
 
     static void clear() {
         who = null;
+        SAID.clear();
         REST.clear();
         quiet = 60;
     }
@@ -41,9 +42,16 @@ final class Mutter {
         return what.words.length() * 2 / 3;
     }
 
+    /** The sigh comes where it stands in the line, not before the first word. */
+    private static void act() {
+        if (what.how == null || age != what.at * 2 / 3) return;
+        who.act(what.how.equals("sorry") ? "sigh" : what.how.equals("glad") ? "nod" : what.how);
+    }
+
     static void tick(EntityPlayerSP p, List<Folk.One> here) {
         now++;
         if (who != null) {
+            act();
             age++;
             double far = p.getDistance(who.x, who.y, who.z);
             if (Hold.on() || far > 13 || age > last) who = null;
@@ -65,8 +73,10 @@ final class Mutter {
             // The newest thing there is to talk about comes first.
             for (Heard x : l) if (!SAID.contains(x)) h = x;
             if (h == null) {
+                // Most have only one thing to say. A good while of nothing, and then it may be said again.
                 SAID.removeAll(l);
-                h = l.get((int) (Math.random() * l.size()));
+                REST.put(o.who.id, now + 3600 + (int) (Math.random() * 2400));
+                continue;
             }
             SAID.add(h);
             REST.put(o.who.id, now + 600 + (int) (Math.random() * 600));
@@ -74,7 +84,6 @@ final class Mutter {
             what = h;
             age = 0;
             last = 40 + h.words.length() * 5 / 4;
-            if (h.how != null) o.act(h.how);
             return;
         }
     }
