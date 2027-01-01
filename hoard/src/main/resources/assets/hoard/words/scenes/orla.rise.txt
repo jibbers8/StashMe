@@ -1,0 +1,10 @@
+/ She limps, and will not be pitied. No music until it is over.
+at seat orla
+silence 9
+cam 11 .5 1.1 -> orla fov 38
+wait 2.4
+flames .2 for 1.5
+shot two me orla for 2.2
+title orla
+shot face orla for 3
+leave to orla

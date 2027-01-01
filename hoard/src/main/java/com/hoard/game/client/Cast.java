@@ -32,6 +32,7 @@ final class Cast {
         Eyes.PROPS.add(Pup.I);
         Friends.register();
         Eyes.PROPS.add(Life.I);
+        Banners.register();
         com.hoard.game.client.roam.Hand.register();
         Sunward.register();
         Onslaught.register();
@@ -56,6 +57,12 @@ final class Cast {
                     }
                 } else if (what.equals("buffet")) {
                     s.buffet(t.getFloat("reach"));
+                } else if (what.equals("tight")) {
+                    s.bound().tight(t.getInteger("chain"));
+                } else if (what.equals("loosed")) {
+                    s.bound().loosed(s);
+                } else if (what.equals("gives")) {
+                    s.bound().gives(s, t.getInteger("chain"));
                 } else if (what.equals("part")) {
                     Noises.at("break", s.x, s.y + 3, s.z, 1.4f, .8f);
                     s.partOff(t.getString("part"), new double[]{t.getFloat("wx"), 3, t.getFloat("wz")});
@@ -69,6 +76,15 @@ final class Cast {
                     Feel.flash(1, .95f, .8f, .5f, .5f);
                     Music.duck(3.5, .15);
                     Noises.at("kill", s.x, s.y + 2, s.z, 2, .6f);
+                } else if (what.equals("lord")) {
+                    if (t.getString("how").equals("yields")) {
+                        Feel.stop(.18f);
+                        Feel.slow(.3f, 1, .9f);
+                        Feel.rattle(.5f);
+                        Music.duck(4, .1);
+                    }
+                } else if (Halls.hears(s, what, t)) {
+                    return;
                 } else if (what.equals("ending")) {
                     s.end(t.getDouble("px"), t.getDouble("pz"));
                 } else if (what.equals("broke")) {
@@ -94,6 +110,10 @@ final class Cast {
         Minecraft mc = Minecraft.getMinecraft();
         if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END || mc.thePlayer == null || mc.isGamePaused() || mc.theWorld != world) return;
         for (Seen s : SEEN.values()) s.push(mc.thePlayer);
+    }
+
+    static java.util.Collection<Seen> all() {
+        return SEEN.values();
     }
 
     static Seen seen(EntityFoe e) {
@@ -132,6 +152,7 @@ final class Cast {
         Dust.clear();
         Flying.clear();
         Onslaught.clear();
+        Halls.clear();
         Homecoming.clear();
         Pup.I.clear();
         Sunward.I.clear();
@@ -170,6 +191,7 @@ final class Cast {
         Falls.set(s, dt);
         Bits.set(s, dt);
         Flying.set(s, dt, clock);
+        Halls.set(s, dt);
         Dust.set(s, dt);
         Homecoming.set(s, dt);
     }
@@ -180,7 +202,7 @@ final class Cast {
         String boss = null;
         for (Seen o : SEEN.values()) {
             double dx = o.x - s.x, dz = o.z - s.z;
-            if (o.ready() && o.foe.kind.way == com.hoard.rpg.Foe.Way.DRAGON && o.now().alert > .9f && o.now().dying < 0) boss = o.foe.kind.id;
+            if (o.ready() && (o.foe.kind.way == com.hoard.rpg.Foe.Way.DRAGON || com.hoard.rpg.Lord.of(o.foe.kind.id) != null && dx * dx + dz * dz < 48 * 48) && o.now().alert > .9f && o.now().dying < 0) boss = o.foe.kind.id;
             if (o.ready() && o.now().alert > .9f && dx * dx + dz * dz < 32 * 32) much += o.foe.kind.boss ? .7f : .12f + o.foe.kind.weight * .06f;
         }
         if (boss == null ? theme != null : !boss.equals(theme)) Music.boss(theme = boss);

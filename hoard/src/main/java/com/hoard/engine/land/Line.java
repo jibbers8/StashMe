@@ -5,10 +5,10 @@ import java.util.BitSet;
 /** A line drawn round a piece of the country, looked at from above. Who shuts it, and until when, is no business of the land's: see rpg.Locks. */
 public final class Line {
     public static final Line BRAMBLES = new Line(-200, 735, 200, 735, 455, 735, 480, 784, 520, 786, 600, 755, 700, 762, 735, 870, 760, 960, 790, 1023, 790, 1300, -200, 1300);
-    public static final Line DEAD = new Line(-200, 318, 480, 318, 500, 290, 533, 290, 537, 301, 575, 301, 600, 318, 1300, 318, 1300, -300, -200, -300);
-    public static final Line ICE = new Line(-200, 318, 265, 318, 265, 560, 255, 735, -200, 735);
+    public static final Line IRON = new Line(-200, 318, 480, 318, 500, 290, 533, 290, 537, 301, 575, 301, 600, 318, 1300, 318, 1300, -300, -200, -300);
+    public static final Line LIGHT = new Line(-200, 318, 265, 318, 265, 560, 255, 735, -200, 735);
     /** In the order in which they are opened. */
-    static final Line[] ALL = {BRAMBLES, DEAD, ICE};
+    static final Line[] ALL = {BRAMBLES, IRON, LIGHT};
     /** How near the line one can come. */
     public static final double NEAR = 2.8;
 

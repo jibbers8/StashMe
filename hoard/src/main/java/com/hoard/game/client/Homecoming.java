@@ -37,7 +37,6 @@ final class Homecoming {
     }
 
     private static void know(NBTTagCompound t) {
-        Hedges.I.know(t);
         Sunward.I.open(t.getBoolean("west"));
         Music.spring(t.getBoolean(Lairs.ALL[0]));
     }

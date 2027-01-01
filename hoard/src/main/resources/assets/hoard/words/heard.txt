@@ -30,6 +30,33 @@ smith        | !freed.kiln      | Four hundred nails. (cross) There were four hu
 smith        | dawn             | Nobody's asked me for a sword all day. Hinges. All hinges.
 reeve        |                  | Four hundred and six on the roll. I counted again. It's all I've got to count.
 reeve        | freed.dirge      | Four hundred and six. Nobody's *extra*.
+townsman 3   | sorrel.spared siege<2 | There's a captain on that hook again. Nobody knows where to *look*.
+townsman 3   | sorrel.hanged    | There's a hat on the gatepost. Nobody has said to take it down.
+townsman 3   | dead.sworn siege<2 | They relieved me at six. (still) They were very polite. I could see the wall through them.
+townsman 3   | done:siege       | I would've shut it, if she had asked me. She told me to go and get warm.
+townswoman 4 | done:siege       | I keep baking one too many. She used to come by for it. I never knew her *name* was Dame.
+townsman 1   | sorrel.spared done:coat | Sorrel's lot had my wheelbarrow, and all. They brought it *back*. It had been mended.
+townswoman 1 | sorrel.hanged    | They walked right through the town with him, in step. I took my apron off. I don't know why.
+townsman 2   | kiln.loose       | I saw it go over. As big as a barn. I said, good evening. It seemed the thing.
+townsman 2   | kiln.slain       | There's a smell of hot iron, when the wind comes off the mountain. (still) It's a sad sort of smell.
+child        | kiln.loose       | There's TWO dragons now! Yours is better. Yours is *ours*.
+child        | done:siege       | I was under the stairs with Dilly and the cat. I had a spoon. In case.
+townswoman 2 | done:siege !dawn | One of them gave me his glove. At the gate. He said, mind, it's cold. (still) He was *shining*.
+innkeep      | done:siege !dawn | Drinks are on the house. What's left of the house.
+reeve        | done:siege !dawn | Four hundred and six. (still) Three hundred and eighty-eight. I've written the others very small, at the side.
+sexton       | done:siege !dawn | Eighteen, I did. Proper ones. They'll *stay*.
+wizard       | done:siege !dawn | Let go, old girl. (still) Let *go*. There. It's all right. (sigh) She can't hear me.
+queen        | done:siege !freed.vesper | Hester. Coll. Bartle. Osric. (still) Orla.
+picket       |                  | Seven, eight. Eight crows. None of them on wages.
+wat          |                  | Tanner. Hobb. Little Sim. (still) Right. Right. All here.
+pell         |                  | Carry the one. (still) Where does one carry it *to*?
+pell         | dawn             | Sunlight, one. (sigh) I do not know which column.
+runa         | !felled.hald     | (still) There. (still) There it goes again.
+hester       |                  | Eyes front, Coll. You have all the time in the world. Eyes *front*.
+townswoman 3 | !done:siege      | Move up, Bartle. (work) Dusty old thing. Move *up*.
+townsman 4   | freed.vesper !dawn | I can't see my float. I can't see my *hand*.
+child        | freed.vesper !dawn | Is it meant to do that? Is it *meant* to? Is somebody going to put it back?
+townswoman 1 | freed.vesper !dawn | It's all right. It's only the dark. (still) We used to have one every night.
 child        | !dawn            | I'm not up late. You're up late.
 child        | freed.hawthorn   | I found a frog. I've called it Queen Maud.
 child        | freed.dirge      | Can it breathe fire yet? Can it do *me*?
@@ -48,7 +75,7 @@ beekeeper    | !freed.hawthorn  | The baker's had twins. (sigh) You'd have liked
 beekeeper    | freed.hawthorn   | I've told them nine years of it. We've got as far as the wet autumn.
 wizard       |                  | Not that one. Nor that one. Who *labels* these? (sigh) I do.
 wizard       | freed.dirge      | There's the Kettle! And the Lesser Spoon! They *stayed*!
-miner        | !freed.kiln      | Sixty foot of good black coal, and not one flame to put it in.
+miner        | !freed.kiln      | I'm not cold. (still) I'm not *that* cold.
 miner        | freed.kiln       | I've stopped shivering. I feel like I've forgotten something.
 miner        | !freed.kiln      | Evening, Joss. Evening, Penns. Evening, Mab. (sigh) Well. Good night.
 miner        | done:cards       | Who's had my good chair? I know who's had my good chair.
@@ -63,9 +90,8 @@ penn         |                  | That's not a six, young man. That's a nine, an
 goblin.cook  |                  | More salt! No! *That* is sand!
 goblin.cook  |                  | Taste it. Who bit the spoon? *Who bit the spoon?*
 queen        | !freed.dirge     | Hester. Coll. Bartle. (sigh) No. One more time, from the gate.
-queen        | freed.dirge !dawn | Forty. (nod) Good evening, gentlemen. Good evening, Hester.
+queen        | dead.freed !done:siege | Forty. (nod) Good evening, gentlemen. Good evening, Hester.
 ghost.knight | !freed.dirge     | In my day a queue had a *front*. (cross) One could see it.
-townswoman 3 | !dawn !aside.duel | He'll be home when he's won. He was never one to hurry it.
 townswoman 5 | !dawn            | Eleven years of suppers. I've nothing left to do to a turnip.
 townsman 5   |                  | She never. (laugh) She *never*.
 townsman 6   | !dawn            | That's my side of the fire. It's been my side for years.

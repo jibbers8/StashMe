@@ -121,7 +121,7 @@ final class Flights {
         }
         EntityFoe best = null;
         double near = 2;
-        for (EntityFoe e : Fight.I.foes(Minecraft.getMinecraft().thePlayer, far)) {
+        for (EntityFoe e : Fight.I.reachable(Minecraft.getMinecraft().thePlayer, far)) {
             EntityFoe.Touch q = Fight.touch(e, a, b, thick);
             if (q == null || q.along > near) continue;
             near = q.along;

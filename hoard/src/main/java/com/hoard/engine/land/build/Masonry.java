@@ -32,10 +32,11 @@ public final class Masonry {
         Heights north = new Heights(c);
         if (near(440, 250, 24, x0, z0, x1, z1)) north.miners();
         if (near(542, 285, 45, x0, z0, x1, z1)) north.stair();
-        if (near(565, 125, 60, x0, z0, x1, z1)) north.kilnhall();
+        if (near(565, 105, 90, x0, z0, x1, z1)) new Kilnhall(c).build();
         Shore west = new Shore(c);
         if (near(105, 520, 24, x0, z0, x1, z1)) west.lighthouse();
         if (near(66, 560, 30, x0, z0, x1, z1)) west.beach();
+        if (near(118, 588, 66, x0, z0, x1, z1)) new Evenhall(c).build();
         // last, because some of them stand in what the others have made
         new Asides(c).build(x0, z0, x1, z1);
         new Secrets(c).build(x0, z0, x1, z1);

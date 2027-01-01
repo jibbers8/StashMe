@@ -526,6 +526,281 @@ def cue_after():
     return p
 
 
+# ---------------------------------------------------------------- the five who sit, and the night they come for us
+# Each has something of the tune in him, because each of them was the Queen's once.
+
+@piece
+def lord_sorrel():
+    """A jig that has gone without pay. Fiddle, skins and a stolen lute; in the middle the Queen's tune, in the wrong key, by men who used to march to it; then somebody whistles. Loops."""
+    p = Piece('lord.sorrel', 312, 6, 72, loop=True, level=-18, room_=dict(sec=1.5, bright=4200, dark=260, early=.016, seed=41))
+    A = 'A4:2 C5 B4 A4 G4 | E4:2 G4 A4:3 | C5:2 D5 E5 D5 C5 | B4:2 G4 E4:3 | A4:2 C5 B4 A4 G4 | E4:2 G4 A4 B4 C5 | D5 C5 B4 C5 B4 G4 | A4:3 A4:3 |'
+    A2 = 'E5:2 E5 D5 C5 D5 | E5:2 C5 A4:3 | D5:2 D5 C5 B4 C5 | D5:2 B4 G4:3 | E5:2 E5 G5 E5 D5 | C5:2 D5 E5 D5 C5 | B4 C5 D5 C5 B4 G4 | A4:3 A4:3 |'
+    one, two = 'Am Em C Em Am Am G Am ', 'Am Am G G Am C G Am '
+    under = 'Am C Em Em/D F C/E G G/B Am Am/C G Em Dm F Esus Em '
+    cs = chords('Am:8 ' + one + two + under + 'Am:2 Dm:2 Am:2 E5:2 ' + one + two + 'Am:4 F:2 Esus:2')
+    riff = "A2' A2' E3' A2' G2' A2' | A2' C3' A2' G2' E2' G2' |"
+    p.part('viol', [o for k in range(4) for o in seq(riff, at=k * 12, bar=6)], 1, -.3, .25, 86, [(0, .7), (8, 1)], loose=.8)
+    for at in (8, 48):
+        p.part('fiddle', seq(A, at=at * 6, bar=6) + seq(A2, at=(at + 8) * 6, bar=6), 3, -.15, .2, 92, loose=1.2)
+    p.part('viola', move(seq(A, at=48 * 6, bar=6) + seq(A2, at=56 * 6, bar=6), 0, -12), -3, .25, .3, 82)
+    p.part('fiddle', seq('A4:3 E4:3 | A4:3 G4:3 | A4:6 | E4:6 | F4:6 | A4:6 | G4:3 E4:3 | E4:6 |', at=64 * 6, bar=6), 1, -.15, .25, 86)
+    p.part('lute', picked(cs, 6, '0 . 2 3 . 1', 1, 45), -3, .35, .25, 74, [(0, 0), (3.9, 0), (4, .8), (8, 1), (39.9, 1), (40, .5), (48, 1.05)])
+    p.part('bassviol', basses(cs, 6, '2 1 3', 33, long=.55), 0, .1, .3, 88, [(0, 0), (7.9, 0), (8, .9), (40, .9), (40.1, .45), (47, .5), (48, 1)])
+    # what they marched to
+    p.part('horn', seq(THEME, 2, at=24 * 6, bar=6, up=-17), 1, .35, .45, 88)
+    p.part('trombone', seq(THEME, 2, at=24 * 6, bar=6, up=-17), -7, -.3, .5, 78, [(32, .6), (40, 1)])
+    p.part('trem', pads(chords(under), 6, (57, 60, 64, 69), at=24 * 6), -11, 0, .55, 60, [(24, .6), (39, 1.2), (40, 0)], wide=.8)
+    # and now he does not hurry at all
+    p.part('whistle', seq('r:3 E5:3 | A5:5 G5 | E5:6 | r:6 | r:3 E5:3 | G5:3 A5:2 E5 | B4:6 | r:6 |', at=40 * 6, bar=6), 0, .1, .4, 66)
+    p.drums({'D': 'dum', 'T': 'tak'}, 'D.tT.t D.tTtt', -1, .05, .25, unit=1, bars=40)
+    p.drums({'D': 'dum', 'T': 'tak'}, 'D..... ...t..', -5, .05, .3, unit=1, bars=8, at=40)
+    p.drums({'D': 'dum', 'T': 'tak'}, 'D.tT.t DdtTtt', 0, .05, .25, unit=1, bars=24, at=48)
+    p.drums({'S': 'stick', 'L': 'log'}, 'S..s.l s..S.l', -10, -.4, .3, unit=1, bars=32, at=8)
+    p.drums({'S': 'stick', 'L': 'log'}, 'S.ss.l s.sS.l', -9, -.4, .3, unit=1, bars=24, at=48)
+    p.drums({'B': 'big'}, 'B..... ......', -6, 0, .5, unit=1, bars=16, at=24)
+    p.drums({'B': 'big'}, 'B..... ...B..', -6, 0, .5, unit=1, bars=24, at=48)
+    return p
+
+
+@piece
+def lord_hald():
+    """Five in a bar, for somebody who carries half a smithy on his shoulder and sets a foot down under it. Men who hum because they have no breath to sing. In E, which is nowhere near home. Loops."""
+    p = Piece('lord.hald', 152, 5, 48, loop=True, level=-17.5, room_=dict(sec=2.6, bright=3900, dark=180, early=.032, seed=42))
+    R = 'E2:2 F2 E2:2 | G2:2 F2 D2:2 | E2:2 F2 E2:2 | Bb2 A2 G2 F2:2 |'
+    main = [0, 4, 8, 12, 16, 20, 32, 36, 40, 44]
+    r_ = lambda up, at=main: [o for b in at for o in seq(R, at=b * 5, bar=5, up=up)]
+    p.part('tuba', r_(0), 0, 0, .35, 94)
+    p.part('bassoon', r_(12), -4, -.2, .3, 88)
+    p.part('bassviol', r_(12), 0, .1, .3, 92, long=.7)
+    p.part('trombone', r_(12, [32, 36, 40, 44]), -2, .3, .4, 92)
+    M = 'E3:5 | D3:3 G3:2 | G3:5 | D4:3 C4:2 | B3:5 | D4:3 B3:2 | G3:5 | D4:3 C4:2 | E4:5 | D4:3 B3:2 | B3:5 | D4:3 A3:2 | G3:5 | G3:3 D3:2 | E3:5 | F3:5 |'
+    p.part('ooh', seq(M, at=40, bar=5), 3, -.2, .5, 90, wide=.6)
+    p.part('aah', seq(M, at=160, bar=5), 2, 0, .55, 96, wide=.7)
+    p.part('aah', seq(M, at=160, bar=5, up=12), -3, .15, .65, 88, wide=.7)
+    p.part('horn', seq(M, at=160, bar=5), 0, .35, .45, 94)
+    # the iron is in the fire
+    q = chords('Em:2 C:2 Am:2 B5:2')
+    p.part('trem', pads(q, 5, (52, 59, 64, 67), at=120), -7, 0, .6, 64, [(24, .5), (31.5, 1.4), (32, 0)], wide=.8)
+    p.part('bassviol', basses(q, 5, '5', 28, 120), -4, .1, .45, 70)
+    p.part('reed', seq('B4:3 C5:2 | B4:5 | G4:3 A4:2 | G4:5 | E4:3 G4:2 | A4:5 | F#4:5 | B4:5 |', at=120, bar=5), 0, .2, .45, 72)
+    p.drums({'B': 'big'}, 'B.... .....', -7, 0, .6, unit=1, bars=8, at=24, dyn=[(24, .6), (31.5, 1.3)])
+    for at, bars, g in ((0, 24, 0), (32, 16, 2)):
+        p.drums({'B': 'big', 'D': 'tom'}, 'B..D. B.dDd', -2 + g, 0, .4, unit=1, bars=bars, at=at)
+        p.drums({'L': 'log'}, '.l.l. l.l.l', -12 + g, -.4, .35, unit=1, bars=bars, at=at)
+    p.drums({'H': 'hammer'}, 'H....' + '.....' * 3, -6, 0, .5, unit=1)
+    p.drums({'A': 'anvil'}, 'a..A. a..A.', -14, .4, .45, unit=1, bars=8, at=16)
+    p.drums({'A': 'anvil'}, 'a..A. a.aA.', -12, .4, .4, unit=1, bars=16, at=32)
+    p.drums({'C': 'crash'}, 'C' + '.' * 39, -15, -.3, .6, unit=1, bars=16, at=32)
+    return p
+
+
+@piece
+def lord_fenn():
+    """A dance from a table nobody has got up from in nine years. Three in a bar; a squeezed box with water in it, a reed, and somebody under the floor who keeps time. Loops."""
+    p = Piece('lord.fenn', [(0, 118), (8, 122), (40, 122), (44, 112), (54, 112), (56, 126), (72, 118)], 3, 72, loop=True, tail=5, level=-18.5, room_=dict(sec=4.2, bright=3200, dark=240, early=.045, seed=43))
+    T = 'D5:2 C#5 | D5:2 Bb4 | A4:2 F#4 | G4:3 | G4:2 A4 | Bb4:2 C5 | D5:2 Eb5 | D5:3 | F5:2 Eb5 | D5:2 C5 | Bb4:2 A4 | Bb4:3 | A4:2 G4 | F#4:2 A4 | G4:3 | G4:3 |'
+    under = 'Gm Gm D5 Gm Gm Eb Bb Bb Bb Gm Gm Eb Cm6 D5 Gm Gm '
+    low_ = 'Gm:2 Eb:2 Cm:2 D5:2 Gm:2 Eb:2 A5:2 D5:2 '
+    cs = chords('Gm:8 ' + under + under + low_ + under)
+    p.part('squeeze', picked(cs, 3, '. 2 3', 1, 43), -2, -.3, .4, 72, [(0, 0), (3.9, 0), (4, .7), (8, 1), (40, 1), (40.1, 0), (55.9, 0), (56, 1)], long=.18)
+    p.part('bassviol', basses(cs, 3, '1 -2', 31, long=.9), 1, .1, .35, 86)
+    p.part('reed', seq(T, at=24, bar=3), 3, .15, .35, 84)
+    p.part('viol', seq(T, at=72, bar=3, up=-12), 3, -.2, .35, 90)
+    p.part('ooh', pads(chords(under), 3, (55, 58, 62, 67), at=72), -3, 0, .7, 76, wide=.8)
+    p.part('harp', picked(chords(under + under), 3, '0 1 2 3 2 1', .5, 43, at=24), -5, .35, .45, 60)
+    # they have all stopped eating
+    p.part('organ', seq('G2:6 | Eb2:6 | C2:6 | D2:6 | G2:6 | Eb2:6 | A2:6 | D2:6 |', at=120), -4, 0, .7, 66)
+    p.part('aah', seq('r:3 | G3:2 A3 | Bb3:3 | G3:3 | C4:2 Bb3 | G3:3 | A3:3 | A3:3 | r:3 | Bb3:2 C4 | D4:3 | Bb3:3 | C#4:3 | E4:2 C#4 | D4:3 | A3:3 |', at=120, bar=3), 2, -.1, .6, 80, [(40, .7), (55, 1.2)])
+    p.part('trem', pads(chords(low_), 3, (62, 67, 70, 74), at=120), -12, .3, .8, 56, [(40, .5), (55.8, 1.5), (56, 0)], wide=.9)
+    for b in (0, 20, 40, 48, 56):
+        p.part('kit', [Note(b * 3, 3, 0, 'pipe', .8)], -5, -.4, .85, 90)
+    # and then all of them dance
+    p.part('reed', seq(T, at=168, bar=3), 1, .2, .35, 90)
+    p.part('strings', seq(T, at=168, bar=3), 2, -.2, .45, 92, wide=.7)
+    p.part('viol', seq(T, at=168, bar=3, up=-12), 0, -.35, .35, 90)
+    p.part('aah', pads(chords(under), 3, (55, 58, 62, 67), at=168), -1, 0, .65, 88, wide=.8)
+    p.part('trombone', basses(chords(under), 3, '3', 43, at=168), -3, .3, .5, 82)
+    p.drums({'B': 'big'}, 'Bb. ...', -5, 0, .65, unit=1, bars=40)
+    p.drums({'B': 'big'}, 'Bb. Bb.', -4, 0, .65, unit=1, bars=16, at=40, dyn=[(40, .6), (55, 1.2)])
+    p.drums({'B': 'big', 'D': 'tom'}, 'B.d B.d', 0, 0, .5, unit=1, bars=16, at=56)
+    p.drums({'D': 'dum', 'T': 'tak'}, '.tt .tt', -9, .35, .4, unit=1, bars=32, at=8)
+    p.drums({'D': 'dum', 'T': 'tak'}, '.Tt .Tt', -7, .35, .4, unit=1, bars=16, at=56)
+    return p
+
+
+@piece
+def lord_orla():
+    """The Queen's own tune, played as it was written, by the best of them, on the other side. One violin and a march that keeps its distance; she would not have it any louder. Loops."""
+    p = Piece('lord.orla', 132, 4, 48, loop=True, tail=4, level=-18, room_=dict(sec=2.8, bright=4800, dark=230, early=.03, seed=44))
+    # three in a bar becomes four: the long note is held a beat longer
+    T = 'A4:4 | D5:3 C5 | A4:3 F4 | E4:4 | E4:3 A4 | D5:3 E5 | F5:3 E5 | C5:4 | C5:3 A4 | D5:3 C5 | A4:3 F4 | G4:3 A4 | C5:4 | Bb4:3 A4 | G4:3 F4 | E4:4 |'
+    under = 'Dm Dm F Am Am/G Bb F C Am Dm/F F C/G C Gm/Bb Gm Am '
+    mid = 'Dm F/C Bb Asus Gm Dm/F Asus A5 '
+    cs = chords('Dm:8 ' + under + mid + under)
+    st = []
+    x = 0
+    for bars, root, pcs, bass in cs:
+        for b in range(int(bars)):
+            for k in (0, 1, 1.5, 2, 3, 3.5):
+                for v in (50, 57):
+                    st.append(Note((x + b) * 4 + k, .5, min((near(c, v) for c in pcs), key=lambda q: abs(q - v)), "'" + ('>' if k in (0, 2) else '')))
+        x += int(bars)
+    p.part('viol', st, 0, -.3, .3, 84, [(0, .7), (8, .9), (24, 1), (32, 1.1), (48, .9)], loose=.7)
+    p.part('bassviol', basses(cs, 4, '2 2', 36, long=.6), 1, .1, .35, 86)
+    p.part('violin', seq(T, at=32, bar=4), 4, .1, .2, 92)
+    p.part('horn', seq('D4:4 | A3:4 | A3:4 | C4:4 | C4:4 | D4:4 | C4:4 | E4:4 | E4:4 | D4:4 | C4:4 | D4:4 | E4:4 | D4:4 | Bb3:4 | C4:4 |', at=32, bar=4), -4, .35, .5, 74)
+    # they both stand still and look
+    p.part('violin', seq('A5:2 F5:2 | E5:2 C5:2 | D5:3 F5 | E5:4 | D5:2 Bb4:2 | A4:2 F4:2 | D5:4 | E5:4 |', at=96, bar=4), 3, .1, .25, 86)
+    p.part('clarinet', seq('r:4 | r:4 | r:2 D4:2 | D4:4 | r:4 | r:2 D4:2 | A4:4 | A4:4 |', at=96, bar=4), -4, -.2, .4, 70)
+    # and go
+    p.part('violin', seq(T, at=128, bar=4, up=12), 2, .1, .25, 96)
+    p.part('strings', seq(T, at=128, bar=4), 2, -.2, .45, 94, wide=.7)
+    p.part('horn', seq(T, at=128, bar=4, up=-12), 2, .35, .45, 96)
+    p.part('trombone', basses(chords(under), 4, '4', 38, at=128), -4, .25, .5, 82)
+    p.part('aah', pads(chords(under), 4, (57, 62, 65, 69), at=128), -4, 0, .7, 82, wide=.8)
+    p.drums({'S': 'stick', 'T': 'tak'}, 'S..s s.S. S..s ssS.', -7, .3, .4)
+    p.drums({'B': 'big'}, 'B....... ........', -5, 0, .55, bars=32)
+    p.drums({'B': 'big', 'D': 'tom'}, 'B...d.D. B..dd.D.', -2, 0, .45, bars=16, at=32)
+    p.part('timpani', [o for o in basses(chords(under), 4, '4', 36, at=128) if o.p % 12 in (2, 9)], -2, .15, .6, 86)
+    return p
+
+
+@piece
+def lord_amaranth():
+    """The tune upside down: everything in it that fell now climbs, and it is beautiful, and that is what is wrong with it. In F, where the sun is; for eight bars he remembers how it went. Loops."""
+    p = Piece('lord.amaranth', [(0, 112), (40, 116), (48, 104), (50, 120), (72, 114)], 3, 72, loop=True, tail=6, level=-17.5, room_=dict(sec=4., bright=5200, dark=210, early=.038, seed=45))
+    T = 'F4 | C4:2 D4 | F4:2 A4 | Bb4:3 | Bb4:2 F4 | C4:2 Bb3 | A3:2 C4 | F4:3 | F4:2 A4 | E4:2 G4 | A4:2 C5 | B4:2 A4 | F4:3 | G4:2 A4 | C5:2 D5 | E5:3 | E5:3 |'
+    under = 'C5 F Bb Bb C5 F F F C F G F C F C C '
+    cs = chords('F:4 G/F:2 F:2 ' + under + under)
+    st = chords('Dm F Am Am/G Bb F/A C5 C5 ')
+    p.part('harp', picked(cs, 3, '0 2 3 4 3 2', .5, 41), 0, -.3, .3, 72)
+    p.part('slow', pads(cs, 3, (53, 57, 60, 65)), -5, 0, .7, 66, [(0, .4), (8, .8), (40, 1)], wide=.8)
+    p.part('bassviol', basses(cs, 3, '1 2', 29, long=.95), 0, .1, .4, 84)
+    p.part('violin', seq(T, at=24, bar=3, up=12), 2, .15, .3, 82)
+    p.part('aah', seq(T, at=72, bar=3, up=12), 2, 0, .6, 90, wide=.7)
+    p.part('horn', seq(T, at=72, bar=3), 1, .35, .45, 90)
+    # Alder, who is still in there, and cannot find the end of it either
+    p.part('whistle', seq('A4 | D5:2 C5 | A4:2 F4 | E4:3 | E4:2 A4 | D5:2 F5 | E5:2 C5 | C5:3 | r:3 |', at=120, bar=3, up=12), 0, .1, .4, 66)
+    p.part('bassviol', basses(st, 3, '3', 36, at=120), -3, .1, .5, 66)
+    p.part('trem', pads(st, 3, (57, 60, 65, 69), at=120), -11, 0, .7, 56, [(40, .5), (47.9, 1.5), (48, 0)], wide=.9)
+    # noon
+    full = chords(under + 'F G/F Bb/F F ' + 'Bb C Dm C ')
+    p.part('trumpet', seq(T, at=144, bar=3, up=12), 0, -.25, .5, 94)
+    p.part('horn', seq(T, at=144, bar=3), 2, .35, .45, 98)
+    p.part('aah', pads(full, 3, (60, 65, 69, 72), at=144), 1, 0, .65, 94, wide=.8)
+    p.part('strings', [Note(o.at, .5, o.p + 24, '', o.vel) for o in picked(full, 3, '0 1 2 3 2 1', .5, 41, at=144)], -3, -.25, .45, 84, wide=.7)
+    p.part('organ', pads(full, 3, (41, 48, 53, 60), at=144), -7, 0, .7, 74, wide=.8)
+    p.part('tuba', basses(full, 3, '3', 29, at=144), -3, .1, .5, 86)
+    p.part('bassviol', basses(full, 3, '1 2', 29, at=144), 1, .1, .4, 90)
+    p.part('trombone', seq('F3:3 | G3:3 | Bb3:3 | A3:3 | Bb3:3 | C4:3 | D4:3 | C4:3 |', at=192, bar=3), 0, .3, .5, 90)
+    p.part('trumpet', seq('C5:3 | D5:3 | F5:3 | F5:3 | D5:3 | E5:3 | F5:3 | G5:3 |', at=192, bar=3), -1, -.25, .5, 92)
+    p.drums({'B': 'big'}, '..B...', -4, 0, .5, bars=16, at=8)
+    p.drums({'B': 'big', 'D': 'tom'}, '..B..d ..B.dD', -2, 0, .45, bars=16, at=24)
+    p.drums({'B': 'big', 'D': 'tom'}, 'B.B..d D.B.dD', 1, 0, .45, bars=24, at=48)
+    p.drums({'C': 'cym'}, '.' * 20 + 'C...', -12, 0, .6, bars=4, at=44)
+    p.drums({'C': 'crash'}, 'C' + '.' * 47, -12, .3, .6, bars=24, at=48)
+    return p
+
+
+@piece
+def siege():
+    """Two musics that do not know of each other: theirs, gold, in straight fours, from outside the wall; and under it ours, slow, in the low strings. The drums are everybody's. Loops."""
+    p = Piece('siege', 116, 4, 48, loop=True, tail=4, level=-18, room_=dict(sec=3., bright=3800, dark=210, early=.034, seed=46))
+    a, b, c = 'Dm:4 Bb:2 C:2 ', 'Dm Bb F C Am Bb Gm Am Bb F/A Gm Dm/F Bb C Asus Am ', 'Dm:2 Bb:2 C:2 Am:2 '
+    cs = chords(a + b + c + b)
+    low_, x = [], 0
+    for bars, root, pcs, bass in cs:
+        for k in range(int(bars)):
+            for at, d in ((0, .4), (.5, .4), (1.5, .4), (2.5, .4), (3, .9)):
+                low_.append(Note((x + k) * 4 + at, d, 36 + bass % 12 if bass % 12 < 9 else 24 + bass % 12, '>' if at in (0, 2.5) else ''))
+        x += int(bars)
+    p.part('bassviol', low_, 0, .1, .35, 90)
+    p.part('viol', move(low_, 0, 12), 0, -.3, .3, 86)
+    p.part('tuba', basses(cs, 4, '4', 24), -4, 0, .5, 80, [(8, .7), (24, 1), (32, 1.1)])
+    # out there
+    call = 'r:4 | r:4 | A4:1.5 A4:.5 D5:2 | E5:1.5 E5:.5 A5:2 | r:4 | r:4 | F5:1.5 F5:.5 D5:2 | E5:3 r |'
+    p.part('trumpet', seq(call, at=0, bar=4), -7, .6, .95, 84)
+    p.part('trumpet', seq(call, at=24 * 4, bar=4), -4, .5, .85, 90)
+    # in here
+    T = 'A3:4 | D4:3 C4 | A3:3 F3 | E3:4 | E3:2 A3:2 | D4:2 F4:2 | G4:2 D4:2 | E4:4 | D4:3 F4 | C4:3 A3 | D4:2 Bb3:2 | A3:3 F3 | Bb3:2 D4:2 | E4:2 G4:2 | E4:2 D4:2 | C4:4 |'
+    p.part('horn', seq(T, at=32, bar=4), 2, .3, .45, 90)
+    p.part('ooh', pads(chords(b), 4, (50, 57, 62, 65), at=32), -7, 0, .7, 70, wide=.8)
+    p.part('horn', seq(T, at=128, bar=4), 2, .3, .45, 96)
+    p.part('strings', seq(T, at=128, bar=4, up=12), 2, -.2, .45, 94, wide=.7)
+    p.part('trombone', seq(T, at=128, bar=4), -2, .2, .5, 86)
+    p.part('aah', pads(chords(b), 4, (57, 62, 65, 69), at=128), -2, 0, .7, 88, wide=.8)
+    p.part('trem', pads(chords(c), 4, (57, 62, 65, 69), at=96), -9, 0, .6, 62, [(24, .5), (31.9, 1.5), (32, 0)], wide=.8)
+    p.drums({'B': 'big', 'D': 'tom'}, 'B..b..B. ..b.D.d.', 1, 0, .5)
+    p.drums({'B': 'big'}, '....B... B...B.B.', -4, -.4, .8, bars=16, at=32)
+    p.drums({'S': 'stick', 'L': 'log'}, 's.ss.s.s l.ss.s.s', -12, .35, .4, bars=40, at=8)
+    p.drums({'A': 'anvil'}, 'A.......' * 3 + 'A..a....', -18, .5, .7, bars=16, at=32)
+    p.drums({'C': 'crash'}, 'C' + '.' * 63, -14, -.3, .6, bars=40, at=8)
+    return p
+
+
+# ---------------------------------------------------------------- whose cloth is that: a few seconds for each house, as its people would announce it
+
+@piece
+def herald_crown():
+    """Two horns on a wall, and the tune stopped where it always stops."""
+    p = Piece('herald.crown', 84, 3, 3, tail=4, level=-19, room_=dict(sec=3.4, dark=210, seed=51)).pick()
+    p.part('horn', seq('A3 | D4:2 C4 | A3:2 F3 | E3:3 |', bar=3), 2, .25, .45, 92)
+    p.part('horn', seq('A3 | F4:2 E4 | C4:2 A3 | A3:3 |', bar=3), 0, -.25, .45, 88)
+    p.part('bassviol', seq('D2:3 | F2:3 | A2:3 |', bar=3), -2, 0, .5, 80)
+    p.part('strings', seq('D4+A4:3 | C4+A4:3 | A3+E4:3 |', bar=3), -6, 0, .6, 70, [(0, .6), (3, 1)], wide=.8)
+    p.drums({'B': 'big'}, 'B.. ..b B..', -3, 0, .5, unit=1)
+    return p
+
+
+@piece
+def herald_marrow():
+    """The hammer comes down, twice, and men hum."""
+    p = Piece('herald.marrow', 76, 5, 2, tail=4, level=-18.5, room_=dict(sec=3.2, dark=180, bright=3600, seed=52))
+    p.drums({'H': 'hammer'}, 'H.... H....', 0, 0, .45, unit=1)
+    p.drums({'B': 'big', 'D': 'tom'}, 'B..dD B....', 0, 0, .45, unit=1)
+    p.part('tuba', seq('E2:2 F2 E2:2 | E2:5 |', bar=5), 0, 0, .4, 92)
+    p.part('ooh', seq('E3:2 F3 E3:2 | E3:5 |', bar=5), 3, 0, .5, 92, wide=.7)
+    p.part('trombone', seq('B2:5 | B2:5 |', bar=5), -4, .2, .5, 84)
+    return p
+
+
+@piece
+def herald_fenn():
+    """A reed over black water, and one pipe of the organ, from below."""
+    p = Piece('herald.fenn', 72, 3, 3, tail=5, level=-20.5, room_=dict(sec=4.6, dark=240, bright=3000, early=.05, seed=53))
+    p.part('reed', seq('D4:2 C#4 | D4:2 Bb3 | G3:3 |', bar=3), 3, .15, .4, 82)
+    p.part('organ', seq('G2:9 |', bar=3), -4, 0, .7, 66)
+    p.part('kit', [Note(0, 3, 0, 'pipe', .7)], -7, -.4, .85, 84)
+    p.part('harp', seq('G3 Bb3 D4 | G4:3 | r:3 |', bar=3), -5, -.3, .5, 56)
+    p.drums({'B': 'big'}, 'Bb. Bb. B..', -6, 0, .7, unit=1)
+    return p
+
+
+@piece
+def herald_gilded():
+    """Four trumpets, all of them perfect, nobody breathing."""
+    p = Piece('herald.gilded', 104, 4, 3, tail=4, level=-18.5, room_=dict(sec=3.6, dark=220, bright=5600, seed=54))
+    p.part('trumpet', seq('F4:1.5 F4:.5 C5:2 | D5:1.5 D5:.5 G5:2 | A5:4 |', bar=4), 1, -.25, .4, 94)
+    p.part('trumpet', seq('C4:1.5 C4:.5 F4:2 | G4:1.5 G4:.5 D5:2 | C5:4 |', bar=4), 0, .25, .4, 90)
+    p.part('aah', seq('r:8 | F4+A4+C5:4 |', bar=4), -3, 0, .7, 84, wide=.8)
+    p.part('trombone', seq('F3:4 | G3:4 | F3:4 |', bar=4), -3, .1, .5, 84)
+    p.part('harp', seq('r:8 | F4:.25 A4:.25 C5:.25 F5:.25 A5:3 |', bar=4), -4, 0, .5, 70)
+    p.drums({'B': 'big', 'C': 'cym'}, 'B....... ........ B.......', -4, 0, .5)
+    return p
+
+
+@piece
+def herald_leavings():
+    """Somebody whistles in the wood, and from the other side somebody puts a hand on a drum."""
+    p = Piece('herald.leavings', 108, 4, 3, tail=3.5, level=-20, room_=dict(sec=1.8, dark=260, seed=55))
+    p.part('whistle', seq('E5:.5 A5:2 G5:.5 E5:1 | r:4 | r:4 |', bar=4), 0, -.5, .5, 70)
+    p.part('fiddle', seq('r:4 | A4:.5 C5:.5 B4:.5 G4:.5 A4:2 | E4:4 |', bar=4), 2, .25, .25, 86)
+    p.part('viol', seq('r:4 | A2:4 | A2+E3:4 |', bar=4), 0, -.1, .3, 80)
+    p.part('lute', seq('r:4 | r:2 A3+E4:2 | A2+E3+A3:4 |', bar=4), -2, .35, .3, 76)
+    p.drums({'D': 'dum', 'T': 'tak'}, '........ D.tT.tDt D.......', 0, 0, .25)
+    return p
+
+
 def check(p):
     """Finds notes a semitone apart that sound together for long enough to be a mistake."""
     ns = [(o.at, o.at + o.long * (.42 if "'" in o.how else 1), o.p, w[0]) for w in p.parts for o in w[1] if w[0] not in ('kit', 'trem', 'lute', 'harp', 'low', 'dulcimer') and o.p]

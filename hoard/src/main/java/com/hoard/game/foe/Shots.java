@@ -173,7 +173,8 @@ public final class Shots {
         else if (kind.equals("gold arrow")) {
             speed = 34;
             s.drop = 5;
-        } else if (kind.equals("ice")) {
+        } else if (kind.equals("gold shaft")) speed = 24;
+        else if (kind.equals("ice")) {
             speed = 18;
             s.drop = 6;
         } else if (kind.equals("firepot")) {

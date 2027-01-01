@@ -279,6 +279,22 @@ public final class Stage {
         }
     }
 
+    /**
+     * Water that stands where the map has none, and may rise and fall: a square of it with a height for every corner of its net, in rows from
+     * north to south. What of it lies under the ground is not seen, so it ends wherever it is let down into the floor.
+     */
+    public static final class Flood {
+        /** Its north-west corner, and how wide one mesh is. */
+        public double x, z;
+        public float mesh;
+        /** Meshes along each side, and (n + 1) * (n + 1) heights in the world. */
+        public int n;
+        public float[] high;
+        /** For each corner how white it is there, 0 to 1. */
+        public float[] white;
+    }
+
+    public final List<Flood> floods = new ArrayList<Flood>();
     public final List<Ring> rings = new ArrayList<Ring>();
     public final List<Mote> motes = new ArrayList<Mote>();
     public final List<Chip> chips = new ArrayList<Chip>();
@@ -315,5 +331,6 @@ public final class Stage {
         warnings.clear();
         chips.clear();
         rings.clear();
+        floods.clear();
     }
 }
