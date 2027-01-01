@@ -5,6 +5,7 @@ import com.hoard.engine.cast.Roles;
 import com.hoard.engine.land.Places;
 import com.hoard.game.Deeds;
 import com.hoard.game.Hoard;
+import com.hoard.game.Scenes;
 import com.hoard.game.fight.Blow;
 import com.hoard.game.fight.Fighter;
 import com.hoard.game.hero.Story;
@@ -463,7 +464,7 @@ public final class Siege {
         l.it.begin("raise");
         ladders.add(l);
         later(27, () -> {
-            Foes.noise(w, "hit.wood.heavy", HEAD, HEAD_Y, GAPS[gap], 2, .7f);
+            Foes.noise(w, "siege.ladder", HEAD, HEAD_Y, GAPS[gap], 2, 1);
             tell("ladder", HEAD, HEAD_Y, GAPS[gap], 1);
         });
     }
@@ -474,8 +475,7 @@ public final class Siege {
         if (!laddersDone(n) || booms < 5) {
             if (ticks % 130 == 100) {
                 booms++;
-                Foes.noise(w, "hit.stone.heavy", BARS, 114, 500.5, 2.6f, .45f);
-                Foes.noise(w, "hit.armour.heavy", BARS, 114, 500.5, 2.2f, .5f);
+                Foes.noise(w, "siege.ram", BARS, 114, 500.5, 2.6f, 1);
                 tell("boom", BARS, 114, 500.5, 1);
             }
             return;
@@ -487,14 +487,25 @@ public final class Siege {
         over++;
         if (over == 24) cheer();
         // It is over, and everybody thinks so. Then there is a sound that nobody of theirs can be making.
-        if (over == 130) tell("quiet");
-        if (over == 190) {
-            open = true;
-            tell("opens", BARS, 114, 500.5, 1);
-            Foes.noise(w, "spell.chain", BARS, 116, 500.5, 2.4f, .6f);
+        if (over != 130) return;
+        for (EntityPlayerMP p : us()) {
+            Scenes.play(p, "siege.gate", () -> {
+                if (now != this || stage != Stage.GATE) return;
+                opens();
+                bars(w, false);
+                won();
+            });
+            break;
         }
-        if (over == 250) bars(w, false);
-        if (over > 262) won();
+        // While one looks on, and a little after she has put her hand to it.
+        later(118, this::opens);
+    }
+
+    private void opens() {
+        if (open) return;
+        open = true;
+        tell("opens", BARS, 114, 500.5, 1);
+        Foes.noise(w, "siege.bars", BARS, 115, 500.5, 2.4f, 1);
     }
 
     private void wave(int i) {

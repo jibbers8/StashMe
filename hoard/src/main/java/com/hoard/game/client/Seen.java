@@ -451,6 +451,14 @@ final class Seen implements EntityFoe.Glimpse {
             else if (p == Blow.Prime.CHILLED) Dust.mote("flake", px, py, pz, Dust.off(.3), -.4, Dust.off(.3), .14, 0, 0xCFF2FF, .9, .8, .5, .2, .8);
             else Dust.mote("spark", px, py, pz, Dust.off(2), Dust.off(2), Dust.off(2), .2, -.3, 0xC9B4FF, 1, 1.8, 0, .5, .22);
         }
+        float[] light = role instanceof com.hoard.engine.cast.GildedLamp && motion.dead < 0 ? pose.mark("light") : null;
+        if (light != null) {
+            // Whoever carries a lamp lights the others by it, and the walls.
+            double[] l = world(light);
+            float beat = 1 + .08f * (float) Math.sin(motion.time * 11) + .05f * (float) Math.sin(motion.time * 23);
+            s.lamps.add(new Stage.Lamp(l[0], l[1], l[2], 1.9f * beat, 1.1f * beat, .42f * beat, 10));
+            s.motes.add(new Stage.Mote("glow", l[0], l[1], l[2], 2.1f * beat, 0, 1, .66f, .26f, .55f, 1.6f));
+        }
         if (p == Blow.Prime.BURNING) s.lamps.add(new Stage.Lamp(x, y + .2, z, .7f, .32f, .1f, 3.5f));
         if (now.broken > 0 && foe.kind.grand() && Reckon.near(net.minecraft.client.Minecraft.getMinecraft().thePlayer, foe)) com.hoard.game.client.ui.Glass.hint("{key.attack}  Finish it");
         if (now.broken > 0 && open()) mark(s, dt);

@@ -54,16 +54,19 @@ public final class Onslaught implements Eyes.Prop {
         open = t.getBoolean("open");
         if (what.equals("end")) {
             stage = null;
+            Music.siege(false);
             return;
         }
         if (what.equals("night")) woken = true;
         if (s != stage) woken = false;
         stage = s;
+        // Nothing but wind until the first ladder, and none of it again once they have gone. Whoever waits in the hall brings her own.
+        Music.siege(s == Siege.Stage.WALL || s == Siege.Stage.GATE || s == Siege.Stage.COURT);
         if (Math.abs(began - at) > .3 || what.equals("night")) began = at;
         if (stage == Siege.Stage.NIGHT && t.getInteger("t") > 0 && what.equals("stage") && line > 0) woken = true;
         if (what.equals("horn")) {
             // From over there, and then from the hill behind it.
-            Noises.far("foe.call", t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 2, 200);
+            Noises.far("siege.horn", t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), 2, 200);
         }
         if (what.equals("boom")) {
             double d = mc.thePlayer == null ? 99 : mc.thePlayer.getDistance(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
@@ -232,6 +235,7 @@ public final class Onslaught implements Eyes.Prop {
     /** Another game. */
     static void clear() {
         I.stage = null;
+        Music.siege(false);
         I.over.clear();
         I.dusk = I.line = 0;
         I.bars = 1;
