@@ -22,6 +22,9 @@ public class SettingsBoard extends Board {
 
         void set(int code);
 
+        /** Back to what it was at first. */
+        void usual();
+
         /** What else is on the same key, or null. */
         String clash();
     }
@@ -202,7 +205,7 @@ public class SettingsBoard extends Board {
         int cols = 2, cw = pw / cols;
         int most = Math.max(0, (keys.size() + cols - 1) / cols - rows);
         scroll = Math.max(0, Math.min(most, scroll));
-        String says = "Choose one, then press the key you want for it.";
+        String says = asking != null ? "Press the key you want. Delete puts back the first one." : "Choose one, then press the key you want for it.";
         for (int i = 0; i < rows * cols && i + scroll * cols < keys.size(); i++) {
             final KeyLine k = keys.get(i + scroll * cols);
             int kx = x + i % cols * cw, ky = y + i / cols * 17;
@@ -254,7 +257,9 @@ public class SettingsBoard extends Board {
     @Override
     public boolean key(char letter, int code) {
         if (asking == null) return false;
-        if (code != 1) asking.set(code);
+        // Delete is the way back. 1 is Esc, and changes nothing.
+        if (code == 211) asking.usual();
+        else if (code != 1) asking.set(code);
         asking = null;
         host.noise("ui.click", .6f, 1);
         return true;

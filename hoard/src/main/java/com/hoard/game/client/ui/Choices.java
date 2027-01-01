@@ -535,6 +535,11 @@ public final class Choices {
             }
 
             @Override
+            public void usual() {
+                set(k.getKeyCodeDefault());
+            }
+
+            @Override
             public String clash() {
                 if (k.getKeyCode() != 0) for (String[] o : KEYS) {
                     KeyBinding b = Controls.find(o[0]);
