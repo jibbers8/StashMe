@@ -75,16 +75,17 @@ public final class ShopPage extends Board {
         if (shop.equals("smith")) {
             Letters.PLAIN.draw(c, "Make better", x + 14, at, Inks.INK_FAINT);
             at += 12;
-            int cols = (lw - 10) / 21, i = 0;
+            // Closer together when there are many, or nothing is left for the wall.
+            int wide = bag.weapons.size() > 14 ? 18 : 21, pip = wide == 18 ? 3 : 4, cols = (lw - 10) / wide, i = 0;
             for (final String id : bag.weapons.keySet()) {
-                int gx = x + 14 + i % cols * 21, gy = at + i / cols * 25;
+                int gx = x + 14 + i % cols * wide, gy = at + i / cols * (wide + 4);
                 i++;
-                spot("up:" + id, gx, gy, 20, 24, () -> raise(id));
-                Parts.thing(c, "weapon." + id, gx, gy, 20, warm("up:" + id), false, false);
+                spot("up:" + id, gx, gy, wide - 1, wide + 3, () -> raise(id));
+                Parts.thing(c, "weapon." + id, gx, gy, wide - 1, warm("up:" + id), false, false);
                 int l = bag.level(id);
-                for (int k = 0; k < Weapon.MOST; k++) c.fill(gx + 1 + k * 4, gy + 21, 3, 2, k < l ? Inks.WAX : 0x50836A54);
+                for (int k = 0; k < Weapon.MOST; k++) c.fill(gx + 1 + k * pip, gy + wide, pip - 1, 2, k < l ? Inks.WAX : 0x50836A54);
             }
-            at += Math.max(1, (i + cols - 1) / cols) * 25 + 4;
+            at += Math.max(1, (i + cols - 1) / cols) * (wide + 4) + 4;
             Letters.PLAIN.draw(c, "On the wall", x + 14, at, Inks.INK_FAINT);
             at += 12;
         }
