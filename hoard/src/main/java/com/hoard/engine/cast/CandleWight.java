@@ -64,13 +64,17 @@ public final class CandleWight extends Human {
             chestBone.box(i * 5 - 1, 12.4, -1, 2, i > 0 ? 3 : 2, 2, wax);
             flame(chestBone, i > 0 ? "flameA" : "flameB", i * 5, i > 0 ? 15.4 : 14.4, 0, 1, 0xFF9A2E, 0xFFE39A).joined();
         }
-        // The snuffer: a shaft as long as he is, with a brass bell on the end of an arm.
+        // The snuffer: a shaft as long as he is, with a tall brass cone on the end of an arm.
         Model.Bone s = model.get("handR").bone("snuffer", 0, 0, 0);
         Coat pole = Coat.shaft(Coat.ramp(0x4A3630));
         s.box(-.5, -.5, -20, 1, 1, 36, pole).over(-.5, -.5, -4, 1, 1, 8, .35, Coat.leather(DARK)).box(-1, -1, 15, 2, 2, 2, gold).box(-1, -1, -21, 2, 2, 3, gold).box(-.5, 1, -23, 1, 2, 5, gold).box(-.5, -1, -24, 1, 3, 1, gold);
-        Model.Bone b = s.bone("bell", 0, -1, -23.5);
-        b.box(-1, -1, -1, 2, 1, 2, gold).box(-1.5, -3, -1.5, 3, 2, 3, gold).box(-2.5, -5, -2.5, 5, 2, 5, gold).box(-3.5, -7, -3.5, 7, 2, 7, gold.side(Paint.DOWN, Coat.flat(Coat.ramp(0x1C1512))));
-        model.mark("tip", b, 0, -5, 0).mark("root", s, 0, 0, -12).mark("bell", b, 0, -7, 0).mark("eyes", headBone, 0, 4, -5).mark("mouth", headBone, 0, 1, -5).mark("crown", headBone, 0, 13, 0).mark("weak", chestBone, 0, 8, -3.2);
+        snuffer = s.index;
+        Model.Bone b = s.bone("cone", 0, -1, -23.5);
+        // One looks into it as he comes: a rim worn bright, soot, and the last one he put out, which has not quite understood.
+        Coat cup = gold.ink("kre", 0x1C1512, 0x5A2216, 0xD0FF8A2E).on(Paint.DOWN, 0, 0, "55555", "5krk4", "5rer4", "5krk3", "54433");
+        b.box(-1, -2, -1, 2, 2, 2, gold).box(-1.5, -5, -1.5, 3, 3, 3, gold).box(-2.5, -8, -2.5, 5, 3, 5, cup);
+        gasp = b.bone("gasp", 0, -7.8, 0).joined().box(-1.5, -1, -1.5, 3, 1, 3, Coat.glow(0xFF9A2E, 190)).box(-.5, -2, -.5, 1, 1, 1, Coat.glow(0xFFE39A, 235)).index;
+        model.mark("tip", b, 0, -5, 0).mark("root", s, 0, 0, -12).mark("cone", b, 0, -8, 0).mark("eyes", headBone, 0, 4, -5).mark("mouth", headBone, 0, 1, -5).mark("crown", headBone, 0, 13, 0).mark("weak", chestBone, 0, 8, -3.2);
         for (int i = 0; i < OUT.length; i++) lights[i] = model.get(OUT[i]).index;
         ready();
         legs(4, 1.5);
@@ -78,20 +82,20 @@ public final class CandleWight extends Human {
         limbs.get(footL).readyFront = 3;
         limbs.get(footR).readyFront = -2.5f;
         readyTurn = -16;
-        arms(hand(7, 2, -4, 0, 84, 0), hand(6.5, 5, -6, 24, 44, 0), hand(7.5, 3, -2, 10, 30, 0), hand(-6.5, -1.5, -2, 0, 0, 0), hand(-6, 6, -7, 0, 30, 0), hand(-7, 3, -2, 0, 0, 0));
+        arms(hand(9.5, 2, -4, 0, 84, 0), hand(6.5, 5, -6, 24, 44, 0), hand(7.5, 3, -2, 10, 30, 0), hand(-6.5, -1.5, -2, 0, 0, 0), hand(-6, 6, -7, 0, 30, 0), hand(-7, 3, -2, 0, 0, 0));
         twoHands("snufferR", 0, 0, 9, 1);
         hangSkirts(15);
         hangCloak(8);
         dangle("sleeveR", 0, -6, 0, 40, 5, 280, 60);
         dangle("sleeveL", 0, -6, 0, 40, 5, 280, 60);
-        dangle("bellR", 0, -6, 0, 40, 2.4, 300, 60);
+        dangle("coneR", 0, -7, 0, 40, 2.4, 300, 60);
         behind(.04, "head");
         size = new Size(.8, 2.4, 2.05).part("head", -4.5, -1, -5.5, 9, 14, 9, 1.6).part("chest", -5, 0, -4, 10, 13, 8, 1).part("hip", -5, -15, -4, 10, 18, 8, .8);
 
-        // The bell end, once round, flat.
+        // The brass end, held out to the side where one sees it, and then once round, flat.
         act(new Act("swipe", .75, .92, 1.6, 3.4, 150).going(.62, .86, .5))
-                .key(.3, "chest 4 -40 0 | hip 0 -18 0 | hip+ .6 -1 2 | head -2 40 0 | handR@ 9 9 4 -40 26 0 | #grip 0")
-                .key(.6, "chest 6 -56 0 | hip 0 -26 0 | hip+ 1 -1.8 3 | head -2 54 0 | handR@ 8 11 7 -70 24 0 | footL@ 0 1 -2 | jaw -12 0 0")
+                .key(.3, "chest 4 -40 0 | hip 0 -18 0 | hip+ .6 -1 2 | head -2 40 0 | handR@ 9 9 1 -22 28 0 | #grip 0")
+                .key(.6, "chest 6 -56 0 | hip 0 -26 0 | hip+ 1 -1.8 3 | head -2 54 0 | handR@ 8.5 11 0 -28 32 0 | footL@ 0 1 -2 | jaw -12 0 0")
                 .key(.77, 'i', "chest -4 0 2 | hip -4 4 0 | hip+ 0 -1.6 -2 | head 4 0 0 | handR@ 7 7 -9 -6 2 60 | #grip -1 | handL@ -9 6 0 0 20 0 | footL@ 0 0 -10 | footR@ 0 0 0 | jaw -26 0 0")
                 .key(.88, 'l', "chest -6 42 6 | hip -4 22 0 | hip+ -1 -1.6 -2.6 | head 4 -34 0 | handR@ 0 7 -11 60 0 70 | footR@ 0 0 -2 0 -20")
                 .key(1, 'o', "chest -4 62 8 | hip -2 32 0 | hip+ -1.4 -1.4 -2.6 | head 4 -52 0 | handR@ -6 8 -8 104 6 70 | handL@ -10 6 4 40 20 0 | #grip -1")
@@ -128,11 +132,20 @@ public final class CandleWight extends Human {
 
     private static final String[] OUT = {"flameA", "flame6", "flame3", "flame5", "flame0", "flameB", "flame4", "flame2", "flame1"};
     private final int[] lights = new int[OUT.length];
+    private final int gasp, snuffer;
 
     /** One after the other his candles go out while we are in him, and with the last of them so does he. Three are out already when he goes down on his knees. */
     @Override
     protected void after(Pose p, Motion m, State s) {
+        // The shaft has to be where the right hand has just gone before the left can find it.
+        p.settle(snuffer);
         super.after(p, m, s);
+        // They stand up on him when he draws back. For the snuffer they duck instead, and what they give goes up into the cone.
+        float w = Bones.winding(m);
+        boolean takes = m.act != null ? m.act.name.equals("snuff") : m.was != null && m.was.name.equals("snuff");
+        for (int l : lights) Bones.grow(p, l, takes ? 1 - .45f * w : 1 + .5f * w, takes ? 1 - .7f * w : 1 + 2.1f * w, takes ? 1 - .45f * w : 1 + .5f * w);
+        float in = takes ? w * (1 + .1f * wave(m.time * 6.1)) : 0;
+        Bones.grow(p, gasp, 1.5f * in, 1.6f * in, 1.5f * in);
         float t = ending(m);
         if (t < 0 && m.broken <= 0 && m.dead < 0) return;
         // His crown towards us, so that we can see it happen.

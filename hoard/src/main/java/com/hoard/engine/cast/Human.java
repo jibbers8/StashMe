@@ -64,11 +64,30 @@ public abstract class Human extends Biped {
 
     /** A shoulder: a cap and two lames under it. */
     protected void pauldrons(Coat plate, int wide, double grow) {
-        both("arm", b -> {
+        for (int i = 1; i >= -1; i -= 2) {
+            Model.Bone b = pad(i);
             b.over(-wide / 2.0 + .5, -.5, -wide / 2.0, wide, 3, wide, grow, 0, 0, -10, plate);
             b.over(-wide / 2.0 + 1.2, -2, -wide / 2.0 + .5, wide - 1, 2, wide - 1, grow, 0, 0, -6, plate.shade(-1));
-        });
+        }
     }
+
+    /** What lies on a shoulder, 1 the right, -1 the left: it hangs from the chest and goes half of the way with the arm, and does not roll with it. */
+    protected Model.Bone pad(int i) {
+        if (model.has(i > 0 ? "padR" : "padL")) return model.get(i > 0 ? "padR" : "padL");
+        Model.Bone a = model.get(i > 0 ? "armR" : "armL");
+        return chestBone.side(i, "pad", a.x * i, a.y, a.z).joined();
+    }
+
+    private void follows(com.hoard.engine.model.Pose p, int pad, int arm) {
+        if (pad < 0) return;
+        float[] c = p.at[chestBone.index], a = p.at[arm];
+        // The arm's down, in the space of the chest.
+        float x = -(c[0] * a[4] + c[1] * a[5] + c[2] * a[6]), y = -(c[4] * a[4] + c[5] * a[5] + c[6] * a[6]), z = -(c[8] * a[4] + c[9] * a[5] + c[10] * a[6]), d = Math.max(.25f, -y);
+        p.set[pad * 9] = Math.max(-.6f, Math.min(.6f, .5f * (float) Math.atan2(-z, d)));
+        p.set[pad * 9 + 2] = Math.max(-.8f, Math.min(.8f, .5f * (float) Math.atan2(x, d)));
+    }
+
+    private int padR = -2, padL, armR, armL;
 
     /** Plate skirts over the thighs. */
     protected void tassets(Coat plate, int w, int h) {
@@ -94,6 +113,14 @@ public abstract class Human extends Biped {
     @Override
     protected void after(com.hoard.engine.model.Pose p, Motion m, State s) {
         super.after(p, m, s);
+        if (padR == -2) {
+            padR = find("padR");
+            padL = find("padL");
+            armR = find("armR");
+            armL = find("armL");
+        }
+        follows(p, padR, armR);
+        follows(p, padL, armL);
         if (!model.has("skirt")) return;
         if (skirt < 0) {
             skirt = model.get("skirt").index;

@@ -8,19 +8,31 @@ import com.hoard.engine.model.Pose;
 public class BonesArcher extends Bones {
     private static final float[] DRAWN = {5, 10, -2.6f}, OUT = {-9, 10, -8};
     private Bow bow;
+    private final int point;
     private int draw, nock;
 
     public BonesArcher() {
-        super("bones archer");
+        super("bones archer", true);
         Coat hood = Coat.cloth(Coat.ramp(0x4E5640));
-        headBone.over(-4, 0, -5, 8, 9, 8, .8, hood.on(com.hoard.engine.model.Paint.NORTH, 0, 0, "44444444", "33333333", "3______3", "2______2", "2______2", "2______2", "1______1", "1______1", "________").side(com.hoard.engine.model.Paint.DOWN, NOTHING).torn(1));
+        headBone.over(-4, 1, -5, 8, 7, 8, .5, hood.on(com.hoard.engine.model.Paint.NORTH, 0, 0, "44444444", "3______3", "2______2", "2______2", "1______1", "1______1", "________").side(com.hoard.engine.model.Paint.DOWN, NOTHING).torn(1));
         chestBone.over(-5, 7, -3, 10, 4, 6, .9, hood.torn(2));
-        headBone.box(-2, 5, 3.6, 4, 4, 3, -30, 0, 0, hood.shade(-1));
+        // Its point goes back in three pieces, each lower than the last.
+        headBone.box(-3, 7.6, -3.5, 6, 3, 6, -14, 0, 0, hood).box(-2, 9, 0, 4, 3, 5, -32, 0, 0, hood).box(-1, 9, 4, 2, 2, 4, -58, 0, 0, hood.shade(-1));
         Model.Bone quiver = chestBone.bone("quiver", 2, 5, 3.8).turned(0, 0, -20);
         quiver.box(-1.5, -5, -1, 3, 9, 3, Coat.leather(DARK));
-        for (int i = 0; i < 3; i++) quiver.box(-1.4 + i, 4, -.8 + i % 2, 1, 2 + i % 2, 1, Coat.bone(BONE));
+        for (int i = 0; i < 4; i++) quiver.box(-2 + i, 3.5, -.5, 1, 6 + i % 2 * 2, 1, 0, 0, 12 - i * 8, Coat.bone(BONE)).box(-3 + i * 1.7, 9 + i % 2 * 2, -1.5, 1, 1, 2, Coat.bone(BONE));
         bow = new Bow(model, model.get("handL"), model.get("handR"), Coat.bone(OLD_BONE), Coat.leather(DARK), Coat.fur(WEED), 15);
+        // The point of it, sharpened on a stair for eleven years, takes the light as it is drawn.
+        point = model.get("arrowR").bone("point", 0, 0, -20).joined().box(-.5, -.5, -3, 1, 1, 3, Coat.glow(0xD8FFF4, 220)).over(-.5, -1, -1, 1, 2, 2, .2, Coat.glow(WISP, 170)).index;
         model.mark("tip", model.get("arrowR"), 0, 0, -19);
+        // Stooped and dragging its feet until there is something to shoot at; then it remembers how one stands.
+        hunch = 15;
+        readyHunch = 2;
+        runHunch = 27;
+        walkLift = 1.1f;
+        bob = 1;
+        sway = 1.1f;
+        twist = 7;
         finish();
     }
 
@@ -29,6 +41,11 @@ public class BonesArcher extends Bones {
         draw = dial("draw");
         nock = dial("nock");
         super.finish();
+        // At rest the bow lies across him, clear of the ground, and is seen to be one.
+        float[] h = hanging(handL);
+        h[1] = -.5f;
+        h[2] = -2.5f;
+        h[5] = 50;
         readyTurn = -34;
         limbs.get(footL).readyFront = 3.5f;
     }
@@ -73,6 +90,8 @@ public class BonesArcher extends Bones {
     protected void after(Pose p, Motion m, State s) {
         super.after(p, m, s);
         float d = Math.max(s.dial(draw), m.act == null ? Ease.over(m.aim, .3f, .6f) : 0);
+        float k = winding(m);
+        grow(p, point, k, k, k);
         bow.bend(p, limbs.get(handR).c, d, s.dial(nock) > .5f || m.act == null && m.aim > .1f, s.point);
     }
 }

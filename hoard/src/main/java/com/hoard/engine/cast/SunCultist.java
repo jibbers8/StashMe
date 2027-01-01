@@ -46,7 +46,7 @@ public final class SunCultist extends Plated {
         model.mark("tip", l, 0, 0, -33).mark("root", l, 0, 0, -21).mark("eyes", headBone, 0, 4.5, -5).mark("mouth", headBone, 0, 2, -5);
         ready();
         legs(4, 1.5);
-        stance(1, 9);
+        stance(1, 7);
         hangSkirts(9);
         hangCloak(5);
         dangle("pennonR", 0, -7, 0, 20, 3, 240, 90);

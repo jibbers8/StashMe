@@ -3,14 +3,23 @@ package com.hoard.engine.cast;
 import com.hoard.engine.model.Coat;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
+import com.hoard.engine.model.Pose;
 
 /** A knight who went after Dirge and is still on duty. Half his plate, none of his flesh, all of his training. */
 public class Bones extends Human {
     static final int[] RUSTED = Coat.ramp(0x6E7276), RED_RUST = Coat.ramp(0x74503E, .8), MUD = Coat.ramp(0x4E4A3A), WEED = Coat.ramp(0x4E6A44), PALE = Coat.ramp(0x6A8A94), BLEACHED = Coat.ramp(0xD2C49A);
 
+    /** What is left of them that sees. */
+    static final int WISP = 0x9BE8D8;
+    private int gleam = -1;
+    private final int wake;
+    private final int[] glare = new int[2];
+
     public Bones() {
-        this("bones");
+        this("bones", false);
         sword("handR", 17, plate(), Coat.plate(BRASS).patches(4, true, Coat.flat(RED_RUST)), Coat.leather(DARK), true);
+        // Light creeps up the wet of the blade from the guard. When it is at the point, he lets go.
+        gleam = model.get("swordR").bone("gleam", 0, 0, -4).joined().over(-.5, -.5, -18, 1, 1, 18, .14, Coat.glow(WISP, 170)).index;
         finish();
     }
 
@@ -18,11 +27,17 @@ public class Bones extends Human {
         return Coat.plate(RUSTED).patches(5, true, Coat.flat(RED_RUST));
     }
 
-    protected Bones(String name) {
+    /** bow: the one with the bow. He had no armour to begin with, and has been shooting off his own ribs. */
+    protected Bones(String name, boolean bow) {
         super(name);
         restless = .35f;
         breath = 0;
-        hunch = 7;
+        // He marches. Nobody has told him that he may stop.
+        hunch = 3;
+        walkLift = 3.2f;
+        bob = .4f;
+        sway = .2f;
+        twist = 3;
         readyHunch = 9;
         runHunch = 20;
         Coat bone = Coat.bone(BLEACHED), low = bone.patches(4, true, Coat.bone(MUD)), plate = plate();
@@ -31,33 +46,42 @@ public class Bones extends Human {
         both("leg", b -> b.box(-1, -5.5, -1, 2, 6, 2, bone).box(-1.5, -6, -1.5, 3, 1, 3, bone));
         both("shin", b -> b.box(-1, -5, -1, 2, 5, 2, low));
         both("foot", b -> b.box(-1.5, -1.5, -3.5, 3, 2, 5, low));
-        ribs(bone, 8, 1, 4, 5);
+        if (bow) {
+            // The lower two pairs are spent. What is left of them are stumps.
+            ribs(bone, 8, 5, 2, 5);
+            for (int i = -1; i <= 1; i += 2) for (int y = 1; y < 5; y += 2) chestBone.box(i > 0 ? 1 : -2, y, 0, 1, 1, 1, bone.shade(-1));
+        } else ribs(bone, 8, 1, 4, 5);
         // A strap across what is open: nothing else is holding the rest on.
         chestBone.over(.9, 7.6, -2.5, 3, 1, 5, .5, Coat.leather(DARK));
         both("arm", b -> b.box(-1, -5, -1, 2, 6, 2, bone));
         both("fore", b -> b.box(-1, -4, -.5, 1, 4, 1, bone).box(.2, -4, -.5, 1, 4, 1, bone.shade(-1)));
         both("hand", b -> b.box(-1.5, -1.5, -1.5, 3, 3, 3, bone.on(Paint.NORTH, 0, 0, "...", "1.1", "...")));
         chestBone.box(-1, 9, -1, 2, 2, 2, bone.shade(-1));
-        skull(Coat.bone(BONE), 0x9BE8D8, true);
+        skull(Coat.bone(BONE), WISP, true);
         // What he still has on: half a breastplate, so that one side of him is open to the weather, one shoulder, a helm with the visor torn away, a greave.
-        chestBone.over(-4, 3, -2.5, 5, 7, 5, .55, plate.on(Paint.NORTH, 0, 0, "4444_", "....1", "...1_", "....1", "...1_", "..1__", "11___").on(Paint.SOUTH, 0, 0, "_4444", "1....", "_1...", "1....", "__1..", "__111", "_____").side(Paint.EAST, NOTHING).on(Paint.DOWN, 0, 0, "_____", "_____", "_____", "_____", "_____"));
+        if (!bow) chestBone.over(-4, 3, -2.5, 5, 7, 5, .55, plate.on(Paint.NORTH, 0, 0, "4444_", "....1", "...1_", "....1", "...1_", "..1__", "11___").on(Paint.SOUTH, 0, 0, "_4444", "1....", "_1...", "1....", "__1..", "__111", "_____").side(Paint.EAST, NOTHING).on(Paint.DOWN, 0, 0, "_____", "_____", "_____", "_____", "_____"));
         chestBone.over(-3.5, 9.3, -2, 7, 1, 4, .7, Coat.mail(RUSTED));
-        model.get("armR").over(-2, -.5, -2.5, 5, 3, 5, .3, 0, 0, -10, plate).over(-1.5, -2, -2, 4, 2, 4, .3, 0, 0, -6, plate.shade(-1));
+        if (!bow) pad(1).over(-2, -.5, -2.5, 5, 3, 5, .3, 0, 0, -10, plate).over(-1.5, -2, -2, 4, 2, 4, .3, 0, 0, -6, plate.shade(-1));
         model.get("foreR").over(-1, -4, -1, 2, 4, 2, .7, plate.band(1, 1, plate.shade(-2)));
-        model.get("shinL").over(-1, -4, -1, 2, 5, 2, .6, plate).over(-1.5, -.6, -2, 3, 2, 3, .2, plate.shade(1));
-        Coat helm = plate.on(Paint.NORTH, 0, 0, "5444443.", "3______2", "________", "________", "________");
-        headBone.over(-4, 3, -5, 8, 5, 8, .5, helm.side(Paint.DOWN, NOTHING)).over(-3, 7.7, -4, 6, 1, 6, .4, plate).over(-.5, 8.4, -4.5, 1, 1, 7, .2, plate.shade(1));
-        headBone.over(-4, .5, -1, 8, 3, 4, .5, plate.shade(-1).side(Paint.DOWN, NOTHING).side(Paint.NORTH, NOTHING).torn(1));
+        if (!bow) model.get("shinL").over(-1, -4, -1, 2, 5, 2, .6, plate).over(-1.5, -.6, -2, 3, 2, 3, .2, plate.shade(1));
+        if (!bow) {
+            Coat helm = plate.on(Paint.NORTH, 0, 0, "5444443.", "3______2", "________", "________", "________");
+            headBone.over(-4, 3, -5, 8, 5, 8, .5, helm.side(Paint.DOWN, NOTHING)).over(-3, 7.7, -4, 6, 1, 6, .4, plate).over(-.5, 8.4, -4.5, 1, 1, 7, .2, plate.shade(1));
+            headBone.over(-4, .5, -1, 8, 3, 4, .5, plate.shade(-1).side(Paint.DOWN, NOTHING).side(Paint.NORTH, NOTHING).torn(1));
+        }
         // His colours, eleven years under water.
         Coat surcoat = Coat.cloth(PALE).ink("w", 0xB8B49C);
         hipBone.over(-3.5, 1, -2, 7, 2, 4, .5, Coat.leather(DARK).ink("b", 0xBC8C3A).on(Paint.NORTH, 3, 0, "bb"));
         Model.Bone tab = hipBone.bone("tab", 0, 1, -2.7), tail = hipBone.bone("tabard", 0, 1, 2.7);
-        tab.over(-3, -8, -.5, 6, 9, 1, .05, surcoat.on(Paint.NORTH, 1, 1, ".ww.", "wwww", ".ww.", ".ww.").torn(3));
+        tab.over(-3, -8, -.5, 6, 9, 1, .05, surcoat.on(Paint.NORTH, 1, 1, "w.ww", "wwww", ".ww.", ".w..", "w.w.").torn(3));
         tail.over(-3.5, -9, -.5, 7, 10, 1, .05, surcoat.shade(-1).torn(4));
         // Weed where the current left it.
         Coat weed = Coat.fur(WEED);
         chestBone.box(-4.8, 4, -3.4, 1, 6, 1, 0, 0, 6, weed).box(-3.6, 6, -3.5, 1, 4, 1, weed.shade(-1));
         headBone.box(2.4, 2, -5.8, 1, 5, 1, weed);
+        // And what wakes behind the ribs when he draws back. At other times one looks straight through him.
+        wake = chestBone.bone("wake", 0, 5, -.7).joined().box(-2, -2.5, -.5, 4, 5, 1, Coat.glow(WISP, 130)).index;
+        for (int i = 0; i < 2; i++) glare[i] = headBone.bone("glare" + i, i == 0 ? 1.5 : -1.5, 4, -5).joined().box(-.5, -.5, -.5, 1, 1, 1, Coat.glow(0xD8FFF4, 235)).index;
         model.mark("eyes", headBone, 0, 4, -5).mark("mouth", headBone, 0, 1, -5);
     }
 
@@ -76,6 +100,35 @@ public class Bones extends Human {
         size = new Size(.7, 1.9, 1.65).part("head", -4, -1, -5.5, 8, 10, 9, 1.6).part("chest", -4.5, 0, -3, 9, 11, 6, 1).part("hip", -3.5, -12, -2.5, 7, 15, 5, .8);
         moves();
         rise();
+    }
+
+    /** 0 to 1: how far it has drawn back for a blow. It is gone again as soon as the blow is. Nothing for getting up, roaring and the like. */
+    static float winding(Motion m) {
+        if (m.dead >= 0 || m.broken >= 1) return 0;
+        float k = winding(m.act, m.actTime);
+        if (m.act == null) k = winding(m.was, m.wasTime) * m.wasLeft;
+        return k * (1 - Math.max(0, m.broken));
+    }
+
+    private static float winding(Act a, float t) {
+        if (a == null || a.reach <= 0 || a.strike >= a.end || a.name.equals("end") || a.name.equals("parry")) return 0;
+        return t < a.strike ? Ease.over(t, a.strike * .1f, a.strike * .85f) : 1 - Ease.over(t, a.strike, a.spent + .1f);
+    }
+
+    /** So many times as wide, high and deep as it was made; never quite nothing. */
+    static void grow(Pose p, int bone, float x, float y, float z) {
+        p.set[bone * 9 + 6] *= Math.max(.001f, x);
+        p.set[bone * 9 + 7] *= Math.max(.001f, y);
+        p.set[bone * 9 + 8] *= Math.max(.001f, z);
+    }
+
+    @Override
+    protected void after(Pose p, Motion m, State s) {
+        super.after(p, m, s);
+        float k = winding(m), shiver = k * (1 + .12f * wave(m.time * 7.3));
+        grow(p, wake, shiver, shiver, k);
+        for (int g : glare) grow(p, g, 1.9f * k, 1.5f * k, 1.3f * k);
+        if (gleam >= 0) grow(p, gleam, k > 0 ? 1 : 0, k > 0 ? 1 : 0, k);
     }
 
     /** Up out of the mud: a hand, then the rest of him. */

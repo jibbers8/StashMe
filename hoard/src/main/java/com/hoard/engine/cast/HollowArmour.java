@@ -3,6 +3,7 @@ package com.hoard.engine.cast;
 import com.hoard.engine.model.Coat;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
+import com.hoard.engine.model.Pose;
 
 /** The Forge Guard's plate, still on duty. The men went home when the fire did; there is only a draught in it now. */
 public class HollowArmour extends Plated {
@@ -15,6 +16,12 @@ public class HollowArmour extends Plated {
         super("hollow armour");
         restless = .15f;
         breath = .4f;
+        // All that steel and nobody in it: it goes along level, like something carried.
+        bob = .25f;
+        runBob = .5f;
+        sway = .1f;
+        twist = 2;
+        walkLift = 1.3f;
         Coat plate = Coat.plate(BLACKED), trim = Coat.plate(COPPER), rime = RIME, cloth = Coat.cloth(Coat.ramp(0x7A3428, .85));
         joints(13, 2.8, 3, 6.4, 8, 5.5, 5.5, 11, -.5);
         // Nothing at the waist but light.
@@ -32,6 +39,8 @@ public class HollowArmour extends Plated {
         chestBone.box(-2.5, 9.6, -2, 5, 1, 4, Coat.glow(DRAUGHT, 110));
         chestBone.over(-4, 4, -4.5, 8, 5, 1, .2, plate.shade(1)).box(-.5, 1, -4.6, 1, 9, 1, trim).box(-3, 0, -3.2, 6, 1, 6, plate.shade(-1));
         chestBone.over(-5, 9.4, -3.5, 10, 1, 7, .4, trim.open());
+        // What holds the helm up. It stands higher the more it is about to do.
+        draught = chestBone.bone("draught", 0, 10.4, -.3).joined().box(-2, 0, -2, 4, 5, 4, Coat.glow(DRAUGHT, 150)).box(-1, 0, -2.4, 2, 5, 1, Coat.glow(0xD6F2FF, 220)).index;
         // The mark of the forge: a hammer.
         chestBone.box(-1.5, 6, -5, 3, 2, 1, trim.shade(1));
         pauldrons(plate.band(2, 1, trim), 6, .5);
@@ -42,13 +51,22 @@ public class HollowArmour extends Plated {
         helm(plate, trim);
         // Frost, on everything that faces up.
         headBone.box(-2.4, 8.8, 0, 3, 1, 3, rime);
-        model.get("armL").box(-1.6, 2.6, -2.6, 3, 1, 5, 0, 0, 10, rime).box(-2.6, 2.2, -1, 1, 1, 3, 0, 0, 10, rime);
+        pad(-1).box(-1.6, 2.6, -2.6, 3, 1, 5, 0, 0, 10, rime).box(-2.6, 2.2, -1, 1, 1, 3, 0, 0, 10, rime);
         chestBone.box(2, 10.6, 1.4, 3, 1, 2, rime);
         greatsword(24, 5, Coat.plate(STEEL).patches(6, true, rime), trim, Coat.leather(DARK));
         model.mark("eyes", headBone, 0, 4.5, -5).mark("mouth", headBone, 0, 2, -5).mark("weak", chestBone, 0, 6, -4.6);
         ready();
         legs(4.5, 2);
-        stance(1, 6);
+        // By the drill book: the blade up across the front, both hands on it in the middle, one shoulder towards whoever it is.
+        arms(hand(7, -1, -3, 8, -34, 0), hand(2, 5, -9.4, -30, 50, 0), hand(2, 4, -8.5, -28, 54, 0), hand(-6.5, -1.5, -2, 0, 0, 0), hand(-5, 3, -7, 0, 20, 0), hand(-6, 2, -4, 0, 0, 0));
+        readyTurn = -22;
+        limbs.get(footL).readyFront = 3.5f;
+        limbs.get(footR).readyFront = -3;
+        limbs.get(footR).readyOut = 1.6f;
+        limbs.get(footL).readyOut = .8f;
+        twoHands("bladeR", 0, 0, 6, 1);
+        blade = model.get("bladeR").index;
+        armL = model.get("armL").index;
         dangle("skirt", 0, -9, 0, 40, 4, 300, 56);
         dangle("train", 0, -9, 0, 36, 4, 300, 62);
         behind(.09, "head");
@@ -57,6 +75,40 @@ public class HollowArmour extends Plated {
         sweep(.7, 1.5, 3, 1, .5);
         thrust(.72, 1.45, 3.7, 1, 1.3);
         ended(1);
+    }
+
+    private final int draught, blade, armL;
+
+    /** Its helm goes up on the draught as it draws back, and claps down with the blow. */
+    @Override
+    protected void after(Pose p, Motion m, State s) {
+        // The shaft has to be where the right hand has just gone before the left can find it.
+        p.settle(blade);
+        super.after(p, m, s);
+        lend(this, p, m, s, blade, armL, handL, 6, 11, 2.5f);
+        float k = Bones.winding(m);
+        Bones.grow(p, draught, k > 0 ? 1 : 0, k * (1 + .06f * wave(m.time * 8)), k > 0 ? 1 : 0);
+        move(p, head, 0, 3.4f * k, 0);
+    }
+
+    /** There is nobody in the sleeve, so the shoulder itself can come a little way to where the hand has to be: on the shaft, this far down it. What is out of reach even so it takes hold of close under the other fist. */
+    static void lend(Human who, Pose p, Motion m, State s, int shaft, int arm, int hand, float half, float reach, float most) {
+        float much = Ease.clamp(s.ready + s.dial(who.dial("grip"))) * (1 - s.dead) * (1 - Ease.clamp(m.broken));
+        if (much <= 0) return;
+        float[] c = p.at[who.chest];
+        com.hoard.engine.model.Model.Bone b = who.model.bones.get(arm);
+        float[] at = com.hoard.engine.M4.point(c, b.x, b.y, b.z, s.point);
+        float x = at[0], y = at[1], z = at[2];
+        float[] l = p.at[shaft];
+        float all = (reach + most) * (reach + most), ox = l[12] - x, oy = l[13] - y, oz = l[14] - z, on = ox * l[8] + oy * l[9] + oz * l[10], in = on * on - ox * ox - oy * oy - oz * oz + all;
+        half = Math.max(2 + half * .36f, Math.min(half, -on + (float) Math.sqrt(Math.max(0, in))));
+        at = com.hoard.engine.M4.point(l, 0, 0, half, s.point);
+        x = at[0] - x;
+        y = at[1] - y;
+        z = at[2] - z;
+        float far = (float) Math.sqrt(x * x + y * y + z * z), by = Math.max(0, Math.min(most, far - reach)) * much / far;
+        move(p, arm, (c[0] * x + c[1] * y + c[2] * z) * by, (c[4] * x + c[5] * y + c[6] * z) * by, (c[8] * x + c[9] * y + c[10] * z) * by);
+        who.hold(p, s, hand, shaft, 0, 0, half, much);
     }
 
     private void helm(Coat plate, Coat trim) {
