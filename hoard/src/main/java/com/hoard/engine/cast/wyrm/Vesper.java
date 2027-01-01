@@ -607,7 +607,7 @@ public final class Vesper extends Beast {
 
     private static Part[] parts0() {
         java.util.List<Part> l = new java.util.ArrayList<Part>();
-        for (int i = 0; i < 4; i++) l.add(new Part("crest" + (i + 1), "crest" + (i + 1), -16, -2, -4, 16, 30 - i * 3, 9, 1.6, .10, shed(i)));
+        for (int i = 0; i < 4; i++) l.add(new Part("crest" + (i + 1), "crest" + (i + 1), -16, -2, -4, 16, 30 - i * 3, 9, 1.3, .10, shed(i)));
         l.add(new Part("mouth", "gorge", -5, -4, -30, 5, 4, 5, 2, 0, null));
         l.add(new Part("head", "head", -9, -7, -52, 9, 9, 3, 1.3, 0, null));
         l.add(new Part("jaw", "jaw", -7, -7, -47, 7, 1, 2, 1.1, 0, null));

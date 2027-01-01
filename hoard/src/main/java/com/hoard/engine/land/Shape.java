@@ -214,11 +214,12 @@ final class Shape {
                 h = Terrain.mix(60.4f, h, Terrain.smooth(5, 22, round));
             }
             // Kiln's mountain comes down in one face behind his yard, with room inside it for two halls and a furnace. Beside the yard it stands forward in buttresses
-            if (x > 470 && x < 660 && z > 28 && z < 186) {
+            if (x > 470 && x < 660 && z < 186) {
                 double beside = Math.max(0, Math.abs(x - 565) - 23), out = Math.max(0, Math.max(Math.abs(x - 565) - 46, 84 - z)) + (Noise.layers(x / 17.0, z / 17.0, 3, 84) - .5) * 12;
                 double front = 158.6 + Math.min(13, beside * .9) + (beside > 0 ? (Noise.layers(x / 11.0, 7.3, 2, 86) - .4) * Math.min(16, beside * 1.6) : 0) - Math.max(0, beside - 26) * .5;
                 float crag = (float) (222 + 22 * (Noise.ridges(x / 38.0, z / 38.0, 3, 85) - .4) + Math.max(0, 120 - z) * .3 - Math.pow(Math.max(0, out), 1.1) * 1.5);
-                if (x > 522 && x < 608 && z > 28 && z < 157) crag = Math.max(crag, 215 + 2 * Noise.value(x / 6.0, z / 6.0, 87));
+                // as high as it must be over what is inside, and no corner to be seen anywhere from the air
+                crag = Math.max(crag, Math.max(over(x, z, 40, 58, 157, 215), over(x, z, 19, 28, 64, 193)));
                 // Three ledges, each broken in its own places
                 double back = front - z, cut = 0;
                 if (back < 0) cut = 400;
@@ -232,6 +233,13 @@ final class Shape {
             if (Math.abs(x - 565) < 44 && z > 158 && z < 190 && h < 190) h = Terrain.mix(h, 168.4f, Terrain.smooth(44, 24, Math.abs(x - 565)) * Terrain.smooth(190, 174, z));
             t.high[i] = h;
         });
+    }
+
+    /** That high over a room so wide on either side of Kiln's axis, from z to z, and away from it down in spurs and gullies. */
+    private static float over(int x, int z, double wide, double z0, double z1, double top) {
+        double d = Noise.far(Math.max(0, Math.abs(x - 565) - wide), Math.max(0, Math.max(z0 - z, z - z1)));
+        double spur = Noise.ridges(x / 27.0, z / 27.0, 3, 87);
+        return (float) (top + 11 * spur + 2 * Noise.value(x / 6.0, z / 6.0, 87) - d * (.9 + 1.5 * Noise.layers(x / 15.0, z / 15.0, 2, 90)) - Math.min(1, d / 9) * 14 * (1 - spur));
     }
 
     // ---- a smooth sheet through scattered points

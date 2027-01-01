@@ -44,7 +44,7 @@ public final class Hald extends Human {
         runSwing = 9;
         restless = .45f;
         breath = 1.5f;
-        int[] flesh = Coat.ramp(0xB97C5A, .8), iron = Coat.ramp(0x4A484E), white = Coat.ramp(0xD9D2C2), rust = Coat.ramp(0xB8432A, .9);
+        int[] flesh = Coat.ramp(0xB58C74, .8), iron = Coat.ramp(0x4A484E), white = Coat.ramp(0xD9D2C2), rust = Coat.ramp(0xB8432A, .9);
         Coat skin = Coat.skin(flesh), black = Coat.cloth(Coat.ramp(0x322D33)), ember = Coat.cloth(rust), plate = Coat.plate(iron), pale = Coat.plate(white), trim = Coat.plate(Coat.ramp(0x8C8072));
         Coat hide = Coat.leather(Coat.ramp(0x4A3428)), strap = Coat.leather(Coat.ramp(0x7A5236)), bear = Coat.fur(Coat.ramp(0xA79C8C)), dark = Coat.fur(Coat.ramp(0x5C5049)), brass = Coat.plate(Coat.ramp(0xA87A38));
         joints(36, 5.4, 5, 15, 18, 13, 13, 22.5, -2.5);
@@ -159,27 +159,36 @@ public final class Hald extends Human {
     }
 
     private void head(Coat skin, int[] flesh, Coat plate, Coat pale, Coat bear) {
-        Coat hair = Coat.fur(Coat.ramp(0x7C736C)), singed = Coat.fur(Coat.ramp(0x54423A));
-        // Deep eyes, and the fire in them even with his back to it. The left half of him has stood nearer to it than the right.
-        Coat face = skin.ink("wekdsS", 0xE8DFCC, 0x8A5A2A, 0x1E1210, flesh[0], 0xA4543E, 0x8A4234);
-        headBone.box(-5, 0, -6, 10, 12, 11, face.on(Paint.NORTH, 0, 0, "..........", ".11....11.", "..........", "..1.11.1..", "dddd..dddd", "1dwe11ewdS", "1.we11ewsS", ".1.1..1.ss", "..1....1s.", "kkkkkkkkkk", "..........", "..........").on(Paint.WEST, 0, 3, "ss......", "SSs.....", "sSSs....", "ssSs....", ".ss.....")
+        Coat hair = Coat.fur(Coat.ramp(0x7C4430)), old = Coat.fur(Coat.ramp(0x633422)), singed = Coat.fur(Coat.ramp(0x46302A)), grey = Coat.fur(Coat.ramp(0xA89C90));
+        // Small eyes a long way in. The left half of him has stood nearer to the fire than the right.
+        Coat face = skin.ink("wekdsS", 0xF2ECDC, 0x3E6A80, 0x120C0E, flesh[1], 0x96503E, 0x7E4234);
+        headBone.box(-5, 0, -6, 10, 12, 11, face.on(Paint.NORTH, 0, 0, "..........", "..........", "..........", "..........", "dddd..dddd", "dwwe..ewwd", ".0dd..dd0S", "..00..00sS", "........Ss", "kkkkkkkkkk", "..........", "..........").on(Paint.WEST, 0, 3, "ss......", "SSs.....", "sSSs....", "ssSs....", ".ss.....")
                 .on(Paint.UP, 0, 0, "", ".....1....", "..1.......", "......1..."));
-        headBone.box(-5.5, 7, -7, 11, 2, 3, skin.shade(-1).on(Paint.NORTH, 4, 0, "000", "0.0"));
+        // The brow, all of one piece, and what grows on it.
+        headBone.box(-5.5, 7.6, -7, 11, 2, 2, skin).box(-4.9, 7.5, -7.5, 4, 1, 2, grey).box(.9, 7.5, -7.5, 4, 1, 2, grey.shade(-1)).box(-5.9, 6.9, -7.2, 2, 1, 2, grey).box(3.9, 6.9, -7.2, 2, 1, 2, singed);
         // It has been broken twice, once by his father.
-        headBone.box(-1, 3.6, -7.8, 2, 4, 2, skin.shade(1)).box(-1, 6, -7.4, 2, 2, 2, 0, 0, 14, skin).box(-1.6, 3, -7.4, 3, 2, 2, skin);
-        for (int i = -1; i <= 1; i += 2) headBone.box(i > 0 ? 4.5 : -5.5, 3.4, -1.2, 1, 4, 3, skin.shade(-1));
+        headBone.box(-1.2, 6, -7.4, 2, 2, 2, skin).box(-.8, 4.4, -8, 2, 2, 2, skin).box(-1.5, 3.2, -8.5, 3, 2, 3, face.on(Paint.DOWN, 0, 0, "k.k"));
+        for (int i = -1; i <= 1; i += 2) {
+            headBone.box(i > 0 ? 2.4 : -5.4, 3.3, -6.8, 3, 2, 2, i > 0 ? skin.shade(-1) : skin);
+            headBone.box(i > 0 ? 4.8 : -5.8, 3.6, -1.4, 1, 4, 3, skin.shade(-1));
+        }
         // What is left of his hair he wears long, and behind him.
-        headBone.over(-5, 5, -1, 10, 7, 6, .5, hair).over(-5, 9, -4, 10, 3, 9, .35, hair.shade(1).on(Paint.NORTH, 0, 0, "", "____..____", "__________"));
-        Model.Bone mane = headBone.bone("mane", 0, 6, 4.6).joined();
-        mane.over(-5, -12, -1, 10, 13, 3, .3, hair.shade(-1).torn(3));
-        // A band of iron, because there has to be something.
-        headBone.over(-5, 8.6, -6, 10, 1, 11, .8, plate.open()).box(-1.5, 8.8, -7.6, 3, 2, 1, pale).box(-.5, 7.8, -7.6, 1, 1, 1, pale);
+        headBone.over(-5, 4, 0, 10, 8, 5, .7, grey.shade(-1)).over(-5, 11, -5, 10, 1, 10, .4, grey);
+        Model.Bone mane = headBone.bone("mane", 0, 6, 4.8).joined();
+        mane.over(-5, -12, -1, 10, 13, 3, .3, grey.shade(-2).torn(3));
+        // A band of iron, because there has to be something, and the hammer on it, no larger than a thumb.
+        headBone.over(-5, 9, -6, 10, 2, 11, .8, plate.shade(1).open().band(1, 1, plate.shade(-1)));
+        headBone.box(-1.5, 10.1, -7.3, 3, 1, 1, pale).box(-.5, 9.1, -7.2, 1, 1, 1, pale);
         Model.Bone jaw = headBone.bone("jaw", 0, 2.4, 0).joined();
-        jaw.box(-5.3, -3.4, -6.7, 11, 4, 8, 0, 0, 0, hair.on(Paint.UP, 0, 0, "00000000000", "00000000000")).box(-4, -6, -6.5, 8, 3, 5, hair.shade(-1).torn(2)).box(-5.2, -3.2, -7, 4, 4, 2, singed);
-        headBone.box(-5.5, .8, -6.4, 2, 5, 6, singed).box(3.5, .8, -6.4, 2, 5, 6, hair.shade(-1));
-        headBone.box(-4, 1.8, -7, 8, 2, 2, hair.shade(1).on(Paint.NORTH, 0, 0, "...00...", ".000000.")).box(-4.8, .2, -7, 2, 2, 2, singed).box(2.8, .2, -7, 2, 2, 2, hair);
+        // The beard has his whole chest to lie on, and is kept out of the fire with two rings.
+        jaw.box(-5.3, -3.6, -6.8, 11, 4, 8, old.ink("k", 0x2A1614).on(Paint.UP, 2, 0, "kkkkkkk", "kkkkkkk", "kkkkkkk")).box(-2, -.3, -7.1, 4, 1, 1, skin.shade(-2));
+        jaw.box(-4.5, -7, -7.3, 9, 4, 5, hair.torn(1)).box(-5.7, -3, -7.1, 3, 4, 3, hair).box(2.7, -3, -7.1, 3, 4, 3, singed);
+        for (int i = -1; i <= 1; i += 2) jaw.box(i * 2.3 - 1, -11.5, -7, 2, 6, 2, i > 0 ? old : hair).box(i * 2.3 - 1.5, -9.4, -7.5, 3, 1, 3, plate.shade(2)).box(i * 2.3 - 1, -13, -6.9, 2, 2, 2, (i > 0 ? old : hair).torn(1));
+        // Whiskers down both cheeks, and on the left only as far as it has let them grow.
+        headBone.box(-5.7, 0, -6.3, 2, 5, 6, hair).box(3.7, 0, -6.3, 2, 3, 6, singed);
+        headBone.box(-3.6, 1.6, -7.9, 4, 2, 2, grey).box(-.4, 1.5, -7.8, 4, 2, 2, grey.shade(-1)).box(-5, -2.4, -7.7, 2, 5, 2, grey.torn(1)).box(3, -2.4, -7.7, 2, 5, 2, grey.shade(-1).torn(1));
         Model.Bone lids = headBone.bone("lids", 0, 7, -6.1).joined();
-        lids.over(-3, -2, 0, 2, 2, 1, .05, skin.shade(-1)).over(1, -2, 0, 2, 2, 1, .05, skin.shade(-1));
+        lids.over(-3, -1, 0, 2, 1, 1, .05, skin.shade(-2)).over(1, -1, 0, 2, 1, 1, .05, skin.shade(-2));
         for (int i = -1; i <= 1; i += 2) headBone.side(i, "brow", 3, 8, -7).joined().box(-2.2, -.8, -.8, 4, 2, 1, hair.shade(1)).turned(0, 0, 8);
     }
 

@@ -32,9 +32,10 @@ final class Hold extends Home {
         kettle();
         pews();
         tent(at(-7, -15, 0), 5, 1);
-        tent(at(1, -15, 0), 4, 2);
+        perch(at(1, -15, 0), 1);
         tent(at(9, -15, 0), 5, 3);
         tent(at(-9, 15, 2), 4, 4);
+        perch(at(0, 15, 2), 2);
         tent(at(8, 15, 2), 5, 5);
         bow();
         litter();
@@ -45,7 +46,17 @@ final class Hold extends Home {
 
     private void yard() {
         claim(-U - 3, -W0 - 1, U + 6, W0 + 1);
-        claim(-U - 12, -3, -U, 5);
+        claim(-U - 7, -3, -U, 5);
+        // the track they have made to it from the road
+        for (int i = 0; i <= 60; i++) {
+            double t = i / 60.0, mu = -28 + 9 * t * t, mw = 20 - 19 * t;
+            for (int b = -1; b <= 2; b++) for (int a = -1; a <= 2; a++) {
+                int u = (int) Math.round(mu) + a, w = (int) Math.round(mw) + b;
+                if (luck(u, 52, w) < .12 || !earth(v.cell(x(u, w), ground(u, w), z(u, w)))) continue;
+                claim(u, w, u, w);
+                set(u, ground(u, w), w, luck(u / 2, 53, w / 2) < .45 ? Vox.MUD : luck(u, 54, w) < .5 ? Vox.RUT : Vox.PATH);
+            }
+        }
         for (int w = -W0 - 7; w <= W0 + 7; w++) for (int u = -U - 9; u <= U + 2; u++) {
             double d = Math.hypot(Math.max(0, Math.max(-U - u, u - U)), Math.max(0, Math.abs(w) - W0));
             int g = ground(u, w);
@@ -238,9 +249,7 @@ final class Hold extends Home {
             set(u + a, Y, s * 2, Vox.WHEEL, a == 0 ? Form.FLAT_W : Form.FLAT_E);
             set(u + 1, Y, s * 2, Vox.TIMBER_LIE, Form.BEAM_X);
         }
-        for (int h = 2; h < 6; h++) set(u + 1, Y + h, 3, Vox.TIMBER, Form.POST);
-        set(u + 1, Y + 5, 2, Vox.LINEN_RED, Form.PANE_Z);
-        set(u + 1, Y + 4, 2, Vox.LINEN_RED, Form.PANE_Z);
+        standard("rustwood", u + 1, Y + 2, 3, W, 6);
         candles(u + 1, Y + 2, -2);
         // where he sits
         box(u - 2, Y, -1, u - 1, Y, 1, Vox.PLANK_OLD, Form.LAYER2);
@@ -281,6 +290,25 @@ final class Hold extends Home {
         if (n % 2 == 1) p.candles(1, Y, 2);
     }
 
+    /** Half a hayloft, with a roof of sailcloth on two poles. Whoever has the watch sleeps under it and is called from above. */
+    private void perch(Home p, int n) {
+        for (int a = -2; a <= 2; a += 4) for (int w = 0; w < 4; w += 3) for (int h = 0; h < 3; h++) p.set(a, Y + h, w, Vox.TIMBER, Form.THICK);
+        p.box(-2, Y + 3, 0, 2, Y + 3, 3, Mix.PLANK_OLD);
+        for (int a = -2; a <= 2; a++) {
+            p.set(a, Y + 3, 4, Vox.TIMBER_LIE, Form.FLAT_N);
+            if (a != 0) p.set(a, Y + 4, 3, Vox.BOARD_OLD, a < 0 ? Form.WALL_S : Form.RAIL_X);
+        }
+        for (int h = 0; h < 4; h++) p.set(0, Y + h, 4, Vox.LADDER, Form.FLAT_N);
+        for (int h = 0; h < 3; h++) p.set(0, Y + h, 3, Vox.TIMBER, Form.THICK);
+        p.set(n == 1 ? 2 : -2, Y + 4, 0, Vox.CRATE);
+        p.set(n == 1 ? 1 : -1, Y + 4, 0, Vox.SACK, Form.LOW);
+        p.set(-1, Y, 0, Vox.HAY, Form.LAYER3);
+        p.set(-1, Y, 1, n == 1 ? Vox.CLOTH_GREEN : Vox.CLOTH_CREAM, Form.LAYER3);
+        p.set(1, Y, 0, Vox.BARREL);
+        p.set(1, Y + 1, 0, Vox.BARREL);
+        p.mark("roof sorrel " + n, .5, Y + 4, 1.5, S, 0);
+    }
+
     /** Somewhere to shoot from, beside the gate. One goes up at one end and can drop off the other. */
     private void bow() {
         box(-U + 1, Y + 3, 5, -U + 3, Y + 3, 9, Mix.PLANK_OLD);
@@ -289,6 +317,9 @@ final class Hold extends Home {
         for (int w = 5; w <= 9; w++) for (int h = 0; h < 4; h++) set(-U, Y + h, w, Vox.BOARD_OLD);
         flight(-U + 2, Y, 13, N, 4, 1, Mix.PLANK_OLD, false);
         for (int i = 0; i < 2; i++) mark("sorrel bow " + (i + 1), -U + 2.5, Y + 4, 6.5 + i * 2, W, 0);
+        // Where they stand up when he whistles: here, over the two lofts, and on top of what is left of the pay.
+        mark("roof sorrel 3", -U + 2.5, Y + 4, 6.5, E, 0);
+        mark("roof sorrel 4", 13.5, Y + 5, -1.5, W, 0);
         mark("sorrel bow 3", U + 2.5, ground(U + 2, -7) + 1, -6.5, W, 0);
         mark("sorrel bow 4", U + 2.5, ground(U + 2, 11) + 1, 11.5, W, 0);
     }

@@ -168,6 +168,7 @@ final class Throne extends Home {
         box(12, G + 23, 22, 12, G + 23, 24, Mix.PLANK);
         clear(8, G, 21, 10, G + 1, 21);
         clear(8, G + 8, 21, 10, G + 9, 21);
+        for (int k = 0; k < 5; k++) candles(k % 4 < 2 ? 12 : 13, G + 2 + k * 4, k % 2 == 0 ? 22 : 23);
         for (int y = G + 4; y < G + 22; y += 7) slit(15, y, 22, E, 1, 3, false);
         for (int s = 0; s < 4; s++) lancet(s == E ? 15 : s == W ? 10 : s == N ? 12 : 13, G + 25, s == S ? 25 : s == N ? 20 : s == E ? 22 : 23, 2, 3, s, 1, null, trim);
         lantern(12, G + 27, 22);
@@ -242,6 +243,10 @@ final class Throne extends Home {
                 if (luck(p, 41, q) < .8) candles(p, G + (high ? 3 : 2), q);
             } else if (d < 7 && luck(p, 42, q) < (mouth ? .2 : .6)) candles(p, G + 1, q);
         }
+        // where the roof will come down, if it does
+        mark("fall orla 1", 3.5, G, 11.5, E, 0);
+        mark("fall orla 2", -7.5, G, 7.5, E, 0);
+        mark("fall orla 3", -12.5, G, 18.5, E, 0);
         mark("throne dragon", -19.5, G + 1, 21.5, E, 2.5);
         for (int i = 0; i < 2; i++) for (int s = -1; s <= 1; s += 2) tree(i == 0 ? -22 : -17, G + (i == 0 ? 2 : 1), MID + s * (i == 0 ? 5 : 8));
     }
@@ -278,7 +283,7 @@ final class Throne extends Home {
                 boolean in = Math.abs(k) < 2 && h > 0 && h < (k == 0 ? 7 : 6);
                 set(u + k, G + h, w, in ? Mix.of(Vox.AIR) : trim);
             }
-            banner(u, G + 6, w, p[1] < 0 ? N : S, 4);
+            banner("throne", u, G + 6, w, p[1] < 0 ? N : S, 5);
             for (int k = -1; k <= 1; k++) if (k != 0 || p[0] == 0) candles(u + k, G + 1, w);
         }
     }
@@ -307,6 +312,17 @@ final class Throne extends Home {
             }
             box(u, G, -6, u, G, -2, Vox.PLANK_DARK, Form.BENCH_Z);
         }
+        // panelled as high as a man sits, and a red carpet that was somebody's sail once
+        for (int u = u0 + 2; u < u1 - 1; u++) for (int h = 0; h < 3; h++) set(u, G + h, w0 + 1, h == 2 ? trim : Mix.PLANK_DARK, h == 2 ? Form.FLAT_N : Form.WALL_N);
+        box(-14, G - 1, -7, -4, G - 1, 0, Mix.of(Vox.CLOTH_RED));
+        // One desk for whoever writes it down, and one for what was written down before
+        for (int s = -1; s <= 1; s += 2) {
+            box(-9 + s * 3 - 1, G, w0 + 1, -9 + s * 3 + 1, G, w0 + 1, Vox.PLANK_DARK, Form.TABLE);
+            candles(-9 + s * 4, G + 1, w0 + 1);
+            set(-9 + s * 2, G + 1, w0 + 1, s < 0 ? Vox.LINEN : Vox.BOOKS, s < 0 ? Form.LAYER1 : Form.LOW);
+            set(-9 + s * 3, G + 1, w0 + 1, Vox.LINEN, Form.LAYER1);
+        }
+        set(-12, G, w0 + 2, Vox.PLANK_DARK, Form.STOOL);
         country(-12, -5, 7, 5);
         int[][] at = {{-13, -4, W}, {-5, -4, E}, {-5, -2, E}, {-13, -2, W}, {-9, -6, N}};
         for (int i = 0; i < 5; i++) {
@@ -383,7 +399,7 @@ final class Throne extends Home {
 
     private void lights() {
         for (int u = -18; u <= 0; u += 6) for (int s = -1; s <= 1; s += 2) if (u != -6) chandelier(u, G + 10, MID + s * 5, 2);
-        for (int u = -21; u <= 3; u += 6) for (int s = -1; s <= 1; s += 2) banner(u + 1, EAVES, MID + s * 6, W, 8);
+        for (int u = -21; u <= 3; u += 6) for (int s = -1; s <= 1; s += 2) banner(u < -12 ? "throne" : "highwick", u + 1, EAVES, MID + s * 6, W, 8);
         mark("seat orla", -5.5, G, MID + .5, E, 8);
     }
 }

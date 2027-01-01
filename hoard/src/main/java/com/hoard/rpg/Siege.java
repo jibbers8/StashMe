@@ -56,7 +56,7 @@ public final class Siege {
     }
 
     /** Never more of our own than this, or there is nothing left for us to do and nowhere to stand. */
-    public static final int MOST = 9;
+    public static final int MOST = 9, MOST_UP = 7;
 
     /**
      * Who stands beside us, the front ones first. The Queen has a few of her own; all the rest are there because of what one has done. Those one has
@@ -73,7 +73,7 @@ public final class Siege {
         // Three places she offers, and the wall has the causeway under it: that is two of them.
         boolean here = f.flag("plan.court") ? !wall : f.flag("plan.wall") || f.flag("plan.causeway") ? wall : wall;
         int many = here ? won.size() : (won.size() + 1) / 2;
-        for (int i = 0; i < many && l.size() < MOST; i++) l.add(won.get(i));
+        for (int i = 0; i < many && l.size() < (wall ? MOST_UP : MOST); i++) l.add(won.get(i));
         return l;
     }
 
