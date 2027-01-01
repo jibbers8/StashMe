@@ -104,9 +104,18 @@ public final class Ours {
             NEXT.add(new Object[]{who, again});
             return;
         }
-        if (who.equals("vesper") || who.equals("dawn")) {
+        // First who sits down, if we are there; and when that has been seen, the night.
+        if (who.equals("dawn") && !again) {
+            com.hoard.engine.land.Places.Place seat = com.hoard.game.Hoard.places().one("throne");
+            net.minecraft.entity.Entity us = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+            String crown = TALE.flag("crown.mine") ? "crown.mine" : TALE.flag("crown.none") ? "crown.none" : "crown.maud";
+            if (seat != null && us != null && Math.hypot(us.posX - seat.x, us.posZ - seat.z) < 50) Acted.play(crown);
+            NEXT.add(new Object[]{"night", false});
+            return;
+        }
+        if (who.equals("vesper") || who.equals("dawn") || who.equals("night")) {
             if (com.hoard.game.client.ui.Show.now() != null) com.hoard.game.client.ui.Show.open(null);
-            com.hoard.game.client.ui.Hold.take(who.equals("dawn") ? new Ending(again) : new Nightfall());
+            com.hoard.game.client.ui.Hold.take(who.equals("vesper") ? new Nightfall() : new Ending(again));
             return;
         }
         com.hoard.engine.land.Places.Place l = com.hoard.game.Hoard.places().one("lair " + who) == null ? com.hoard.game.Hoard.places().one("seat " + who) : com.hoard.game.Hoard.places().one("lair " + who);

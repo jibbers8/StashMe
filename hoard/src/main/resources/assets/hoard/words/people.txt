@@ -18,7 +18,7 @@
 @ council 5 | siege=1 | sit
 @ door keep 0 -4 | siege>1 siege<6
 @ throne 2 -3 | sun=8
-@ throne | dawn crown.maud | sit
+@ throne -1 0 | dawn crown.maud | sit
 @ council 5 | dawn crown.none | sit
 @ hearth 3 4 0
 ? road<6
