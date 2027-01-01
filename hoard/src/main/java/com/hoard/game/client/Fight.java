@@ -685,6 +685,7 @@ public final class Fight {
         landedAgo += dt;
         for (int i = 0; i < Mine.REST.length; i++) Mine.REST[i] = Math.max(0, Mine.REST[i] - dt);
         for (Iterator<Float> i = marked.values().iterator(); i.hasNext(); ) if (i.next() < Feel.now()) i.remove();
+        if (runs > 1 && !com.hoard.game.client.ui.Choices.knows("sprint")) com.hoard.game.client.ui.Choices.learned("sprint");
         runs = sprints && p.onGround ? runs + dt : p.onGround ? Math.max(0, runs - dt * 4) : runs;
         if (slide >= 0) slide += dt;
         run = sprints ? Math.min(1, run + dt * 5) : Math.max(0, run - dt * 4);
@@ -1755,6 +1756,7 @@ public final class Fight {
         EntityPlayerSP p = (EntityPlayerSP) e.player;
         last = 1;
         if (e.phase == TickEvent.Phase.END) {
+            if (p.movementInput instanceof Steps) p.movementInput.sneak = ((Steps) p.movementInput).sneaks;
             landing(p);
             return;
         }
@@ -1885,6 +1887,9 @@ public final class Fight {
 
     /** What the keys do to our feet: our own key to creep with, and slower while the hands are busy. */
     private final class Steps extends MovementInputFromOptions {
+        /** What the key says, for everybody but the edge. */
+        boolean sneaks;
+
         Steps() {
             super(mc.gameSettings);
         }
@@ -1914,6 +1919,23 @@ public final class Fight {
             if (sneak) k = Math.min(k, .42f);
             moveForward *= k;
             moveStrafe *= k;
+            // Minecraft holds back whoever sneaks at every edge, and this country goes down a block at a time. Only a real drop is an edge.
+            sneaks = sneak;
+            if (sneak && easy(mc.thePlayer)) sneak = false;
+        }
+
+        /** Whether it is no more than a step down, whichever way we are going. */
+        private boolean easy(EntityPlayerSP p) {
+            if (!p.onGround) return false;
+            double yaw = Math.toRadians(p.rotationYaw), x = -Math.sin(yaw) * moveForward + Math.cos(yaw) * moveStrafe, z = Math.cos(yaw) * moveForward + Math.sin(yaw) * moveStrafe;
+            x = Math.signum(x) * .75;
+            z = Math.signum(z) * .75;
+            return step(p, x, 0) && step(p, 0, z) && step(p, x, z);
+        }
+
+        private boolean step(EntityPlayerSP p, double x, double z) {
+            double g = Fx.ground(p.posX + x, p.posY + 1.2, p.posZ + z, 4);
+            return !Double.isNaN(g) && g > p.posY - 1.3;
         }
     }
 }
