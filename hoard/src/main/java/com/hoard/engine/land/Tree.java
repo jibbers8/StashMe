@@ -33,6 +33,14 @@ final class Tree {
     private Vox[] leaf;
     /** How many of its leaves it has lost, 0 to 1. */
     double bare;
+    /**
+     * Which way it has grown: 0 round, 1 broad and flat on top, 2 drawn up between others, 3 leaning out to one side for the light, 4 old and dead
+     * at the top; anything below 0 leaves it to the seed. Woods gives no two that stand together the same.
+     */
+    int form = -1;
+    static final int FORMS = 5;
+    /** Whether the sky shows through its clumps. */
+    private boolean airy;
     private final List<double[]> clumps = new ArrayList<double[]>();
 
     Tree(Terrain t, int wide, int tall) {
@@ -53,10 +61,51 @@ final class Tree {
         this.moss = moss;
         this.leaf = leaf;
         clumps.clear();
+        airy = false;
         many = 0;
     }
 
+    private int form(long seed, double age) {
+        int f = form >= 0 ? form : Math.floorMod(Noise.hash((int) seed, 415, 1), FORMS);
+        return f == 4 && age < .6 ? 2 : f;
+    }
+
+    private static boolean leafy(short cell) {
+        return cell != 0 && Vox.of(cell & 0xFFFF).look == Vox.Look.LEAF;
+    }
+
+    /** Leaves that hang on to nothing go: whatever no wood can be reached from, and single ones that touch no other by a side. */
+    private void shake() {
+        boolean[] held = new boolean[box.length];
+        int[] next = new int[many];
+        int n = 0, row = wide, floor = wide * wide;
+        for (int i = 0; i < many; i++) {
+            int k = used[i];
+            if (box[k] == 0 || leafy(box[k])) continue;
+            held[k] = true;
+            next[n++] = k;
+        }
+        for (int i = 0; i < n; i++)
+            for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) for (int a = -1; a <= 1; a++) {
+                int k = next[i] + a + c * row + b * floor;
+                if (k < 0 || k >= box.length || held[k] || !leafy(box[k])) continue;
+                held[k] = true;
+                next[n++] = k;
+            }
+        for (int i = 0; i < many; i++) {
+            int k = used[i];
+            if (!leafy(box[k])) continue;
+            boolean alone = airy;
+            for (int d = 0; d < 6 && alone; d++) {
+                int o = k + (d == 0 ? 1 : d == 1 ? -1 : d == 2 ? row : d == 3 ? -row : d == 4 ? floor : -floor);
+                if (o >= 0 && o < box.length && box[o] != 0) alone = false;
+            }
+            if (alone || !held[k]) box[k] = 0;
+        }
+    }
+
     private Grown end() {
+        shake();
         Grown g = new Grown();
         g.x = ox - half;
         g.y = oy - UNDER;
@@ -176,19 +225,49 @@ final class Tree {
         set(x, y, z, bark.cell(how == 1 ? Form.limb(arms) : Form.twig(arms)));
     }
 
-    /** Roots run out over the ground from the foot, high against the trunk and sinking as they go, and the trunk goes down to the ground on every side. */
+    /**
+     * The trunk widens into the ground: in ridges that run down into the roots, with hollows between them, steep above and flat below. Roots run on from
+     * there over the ground, high against the trunk and sinking as they go, and all of it comes down to the ground on every side.
+     */
     private void foot(double thick, int roots, double reach) {
-        int m = (int) Math.ceil(thick * 1.5 + 1);
+        foot(thick, roots, reach, 99);
+    }
+
+    /** @param most the trunk itself is no higher than this, and so its foot is not either */
+    private void foot(double thick, int roots, double reach, int most) {
+        double turn = rand(0, 6.28);
+        double[] ways = new double[roots], far = new double[roots], bends = new double[roots];
+        for (int k = 0; k < roots; k++) {
+            ways[k] = turn + (k + rand(-.3, .3)) * 6.2832 / roots;
+            far[k] = reach * rand(.6, 1.2);
+            bends[k] = rand(-.5, .5);
+        }
+        int m = (int) Math.ceil(thick * 1.95 + 1);
         for (int z = -m; z <= m; z++)
             for (int x = -m; x <= m; x++) {
-                double d = Noise.far(x + .5 - fx, z + .5 - fz);
-                if (d > thick * 1.32 + .1) continue;
-                int up = d <= thick ? 1 : (int) Math.round((thick * 1.32 - d) / (thick * .32) * thick);
-                for (int y = Math.min(0, ground(x, z)) - 1; y <= up; y++) wood(x, y, z, (z + .5 - fz) / thick);
+                double dx = x + .5 - fx, dz = z + .5 - fz, d = Noise.far(dx, dz), ridge = 0;
+                for (int k = 0; k < roots; k++) {
+                    double off = Math.abs(dx * Math.sin(ways[k]) - dz * Math.cos(ways[k])) / (.55 + .22 * thick);
+                    if (dx * Math.cos(ways[k]) + dz * Math.sin(ways[k]) > 0) ridge = Math.max(ridge, Math.exp(-off * off));
+                }
+                double broad = thick * (.3 + .6 * ridge) + .1, f = (d - thick) / broad;
+                if (f > 1) continue;
+                int g = ground(x, z);
+                if (f > 0 && (g < -5 || g > 4)) continue;
+                double up = f <= 0 ? 1 : Math.min(most, thick * (1.1 + 1.5 * ridge)) * (1 - f) * (1 - f) + Math.min(2, g) * f;
+                int high = f <= 0 ? 1 : (int) Math.floor(up + .25);
+                // No stilts on a slope: what is out from the trunk begins at the ground there
+                for (int y = Math.min(0, g) - 1; y < high; y++) wood(x, y, z, dz / thick);
+                if (f > 0 && high >= g && up + .25 - high > .5 && get(x, high, z) == 0) set(x, high, z, bark.cell(Form.SLAB));
             }
-        double turn = rand(0, 6.28);
+        // A young one has no more than a few humps round it, not on every side
+        if (roots == 0 && thick < .8) for (int k = 0; k < 4; k++) {
+            int x = k == 0 ? 1 : k == 1 ? -1 : 0, z = k == 2 ? 1 : k == 3 ? -1 : 0, g = ground(x, z);
+            float n = Noise.at(ox + x, 416, oz + z);
+            if (n < .7 && Math.abs(g) < 2 && get(x, g, z) == 0) set(x, g, z, bark.cell(n < .38 ? Form.SLAB : Form.LAYER2));
+        }
         for (int k = 0; k < roots; k++) {
-            double a = turn + (k + rand(-.3, .3)) * 6.2832 / roots, l = reach * rand(.6, 1.2), bend = rand(-.5, .5), x = fx + Math.cos(a) * thick * .8, z = fz + Math.sin(a) * thick * .8;
+            double a = ways[k], l = far[k], bend = bends[k], x = fx + Math.cos(a) * thick * .8, z = fz + Math.sin(a) * thick * .8;
             for (double s = 0; s < l; s += .5) {
                 double f = s / l;
                 x += Math.cos(a + bend * f) * .5;
@@ -225,6 +304,7 @@ final class Tree {
                     if (d > 1.45) continue;
                     d += (Noise.value((ox + cx) / 2.3, (oy + cy) / 2.1, (oz + cz) / 2.3, 402) - .5) * .85;
                     if (d > 1 || d < .3 && wide > 2.4) continue;
+                    if (airy && wide > 1.7 && Noise.value((ox + cx) / 2.9, (oy + cy) / 2.5, (oz + cz) / 2.9, 417) > .62) continue;
                     if (get(cx, cy, cz) != 0) continue;
                     set(cx, cy, cz, leaf[which].cell());
                     // Ragged underneath
@@ -290,9 +370,14 @@ final class Tree {
 
     /** A limb with nothing on it any more. */
     private void dead(double x, double y, double z, double a, double length, double thick) {
+        dead(x, y, z, a, length, thick, 0);
+    }
+
+    /** @param up how much more steeply it goes */
+    private void dead(double x, double y, double z, double a, double length, double thick, double up) {
         Vox was = bark;
         if (r.nextInt(3) > 0) bark = Vox.DEAD_WOOD;
-        double dx = Math.cos(a), dy = rand(.1, .5), dz = Math.sin(a);
+        double dx = Math.cos(a), dy = rand(.1, .5) + up, dz = Math.sin(a);
         for (double g = 0; g < length; g += 1.4) {
             double q = thick * (1 - .8 * g / length);
             limb(x, y, z, x + dx * 1.4, y + dy * 1.4, z + dz * 1.4, q, q * .85);
@@ -321,8 +406,21 @@ final class Tree {
     Grown oak(int x, int y, int z, long seed, double age, Vox... leaves) {
         begin(x, y, z, seed, Vox.OAK_BARK, Vox.OAK_MOSS, leaves);
         double thick = .5 + age * rand(1.45, 2.1), high = 9 + 16 * age * rand(.85, 1.12), fork = high * rand(.24, .34) + 1, reach = high * rand(.4, .5);
+        int form = form(seed, age);
+        airy = true;
+        if (form == 1) {
+            high -= (high - fork) * .2;
+            reach *= 1.08;
+        } else if (form == 2) {
+            fork *= 1.28;
+            reach *= .76;
+        }
         stand(thick);
-        double lx = rand(-.16, .16), lz = rand(-.16, .16), px = fx, pz = fz;
+        double lx = rand(-.16, .16), lz = rand(-.16, .16), px = fx, pz = fz, sun = Math.atan2(lz, lx);
+        if (form == 3) {
+            lx = Math.cos(sun) * .24;
+            lz = Math.sin(sun) * .24;
+        }
         if (thick >= .8) foot(thick, 4 + (int) (age * 4), 1.5 + thick * 2.2);
         else foot(.5, 0, 0);
         // The trunk, not quite straight
@@ -340,7 +438,13 @@ final class Tree {
         for (int k = 0; k < limbs; k++) {
             double a = turn + k * 2.4 + rand(-.3, .3), up = Math.min(.97, .16 + .84 * (k + rand(.1, .7)) / limbs), o = Math.sqrt(1 - up * up);
             double A = o * o / (wide * wide) + up * up / (deep * deep), B = -up * mid / (deep * deep), C = mid * mid / (deep * deep) - 1, l = (-B + Math.sqrt(B * B - A * C)) / A * rand(.8, 1);
-            branch(px, fork * rand(.82, 1.02) + tall * .12 * k / limbs, pz, Math.cos(a) * o, up, Math.sin(a) * o, Math.max(2, l - 2), thick * rand(.42, .6), OAK, age > .35 ? 2 : 1);
+            if (form == 3) l *= .82 + .3 * Math.cos(a - sun) * o;
+            double from = fork * rand(.82, 1.02) + tall * .12 * k / limbs, q = thick * rand(.42, .6);
+            // The top of an old one dies first, and stands out of the leaves like horns
+            if (form == 4 && k >= limbs - 2) {
+                limb(px, from, pz, px + Math.cos(a) * o * l * .55, from + up * l * .55, pz + Math.sin(a) * o * l * .55, q, q * .6);
+                dead(px + Math.cos(a) * o * l * .5, from + up * l * .5, pz + Math.sin(a) * o * l * .5, a, .55 * l, q * .6, .75);
+            } else branch(px, from, pz, Math.cos(a) * o, up, Math.sin(a) * o, Math.max(2, l - 2), q, OAK, age > .35 ? 2 : 1);
         }
         if (age > .5) for (int k = r.nextInt(3); k > 0; k--) dead(px, fork * rand(.6, .95), pz, rand(0, 6.28), rand(4, 7), .5);
         return end();
@@ -349,18 +453,27 @@ final class Tree {
     Grown beech(int x, int y, int z, long seed, double age, Vox... leaves) {
         begin(x, y, z, seed, Vox.BEECH_BARK, Vox.BEECH_BARK, leaves);
         double thick = .5 + age * rand(.9, 1.35), high = 11 + 17 * age * rand(.85, 1.12), fork = high * rand(.34, .46);
+        int form = form(seed, age);
+        airy = true;
+        // Drawn up, or parted low into a few that stand close
+        if (form == 2) fork *= 1.25;
+        else if (form == 1 && high > 15) fork = Math.max(5, fork * .6);
         stand(thick);
         double px = fx, pz = fz;
         if (thick >= .8) foot(thick, 5 + r.nextInt(3), 1 + thick * 1.8);
         else foot(.5, 0, 0);
         double lx = rand(-.07, .07), lz = rand(-.07, .07);
+        if (form == 3) {
+            lx *= 2.2;
+            lz *= 2.2;
+        }
         limb(px, 0, pz, px + lx * fork, fork, pz + lz * fork, thick, thick * .86);
         px += lx * fork;
         pz += lz * fork;
         int limbs = 3 + r.nextInt(2) + (age > .6 ? 1 : 0);
         double turn = rand(0, 6.28);
         for (int k = 0; k < limbs; k++) {
-            double a = turn + (k + rand(-.25, .25)) * 6.2832 / limbs, up = k == 0 ? .96 : rand(.62, .86), o = Math.sqrt(1 - up * up);
+            double a = turn + (k + rand(-.25, .25)) * 6.2832 / limbs, up = k == 0 ? .96 : form == 1 ? rand(.8, .93) : rand(.62, .86), o = Math.sqrt(1 - up * up);
             branch(px, fork * rand(.88, 1), pz, Math.cos(a) * o, up, Math.sin(a) * o, (high - fork) * (k == 0 ? 1 : rand(.8, 1.02)), thick * rand(.48, .6), BEECH, age > .4 ? 2 : 1);
         }
         // Low sprays, nearly level
@@ -687,7 +800,7 @@ final class Tree {
     Grown stump(int x, int y, int z, long seed, double thick) {
         begin(x, y, z, seed, Vox.OAK_BARK, Vox.OAK_MOSS);
         stand(thick);
-        foot(thick, 5, thick * 2.4);
+        foot(thick, 5, thick * 2.4, 1);
         int m = (int) Math.ceil(thick);
         for (int a = -m; a <= m; a++)
             for (int c = -m; c <= m; c++) {

@@ -14,6 +14,8 @@ final class Woods {
     private static final class Spot {
         final int kind, x, z;
         final double age, room;
+        /** How it has grown: see Tree. */
+        int form;
 
         Spot(int kind, int x, int z, double age, double room) {
             this.kind = kind;
@@ -76,6 +78,26 @@ final class Woods {
         }
     }
 
+    /** The way of growing that is rarest among its kind close by, so that no two alike stand side by side. */
+    private int form(Spot s) {
+        int first = Noise.hash(s.x, 475, s.z) >>> 8, best = 0;
+        double least = 1e9;
+        for (int q = 0; q < Tree.FORMS; q++) {
+            int f = (first + q) % Tree.FORMS;
+            double like = 0;
+            for (int j = (s.z >> 4) - 2; j <= (s.z >> 4) + 2; j++)
+                for (int i = (s.x >> 4) - 2; i <= (s.x >> 4) + 2; i++) {
+                    if ((i | j) < 0 || i > 63 || j > 63 || near[j * 64 + i] == null) continue;
+                    for (Spot o : near[j * 64 + i]) if (o.kind == s.kind && o.form == f) like += 1 / (16 + Noise.far(o.x - s.x, o.z - s.z) * Noise.far(o.x - s.x, o.z - s.z));
+                }
+            if (like < least - 1e-12) {
+                least = like;
+                best = f;
+            }
+        }
+        return best;
+    }
+
     private boolean keep(Spot s) {
         spots.add(s);
         int k = (s.z >> 4) * 64 + (s.x >> 4);
@@ -119,6 +141,7 @@ final class Woods {
                 if (inTheWay(x, z, tall(s)) || Walks.blocks(t, x, z, tall(s), s.room) || Sites.blocks(x, z, 3 + s.room * 1.2)) continue;
                 double hollow = Math.min(Noise.far(x - 905, z - 640) - 40, Noise.far(x - SORROW_X, z - SORROW_Z) - 27);
                 if (hollow < s.room || hollow < 14 && s.age > .4 && s.kind <= PINE) continue;
+                if (s.kind <= BEECH) s.form = form(s);
                 keep(s);
             }
     }
@@ -202,6 +225,7 @@ final class Woods {
         long seed = Noise.hash(x, 471, z);
         float tint = Noise.value(x / 44.0, z / 44.0, 472), own = Noise.at(x, 473, z), lost = Noise.at(x, 474, z);
         k.bare = where == Terrain.RUSTWOOD && s.kind <= BEECH ? lost < .1 ? .85 : lost < .3 ? .4 : .06 : 0;
+        k.form = s.form;
         switch (s.kind) {
             case OAK: {
                 if (where != Terrain.RUSTWOOD && x < 670) return k.oak(x, y, z, seed, s.age, Vox.VALE_LEAF, own < .5 ? Vox.OAK_GOLD : Vox.VALE_LEAF);
@@ -240,6 +264,7 @@ final class Woods {
                 if (c.claimed(x, z) && !anyway || was != 0 && what >> 8 != 0 || holds != null && !holds.contains(g.at[i])) continue;
                 c.v.set(x, y, z, what);
             } else if (was == 0) {
+                if (holds != null && v.look == Vox.Look.LEAF && !holds.contains(g.at[i])) continue;
                 c.v.set(x, y, z, what);
                 int k = Terrain.at(x, z);
                 if (v.look == Vox.Look.LEAF && cover[k] < 100) cover[k]++;
@@ -248,13 +273,15 @@ final class Woods {
         }
     }
 
-    /** Where a tree reaches over something built it is lopped, and what hung on beyond that is lopped with it: the wood that still holds. Null for all of it. */
+    /** Where a tree reaches over something built it is lopped, and what hung on beyond that is lopped with it: the wood that still holds, and the leaves that hang on it. Null for all of it. */
     private java.util.Set<Integer> holding(Tree.Grown g) {
-        java.util.Set<Integer> wood = new java.util.HashSet<Integer>(), holds = new java.util.HashSet<Integer>();
+        java.util.Set<Integer> wood = new java.util.HashSet<Integer>(), leaves = new java.util.HashSet<Integer>(), holds = new java.util.HashSet<Integer>();
         boolean lopped = false;
         int foot = Integer.MAX_VALUE;
         for (int i = 0; i < g.at.length; i++) {
-            if (Vox.of(g.what[i] & 0xFFFF).look != Vox.Look.SOLID) continue;
+            Vox.Look look = Vox.of(g.what[i] & 0xFFFF).look;
+            if (look == Vox.Look.LEAF) leaves.add(g.at[i]);
+            if (look != Vox.Look.SOLID) continue;
             if (c.claimed(g.x + (g.at[i] & 255), g.z + (g.at[i] >> 8 & 255))) lopped = true;
             else {
                 wood.add(g.at[i]);
@@ -273,6 +300,16 @@ final class Woods {
                 if (wood.contains(n) && holds.add(n)) next.add(n);
             }
         }
+        // Leaves stay as far as a clump reaches from wood that stayed
+        next.addAll(holds);
+        for (int far = 0; far < 7 && !next.isEmpty(); far++)
+            for (int left = next.size(); left > 0; left--) {
+                int k = next.poll();
+                for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+                    int n = k + dx + (dz << 8) + (dy << 16);
+                    if (leaves.contains(n) && holds.add(n)) next.add(n);
+                }
+            }
         return holds;
     }
 }
