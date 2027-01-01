@@ -103,7 +103,7 @@ public final class Ours {
             for (int i = 0; i < 3; i++) if (what.equals(Mine.KIT.ready[i])) key = Controls.words("Spell, on {key.hoard.spell" + (i + 1) + "}");
             Glass.found(id, s.name, s.says, key);
         } else if (kind.equals("flask")) Glass.found("item.flask", "Another Flask", "One more swallow between hearths.", "Flask");
-        else if (kind.equals("point")) Glass.found("item.point", "You have learned something", Controls.words("There is a skill to choose: {key.hoard.pack}"), "");
+        else if (kind.equals("point")) Glass.found("item.point", "You could learn something", Controls.words("There is a skill to choose: {key.hoard.pack}"), "");
         else if (what.equals("egg") || what.equals("pipe") || what.equals("longcandle")) Glass.found(id, Items.of(what).name, Items.of(what).says, "");
         else Glass.took("item", what, Items.of(what).name, n);
     }
