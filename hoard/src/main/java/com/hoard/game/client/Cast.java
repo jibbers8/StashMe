@@ -108,7 +108,10 @@ final class Cast {
                     way[2] * (.3 + Dust.R.nextDouble() * .8) + Dust.off(2.4), Dust.R.nextInt(3) == 0 ? .125 : .0625, c & 0xFFFFFF, 0, 1.6);
         }
         Dust.puff(s.x, s.y, s.z, .9 + s.foe.width * .5, Dust.ground(s.x, s.y, s.z));
-        Noises.at("kill", s.x, s.y + 1, s.z, 1, 1);
+        // One of our own is heard from as far as a bow reaches.
+        Entity me = Minecraft.getMinecraft().thePlayer;
+        if (me != null && t.hasKey("who") && t.getInteger("who") == me.getEntityId()) Noises.near("kill", (float) Math.max(.35, 1 - me.getDistance(s.x, s.y, s.z) / 40), 1);
+        else Noises.at("kill", s.x, s.y + 1, s.z, 1, 1);
     }
 
     private static void clear(World w) {

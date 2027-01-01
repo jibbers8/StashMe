@@ -642,6 +642,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         t.setFloat("wz", (float) (wz * force));
         t.setBoolean("heavy", b.heavy || b.reckoning);
         t.setBoolean("reckoning", b.reckoning);
+        t.setInteger("who", who == null ? -1 : who.getEntityId());
         t.setString("by", b.by);
         t.setString("part", b.part == null ? "" : b.part);
         t.setByte("prime", (byte) of.ordinal());
