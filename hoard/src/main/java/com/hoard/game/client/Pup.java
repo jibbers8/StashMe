@@ -970,7 +970,7 @@ public final class Pup implements Eyes.Prop {
             motion.moodIn = 0;
             return;
         }
-        if (d < keep * .55 && age > 1) {
+        if (d < keep * (age > 2 ? .8 : .55) && age > 1) {
             // Out from underfoot, to our right if it has no better idea.
             double ux = d < .4 ? -Math.cos(r) : (x - p.posX) / d, uz = d < .4 ? -Math.sin(r) : (z - p.posZ) / d;
             if (!walk(x + ux * keep, z + uz * keep, RUN[age] * .45, w, p)) walk(x - Math.sin(r) * keep, z + Math.cos(r) * keep, RUN[age] * .45, w, p);
@@ -1052,6 +1052,11 @@ public final class Pup implements Eyes.Prop {
         }
         // Round and about, a little way off, until it sees another chance.
         double a = Math.atan2(z - prey.posZ, x - prey.posX) + .9, far = reach + 1.8 + HIGH[age] * .4;
+        if (age > 2) {
+            // But not between us and them: a wing across the picture helps nobody. It waits on the side it has come from.
+            double ours = Math.atan2(p.posZ - prey.posZ, p.posX - prey.posX), off = Math.IEEEremainder(a - ours, Math.PI * 2);
+            if (Math.abs(off) < 1.3) a = ours + (Math.IEEEremainder(a - .9 - ours, Math.PI * 2) < 0 ? -1.3 : 1.3);
+        }
         walk(prey.posX + Math.cos(a) * far, prey.posZ + Math.sin(a) * far, RUN[age] * .5, w, p);
     }
 
@@ -1321,6 +1326,10 @@ public final class Pup implements Eyes.Prop {
         actor.scale = age == 1 && way == Way.SHOULDER ? .62f : 1;
         // Not round our eyes, for as long as we have only just got down from it.
         actor.gone = way == Way.GROUND && age > 2 ? (float) MathHelper.clamp_double(1.6 - Math.sqrt(sq(p.posX - x, p.posZ - z)) / (HIGH[age] * .5), 0, 1) : 0;
+        // In a fight, what of it is right before our eyes thins out, and no more than that.
+        float by = way == Way.GROUND && age > 2 && (prey != null || Music.danger() > 0) ? 2 + (float) HIGH[age] : 0;
+        actor.near += (by - actor.near) * Math.min(1, dt * 4);
+        if (actor.near < .05f) actor.near = 0;
         role.pose(pose, m);
         for (Motion.Felt f : m.felt) felt(f);
         m.felt.clear();
