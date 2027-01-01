@@ -487,6 +487,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
      * dies when its health is.
      */
     public Blow.Outcome take(Blow b) {
+        if (safe && !isDead && !worldObj.isRemote && dying < 0 && mind.tapped(b)) return Blow.Outcome.HURT;
         if (isDead || worldObj.isRemote || dying >= 0 || safe) return Blow.Outcome.MISSED;
         if (b.from instanceof EntityPlayerMP) by = (EntityPlayerMP) b.from;
         double wx = b.way == null ? b.from == null ? 0 : posX - b.from.posX : b.way.xCoord, wz = b.way == null ? b.from == null ? 1 : posZ - b.from.posZ : b.way.zCoord, l = Math.max(1e-4, Math.sqrt(wx * wx + wz * wz));

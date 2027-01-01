@@ -58,6 +58,8 @@ final class Cast {
                     s.buffet(t.getFloat("reach"));
                 } else if (what.equals("tight")) {
                     s.bound().tight(t.getInteger("chain"));
+                } else if (what.equals("pin")) {
+                    s.bound().pin(s);
                 } else if (what.equals("loosed")) {
                     s.bound().loosed(s);
                 } else if (what.equals("gives")) {

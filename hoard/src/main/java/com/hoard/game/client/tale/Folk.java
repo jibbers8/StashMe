@@ -201,6 +201,27 @@ public final class Folk implements Eyes.Prop {
             stay = 6;
         }
 
+        /** 1 while she runs to where she wants to be, and 2 when she is there. */
+        int comes;
+
+        private void run(float dt, World w) {
+            double dx = gx - x, dz = gz - z, far = Math.sqrt(dx * dx + dz * dz);
+            pace += ((far < .1 ? 0 : Math.min(5.2f, .8f + (float) far * 2.2f)) - pace) * Math.min(1, dt * 6);
+            if (far > .1) {
+                double step = Math.min(far, pace * dt);
+                x += dx / far * step;
+                z += dz / far * step;
+                motion.walked += step;
+                yaw += MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw) * Math.min(1, dt * 10);
+            } else {
+                comes = 2;
+                pace = 0;
+            }
+            motion.forward = pace < .05f ? 0 : pace;
+            floor = ground(w, x, Double.isNaN(floor) ? y : floor, z);
+            y += (floor - y) * Math.min(1, dt * 12);
+        }
+
         void frame(float dt, EntityPlayerSP p) {
             Motion m = motion;
             m.time += dt;
@@ -213,6 +234,7 @@ public final class Folk implements Eyes.Prop {
                 up = t.to.y;
                 far = Math.sqrt(dx * dx + dz * dz);
             }
+            if (comes == 1) run(dt, p.worldObj);
             if (placed && who.does.equals("stroll")) stroll(dt, p.worldObj, t != null || far < 3.4 || motion.act != null);
             if (who.busy()) live(dt, far);
             float to = home;
@@ -331,6 +353,18 @@ public final class Folk implements Eyes.Prop {
         return d < 9 || d < 45 && (-Math.sin(a) * dx + Math.cos(a) * dz) / d > .3 || Talk.with(o) != null;
     }
 
+    /** By the head of whatever has gone down there, on the side of it that she comes from. */
+    private static Places.Place fallen(World w, String id) {
+        for (Object o : w.loadedEntityList) {
+            if (!(o instanceof EntityFoe) || !((EntityFoe) o).kind.id.equals(id)) continue;
+            EntityFoe e = (EntityFoe) o;
+            Places.Place door = Hoard.places().one("door high");
+            double a = Math.toRadians(e.rotationYaw), fx = -Math.sin(a), fz = Math.cos(a), side = door != null && (door.x - e.posX) * fz - (door.z - e.posZ) * fx < 0 ? -1 : 1;
+            return new Places.Place("fallen " + id, e.posX + fx * 5.4 + fz * side * 3.1, e.posY, e.posZ + fz * 5.4 - fx * side * 3.1, (float) Math.toDegrees(Math.atan2(fz * side, fx * side)), 0);
+        }
+        return null;
+    }
+
     private static void arrange(World w) {
         // Who was dead and is let go does not go out like a candle: there is a light where he stood, and it goes up after the others.
         if (Ours.TALE.flag("freed.dirge")) for (One o : HERE) if (o.who.id.startsWith("ghost.") && o.who.where(Ours.TALE) == null) RISEN.add(new double[]{o.x, o.y + 1.4, o.z, -1});
@@ -346,10 +380,19 @@ public final class Folk implements Eyes.Prop {
                 later = true;
             }
             Spot s = stand == null ? null : stand.spot;
-            Places.Place at = s == null ? null : Hoard.places().one(s.mark);
+            // She has run in to him, and stays by him till we have looked away, whatever became of him.
+            boolean by = s != null && o.id.startsWith("lord.") || stand == null && one != null && one.comes > 0 && was.contains(one) && seen(one);
+            if (by && one != null && one.comes > 0) {
+                later = true;
+                HERE.add(one);
+                continue;
+            }
+            Places.Place at = s == null ? null : by ? fallen(w, o.id.substring(5)) : Hoard.places().one(s.mark);
+            if (by) later = true;
             if (at == null) continue;
             if (one == null) ALL.put(o.id, one = new One(o));
             one.stand = stand;
+            if (by) one.comes = 1;
             one.does = one.mood(stand.does.isEmpty() ? o.does : stand.does);
             double x = at.x + s.dx, z = at.z + s.dz;
             if (one.hx != x || one.hz != z || !one.placed) {
@@ -361,6 +404,14 @@ public final class Folk implements Eyes.Prop {
                 // "sit 0 -2": looking at what is there, counted from the same mark.
                 if (o.with.matches("-?[0-9.]+ -?[0-9.]+")) one.home = one.yaw = (float) Math.toDegrees(Math.atan2(s.dx - Double.parseDouble(to[0]), Double.parseDouble(to[1]) - s.dz));
                 one.placed = false;
+                Places.Place door = by ? Hoard.places().one("door high") : null;
+                if (door != null) {
+                    double ox = door.x - x, oz = door.z - z, l = Math.max(1, Math.sqrt(ox * ox + oz * oz)), far = Math.min(l, 22);
+                    one.x += ox / l * far;
+                    one.z += oz / l * far;
+                    one.yaw = (float) Math.toDegrees(Math.atan2(ox, -oz));
+                    one.pace = 4.5f;
+                }
             }
             HERE.add(one);
         }
@@ -684,7 +735,7 @@ public final class Folk implements Eyes.Prop {
             if (!(o instanceof EntityFoe)) continue;
             EntityFoe e = (EntityFoe) o;
             // And a dragon that is down, when there is somebody who has something to say about it.
-            if (e.kind.way != com.hoard.rpg.Foe.Way.LORD && !(Ours.TALE.flag("down." + e.kind.id) && People.of("lord." + e.kind.id) != null)) continue;
+            if (e.kind.way != com.hoard.rpg.Foe.Way.LORD && !(Ours.TALE.flag("down." + e.kind.id) && People.of("lord." + e.kind.id) != null && People.of("lord." + e.kind.id).stands.isEmpty())) continue;
             double d = Math.hypot(e.posX - p.posX, e.posZ - p.posZ) - e.width / 2;
             if (d < near && Math.abs(e.posY - p.posY) < 4) {
                 near = d;

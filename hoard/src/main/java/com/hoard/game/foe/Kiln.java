@@ -6,6 +6,7 @@ import com.hoard.game.Hoard;
 import com.hoard.game.fight.Blow;
 import com.hoard.game.net.Wire;
 import com.hoard.rpg.Foe;
+import com.hoard.rpg.Lash;
 import com.hoard.rpg.Rise;
 import com.hoard.rpg.Rush;
 import com.hoard.rpg.Sweep;
@@ -286,16 +287,38 @@ final class Kiln extends Wyrm {
         for (int i = 0; i < Bonds.MANY; i++) me.lost = Bonds.gives(me.lost, i);
     }
 
-    /** It has been said. */
+    /** It has been said. What is left of it is for us to do: one blow, or two at the pins. */
     void settled(boolean loose) {
         if (down == 0 || said) return;
         said = told = true;
         this.loose = loose;
+        due = loose ? 2 : 1;
         freed = 0;
-        if (!loose) {
-            down = 0;
-            me.drop();
-            super.lastGasp(null);
+    }
+
+    /** Blows that are still wanted, ticks since the last of them, and how long it has been over since. */
+    private int due, since, ended;
+
+    @Override
+    boolean tapped(Blow b) {
+        if (!said || due == 0 || since < 9 || !(b.from instanceof EntityPlayerMP)) return false;
+        strikes();
+        return true;
+    }
+
+    private void strikes() {
+        due--;
+        since = 0;
+        if (loose) tells("pin", due);
+        else {
+            me.begin("ends");
+            NBTTagCompound t = new NBTTagCompound();
+            t.setString("kind", "kiln");
+            Foes.tell(me, "slain", t);
+        }
+        if (loose && due == 0) {
+            me.lost = Bonds.cut(me.lost);
+            tells("loosed", 0);
         }
     }
 
@@ -304,8 +327,25 @@ final class Kiln extends Wyrm {
         return told;
     }
 
+    /** Whether everybody is still to see what becomes of him. */
+    boolean ending() {
+        return down > 0;
+    }
+
+    /** All of it is over, and the country may have what it gets of it. */
+    void over() {
+        if (down == 0 || !said) return;
+        down = 0;
+        won();
+        for (EntityPlayer p : me.worldObj.playerEntities) if (p instanceof EntityPlayerMP) {
+            if (loose) page((EntityPlayerMP) p).setBoolean("kiln loose", true);
+            if (told) com.hoard.game.hero.Story.of((EntityPlayerMP) p).shown("kiln");
+        }
+    }
+
     private void lies() {
         down++;
+        since++;
         if (!said) {
             if (me.act == null || !me.act.name.equals("down")) me.begin("down");
             // Nobody left who could say it: then it is as it always was with dragons.
@@ -320,20 +360,35 @@ final class Kiln extends Wyrm {
             settle();
             return;
         }
-        freed++;
-        if (freed == 30) {
-            me.lost = Bonds.cut(me.lost);
-            tells("loosed", 0);
-        }
-        if (freed < 75) {
+        // Whoever cannot bring himself to it has somebody with him who can.
+        if (due > 0) {
+            if (me.act == null || !me.act.name.equals("down")) me.begin("down");
+            if (since > (++freed > 300 ? 20 : 300)) strikes();
             settle();
             return;
         }
-        if (freed == 75) me.begin("roar");
+        ended++;
+        if (!loose) {
+            settle();
+            if (ended < 150) return;
+            over();
+            me.dying = 99;
+            return;
+        }
+        flies();
+    }
+
+    /** Nobody has hold of him. It takes him a moment to find that out. */
+    private void flies() {
+        if (ended < 60) {
+            settle();
+            return;
+        }
+        if (ended == 60) me.begin("rises");
         Places.Place hole = Hoard.places().one("smoke hole");
         double x = hole == null ? cx : hole.x, z = hole == null ? cz + 3.5 : hole.z, d = Math.sqrt(Legs.sq(x - me.posX, z - me.posZ));
-        if (up == 0 && freed > 130) {
-            if (d > 1.2 && freed < 400) {
+        if (up == 0 && ended > 130) {
+            if (d > 1.2 && ended < 400) {
                 me.turn(me.yawTo(x, z), 90);
                 wants = Math.min(4, 1 + d);
             } else {
@@ -348,9 +403,9 @@ final class Kiln extends Wyrm {
             if (up > 14) lift += Math.min(.5, (up - 14) * .012);
             if (up > 30 && up % 24 == 0) Foes.noise(me.worldObj, "kiln.wing", me.posX, me.posY + 3, me.posZ, 3, .8f);
             if (lift > 60) {
-                for (EntityPlayer p : me.worldObj.playerEntities) if (p instanceof EntityPlayerMP) page((EntityPlayerMP) p).setBoolean("kiln loose", true);
-                won();
+                over();
                 me.setDead();
+                return;
             }
         } else wants = 0;
         super.go();
@@ -393,6 +448,11 @@ final class Kiln extends Wyrm {
         }
         if (front > 115 && d < 9.5 && ready("tail")) {
             does("tail");
+            return;
+        }
+        // One of them is off the wall, and the rest of it is still on him.
+        if (Bonds.left(me.lost) < Bonds.MANY && d > 5 && d < 10.5 && front < 60 && ready("lash") && r.nextInt(3) > 0) {
+            does("lash");
             return;
         }
         if (act >= 2 && d > Rush.ROLL.from && front < 25 && ready("roll")) {
@@ -461,7 +521,8 @@ final class Kiln extends Wyrm {
             // And he is where he has not been able to get to, and wants to see who is there.
             wants = going = 5;
             rest("slide", 0);
-        } else if (a.equals("tail")) tail(t, .85, .34, 8.6);
+        } else if (a.equals("lash")) lash(t);
+        else if (a.equals("tail")) tail(t, .85, .34, 8.6);
         else if (me.move != null && me.move.keeps > 0) comesIn(me.move, t);
         else if (a.equals("breath")) {
             me.turn(me.yawTo(target.posX, target.posZ), (float) Sweep.KILN.turn(t));
@@ -508,6 +569,22 @@ final class Kiln extends Wyrm {
                 heat = Math.min(1, heat + .1f);
                 if (act > 1 || clanged % 2 == 0) under("vent", 7, 0, 1.2, Rise.VENT.wide, FLOOD);
             }
+        }
+    }
+
+    /** It gets to each of us when it gets to him, and only once. */
+    private void lash(float t) {
+        if (t < .9f && target != null) me.turn(me.yawTo(target.posX, target.posZ), 70);
+        if (t < Lash.FROM) return;
+        for (EntityPlayer p : me.worldObj.playerEntities) {
+            if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive() || Math.abs(p.posY - me.posY) > 3) continue;
+            double d = Math.sqrt(Legs.sq(p.posX - me.posX, p.posZ - me.posZ)), side = net.minecraft.util.MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw), when = Lash.when(side);
+            if (d < Lash.NEAR || d > Lash.FAR || Math.abs(side) > Lash.HALF || t < when || t - .05 >= when) continue;
+            Blow b = me.blow(me.kind.move("lash"), 1);
+            double a = Math.toRadians(me.yawTo(p.posX, p.posZ));
+            b.way = new net.minecraft.util.Vec3(-Math.cos(a) * .9 - Math.sin(a) * .4, 0, -Math.sin(a) * .9 + Math.cos(a) * .4).normalize();
+            b.at = new net.minecraft.util.Vec3(p.posX, p.posY + 1, p.posZ);
+            com.hoard.game.fight.Combat.strike((EntityPlayerMP) p, b);
         }
     }
 
