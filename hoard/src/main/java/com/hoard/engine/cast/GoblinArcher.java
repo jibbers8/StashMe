@@ -5,7 +5,7 @@ import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
 import com.hoard.engine.model.Pose;
 
-/** Long, thin and patient, dressed as a heap of leaves. Keeps away. */
+/** Long, thin and patient, twice as much leg as the others and a face like a shut door, dressed as a heap of leaves. Keeps away. */
 public final class GoblinArcher extends Goblin {
     private final Bow bow;
     private final int draw, nock;
@@ -13,26 +13,40 @@ public final class GoblinArcher extends Goblin {
     public GoblinArcher() {
         super("goblin archer", ASH);
         restless = 1.6f;
-        hunch = 12;
-        readyHunch = 8;
-        walkStride = 1.15f;
-        runStride = 2.3f;
+        hunch = 8;
+        readyHunch = 4;
+        runHunch = 24;
+        knees = .5f;
+        readyKnees = 1;
+        walkStride = 1.3f;
+        runStride = 2.6f;
         int[] leaf = Coat.ramp(0xB0642A), gold = Coat.ramp(0xC79A3E), green = Coat.ramp(0x6E7038);
         Coat rag = Coat.cloth(Coat.ramp(0x5E5A3A)), hide = Coat.leather(DARK_HIDE);
-        bottom(10, 5, 4, rag, rag.shade(-1), 1.7);
-        loincloth(rag, 4, 5, 2);
+        bottom(12.5, 5, 4, rag, rag.shade(-1), 1.7);
+        loincloth(rag, 4, 7, 2);
         trunk(6, 8, 4, skin);
         chestBone.over(-3, 1, -2, 6, 7, 4, .3, Coat.leather(Coat.ramp(0x5A5230)).ink("s", 0xA88A54).on(Paint.NORTH, 2, 1, "s.s", ".s.", "s.s", ".s."));
         chestBone.over(-3, 3, -2, 6, 1, 4, .6, 0, 0, -30, hide.open());
         arms(3.8, 7, 5, 5, rag);
-        head(8, -1.2, 3, 2, 4);
+        // High and narrow, one eye as good as shut already, and a nose to sight along.
+        skull = 7;
+        crown = 8;
+        chin = 5;
+        tusk = 1;
+        scowl = 3;
+        eyeRow = 4;
+        eyeRows = 1;
+        eyeIn = .5;
+        lobe = 2;
+        face = new String[]{"..5.5..", "1.....1", ".......", "111.111", "yyk.kyy", "322.223", "3.1.1.3", "5.1.1.5"};
+        head(8.5, -1, 4, -16, 5);
         // A cape and hood sewn all over with leaves, three rows of them, each its own colour.
         Coat leaves = Coat.fur(leaf);
-        headBone.over(-4.5, 2, -5, 9, 6, 7, .5, leaves.on(Paint.NORTH, 0, 0, "543454345", "4_____4_4", "3_______3", "2_______2", "_________", "_________").side(Paint.DOWN, (f, x, y, z, u, v, w, h) -> 0).torn(1));
-        headBone.over(-3.5, 8.4, -3, 7, 1, 5, .2, leaves);
-        headBone.front(-4, 8, -4.5, 1, Coat.fur(gold), " .   .  ", "... ....", "........");
+        headBone.over(-3.5, 2, -5, 7, 8, 7, .5, leaves.on(Paint.NORTH, 0, 0, "5434543", "4___4_4", "3_____3", "3_____3", "2_____2", "2_____2", "_______", "_______").side(Paint.DOWN, (f, x, y, z, u, v, w, h) -> 0).torn(1));
+        headBone.over(-2.5, 10.4, -3, 5, 1, 5, .3, leaves);
+        headBone.front(-4, 10, -4.5, 1, Coat.fur(gold), " .   .  ", "... ....", "........");
         Coat quill = Coat.flat(Coat.ramp(0x3E4450));
-        Model.Bone plume = headBone.bone("plume", 2.5, 8.5, -1).joined().turned(-38, 0, -14);
+        Model.Bone plume = headBone.bone("plume", 2.5, 10.5, -1).joined().turned(-38, 0, -14);
         plume.cut(-.5, 0, -1, 1, quill, " 45 ", "3445", "3445", "2344", " 234", " 23 ", " 2  ");
         chestBone.over(-3.5, 4.5, -2.5, 7, 4, 5, .8, leaves.torn(1));
         Model.Bone cape = chestBone.bone("cape", 0, 6.5, 3);
@@ -45,7 +59,7 @@ public final class GoblinArcher extends Goblin {
         for (int i = 0; i < 4; i++) quiver.box(-1.4 + i % 2 * 1.6, 4, -.8 + i / 2 * 1.5, 1, i == 1 ? 3 : 2, 1, Coat.flat(Coat.ramp(i % 2 == 0 ? 0xC8C0A8 : 0x9C4A2A)));
         for (int i = -1; i <= 1; i += 2) model.get(i > 0 ? "foreR" : "foreL").over(-1, -4, -1, 2, 4, 2, .3, i > 0 ? rag : hide.band(1, 1, Coat.flat(ROPE)));
         bow = new Bow(model, model.get("handL"), model.get("handR"), Coat.wood(Coat.ramp(0x6A4A30)), Coat.leather(RUST), Coat.flat(Coat.ramp(0xC8C0A8)), 13);
-        model.mark("tip", model.get("arrowR"), 0, 0, -17).mark("eyes", headBone, 0, 4, -7).mark("mouth", headBone, 0, 1, -7);
+        model.mark("tip", model.get("arrowR"), 0, 0, -17).mark("eyes", headBone, 0, 4.5, -7).mark("mouth", headBone, 0, 1, -7);
         ready();
         legs(4, 1);
         draw = dial("draw");
@@ -62,7 +76,7 @@ public final class GoblinArcher extends Goblin {
         dangle("cape", 0, -5, 0, 60, 5, 280, 46);
         dangle("hem", 0, -6, 0, 40, 5, 240, 50);
         behind(.03, "head");
-        size = new Size(.65, 1.7, 1.45).part("head", -4.5, 0, -7, 9, 9, 9, 1.8).part("chest", -3.5, 0, -2.5, 7, 9, 6, 1).part("hip", -3, -9, -2.5, 6, 12, 5, .9);
+        size = new Size(.65, 1.95, 1.65).part("head", -4, 0, -7, 8, 11, 9, 1.8).part("chest", -3.5, 0, -2.5, 7, 9, 6, 1).part("hip", -3, -11.5, -2.5, 6, 14.5, 5, .9);
 
         // Over its shoulder for one, onto the string, and back to the ear.
         act(new Act("shoot", 1.0, 1.05, 1.6, 24, 6)).holds(.12, .3)

@@ -4,7 +4,7 @@ import com.hoard.engine.model.Coat;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
 
-/** Fat, painted, crowned with somebody's antlers, beating a drum as big as itself with two thigh bones. While it plays the others lose their heads. */
+/** Fat, painted, leaning back to see over himself, never once in a bad mood, crowned with somebody's antlers, beating a drum as big as itself with two thigh bones. While it plays the others lose their heads. */
 public final class GoblinDrummer extends Goblin {
     public GoblinDrummer() {
         super("goblin drummer", OLIVE);
@@ -19,7 +19,7 @@ public final class GoblinDrummer extends Goblin {
         bob = 1.3f;
         Coat hide = Coat.leather(HIDE), dark = Coat.leather(DARK_HIDE), fur = Coat.fur(Coat.ramp(0x7A5238));
         int white = 0xD8D0B4, red = 0xB4342A;
-        bottom(7.5, 9, 7, fur, skin.shade(-1), 2.6);
+        bottom(8.5, 9, 7, fur, skin.shade(-1), 2.6);
         loincloth(fur, 7, 4, 3.6);
         // Mostly belly, with a hand painted on it.
         trunk(11, 8, 8, skin.ink("wr", white, red).on(Paint.SOUTH, 3, 1, "w.w.w", "wwwww", ".www.", "..w.."));
@@ -30,11 +30,19 @@ public final class GoblinDrummer extends Goblin {
             model.get(i > 0 ? "armR" : "armL").over(-1, -4, -1, 2, 5, 2, .5, skin.band(2, 1, Coat.flat(Coat.ramp(white))));
             model.get(i > 0 ? "foreR" : "foreL").over(-1, -4, -1, 2, 2, 2, .5, fur);
         }
-        head(8, -1.5, 1, -8, 3);
+        // All cheeks, and eyes that are open further than they need to be.
+        chin = 10;
+        tusk = 1;
+        scowl = -16;
+        eyeRow = 1;
+        eyeRows = 3;
+        face = new String[]{"..5...5..", "1yy0.0yy1", "1yk0.0ky1", "1yy1.1yy1", "322...223", "5.1...1.5"};
+        head(8, -1.5, 1, -18, 1);
+        for (int i = -1; i <= 1; i += 2) headBone.side(i, "cheek", 4, .2, -6.4).joined().box(-1.5, -.5, -.6, 3, 3, 3, skin.shade(1).ink("p", Coat.ramp(0xA8705A)[3]).on(Paint.NORTH, 0, 1, ".p."));
         // Paint across the eyes, a string of teeth, a skull cap with antlers.
         headBone.over(-4.5, 1, -6, 9, 6, 8, .06, Coat.flat(Coat.ramp(white)).side(Paint.UP, (f, x, y, z, u, v, w, h) -> 0).side(Paint.DOWN, (f, x, y, z, u, v, w, h) -> 0)
                 .side(Paint.SOUTH, (f, x, y, z, u, v, w, h) -> 0).flank(0, 0, "________", "________", "4444____", "444_____", "________", "________")
-                .on(Paint.NORTH, 0, 0, "_________", "_________", "4__4_4__4", "4__4_4__4", "_44___44_", "_________"));
+                .on(Paint.NORTH, 0, 0, "_________", "4__4_4__4", "4__4_4__4", "4__4_4__4", "_44___44_", "_________"));
         Coat antler = Coat.bone(Coat.ramp(0xA88C62));
         headBone.over(-4.5, 6, -5, 9, 2, 7, .4, fur.torn(1));
         headBone.box(-2, 7.5, -5.5, 4, 2, 5, Coat.bone(TOOTH).ink("k", 0x2A2018).on(Paint.NORTH, 0, 0, ".44.", "k..k"));
@@ -65,13 +73,13 @@ public final class GoblinDrummer extends Goblin {
         ready();
         legs(4, 1);
         limbs.get(footR).readyOut = limbs.get(footL).readyOut = 1;
-        arms(hand(8, 0, -6, -10, 20, 0), hand(6.5, 7, -7, 20, 40, 0), hand(8.5, 6, -3, 10, 50, 0));
+        arms(hand(8, 0, -6, -10, 20, 0), hand(9.4, 10.5, -3.5, -24, 72, 0), hand(8.5, 6, -3, 10, 50, 0));
         loose();
         dangle("tasselR", 0, -6, 0, 30, 3, 260, 60);
         dangle("tasselL", 0, -6, 0, 30, 3, 260, 60);
         behind(.04, "head");
         behind(.07, "antlerR", "antlerL");
-        size = new Size(1, 1.6, 1.3).part("head", -4.5, 0, -7, 9, 9, 9, 1.8).part("chest", -5.5, 0, -5, 11, 8, 9, 1.1).part("hip", -4.5, -7, -3.5, 9, 9, 7, 1).part("drum", -6, -5, -6, 12, 9, 12, .3);
+        size = new Size(1, 1.65, 1.35).part("head", -4.5, 0, -7, 9, 9, 9, 1.8).part("chest", -5.5, 0, -5, 11, 8, 9, 1.1).part("hip", -4.5, -8, -3.5, 9, 10, 7, 1).part("drum", -6, -5, -6, 12, 9, 12, .3);
 
         // Four beats to the turn, and round again: it ends as it began.
         Clip c = act(new Act("drum", 9, 9, 1.2, 0, 0)).holds(.12, .12);

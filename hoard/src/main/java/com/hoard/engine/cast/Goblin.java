@@ -10,6 +10,18 @@ abstract class Goblin extends Biped {
     static final int[] HIDE = Coat.ramp(0x6E4A2E), DARK_HIDE = Coat.ramp(0x5C4234), RUST = Coat.ramp(0x9C4A2A), TOOTH = Coat.ramp(0xD9CFA6), IRON = Coat.ramp(0x7E8288), ROPE = Coat.ramp(0xA88A54);
     static final int EYE = 0xFFD23C;
 
+    /** Set before {@link #head}, so that no two kinds have the same one. How wide and high the skull is, how wide the jaw, how long the tusks; degrees the brows slope inwards, less than 0 for a mild one. */
+    protected int skull = 9, crown = 6, chin = 8, tusk = 2;
+    protected double scowl = 11;
+    /** Its face from the front, as wide and high as the skull: y and k are the eyes. They begin so many rows down and so far from the middle, and are so many rows high. */
+    protected String[] face = {"..5...5..", "111...111", "1yk0.0ky1", "1yy1.1yy1", "322...223", "5.1...1.5"};
+    protected int eyeRow = 2, eyeRows = 2;
+    protected double eyeIn = 1;
+    /** How far back the brows sit: a little further under a hat with a brim. */
+    protected double ridge = -6.2;
+    /** How high an ear is where it starts. */
+    protected int lobe = 3;
+
     protected Model.Bone hipBone, chestBone, headBone;
     protected final Coat skin;
     protected final int[] tone;
@@ -90,13 +102,14 @@ abstract class Goblin extends Biped {
     protected void head(double y, double z, double earOut, double droop, double nose) {
         Model.Bone h = headBone = chestBone.bone("head", 0, y, z);
         chestBone.box(-1.5, y - 1, z - 1, 3, 2, 4, skin.shade(-2));
-        Coat face = skin.ink("ykwmr", EYE & 0xFFFFFF | 0xB0000000, 0x1B1712, 0xE8E0B0, 0x3A1F1C, 0x9B5A40);
+        Coat paint = skin.ink("ykwmr", EYE & 0xFFFFFF | 0xB0000000, 0x1B1712, 0xE8E0B0, 0x3A1F1C, 0x9B5A40);
         // Its skull. The eyes sit under the brow, so they are dark all round and shine.
-        h.box(-4.5, 1, -6, 9, 6, 8, face.on(Paint.NORTH, 0, 0, "..5...5..", "111...111", "1yk0.0ky1", "1yy1.1yy1", "322...223", "5.1...1.5")
+        double eyes = 1 + crown - eyeRow;
+        h.box(-skull / 2.0, 1, -6, skull, crown, 8, paint.on(Paint.NORTH, 0, 0, face)
                 .on(Paint.SOUTH, 0, 0, ".1.....1.").on(Paint.UP, 2, 2, "1...1", ".....", "..1.."));
         for (int i = -1; i <= 1; i += 2) {
-            Model.Bone brow = h.side(i, "brow", .4, 5.1, -6.2).joined().turned(0, 0, 11);
-            brow.box(0, -.2, -1, 4, 1, 2, skin.shade(1));
+            Model.Bone brow = h.side(i, "brow", .4, eyes + .1, ridge).joined().turned(0, 0, scowl);
+            brow.box(0, -.2, -1, Math.max(3, (skull - 1) / 2), 1, 2, skin.shade(1));
         }
         // The nose comes straight out and then thinks better of it.
         int n = (int) nose;
@@ -104,15 +117,19 @@ abstract class Goblin extends Biped {
         h.box(-1.5, 1, -6 - n, 3, 2, 2, skin.shade(1).on(Paint.NORTH, 0, 0, ".5.", "0.0").on(Paint.DOWN, 0, 0, "0.0"));
         // The jaw is wider than what it shuts against, and further forward.
         Model.Bone jaw = h.bone("jaw", 0, 1.5, 0).joined();
-        jaw.box(-4, -1.7, -6.8, 8, 2, 7, face.on(Paint.UP, 0, 0, "........", ".mmmmmm.", ".mmmmmm.", ".mmrrmm.", ".mmrrmm.", ".mmmmmm.", ".mmmmmm.").on(Paint.NORTH, 0, 0, "55....55", "..2..2.."));
+        StringBuilder gum = new StringBuilder();
+        for (int i = 2; i < chin; i++) gum.append('m');
+        String g = gum.toString();
+        double c = chin / 2.0;
+        jaw.box(-c, -1.7, -6.8, chin, 2, 7, paint.on(Paint.UP, 1, 1, g, g, g, g, g, g).on(Paint.UP, chin / 2 - 1, 3, "rr", "rr").on(Paint.NORTH, 0, 0, "55", "..2").on(Paint.NORTH, -2, 0, "55").on(Paint.NORTH, -3, 1, "2"));
         Coat tooth = Coat.flat(TOOTH);
-        jaw.box(-3.6, -.1, -6.7, 1, 2, 1, tooth).box(2.6, -.1, -6.7, 1, 2, 1, tooth).box(-2, .3, -6.6, 1, 1, 1, tooth).box(1, .3, -6.6, 1, 1, 1, tooth.shade(-1));
-        Model.Bone lids = h.bone("lids", 0, 5, -6.1).joined();
-        lids.over(-4, -2, 0, 3, 2, 1, .02, skin.shade(-1)).over(1, -2, 0, 3, 2, 1, .02, skin.shade(-1));
+        jaw.box(.4 - c, -.1, -6.7, 1, tusk, 1, tooth).box(c - 1.4, -.1, -6.7, 1, tusk, 1, tooth).box(-2, .3, -6.6, 1, 1, 1, tooth).box(1, .3, -6.6, 1, 1, 1, tooth.shade(-1));
+        Model.Bone lids = h.bone("lids", 0, eyes, -6.1).joined();
+        lids.over(-eyeIn - 3, -eyeRows, 0, 3, eyeRows, 1, .02, skin.shade(-1)).over(eyeIn, -eyeRows, 0, 3, eyeRows, 1, .02, skin.shade(-1));
         for (int i = -1; i <= 1; i += 2) {
-            Model.Bone ear = h.side(i, "ear", 4, 4, -1.5).joined().turned(0, -24, droop);
+            Model.Bone ear = h.side(i, "ear", skull / 2.0 - .5, 4, -1.5).joined().turned(0, -24, droop);
             Coat in = skin.ink("p", Coat.ramp(0xA8705A)[3]).on(Paint.NORTH, 0, 1, ".pp.", ".ppp");
-            ear.box(0, -1.5, -.5, 4, 3, 1, in);
+            ear.box(0, -1.5, -.5, 4, lobe, 1, in);
             Model.Bone tip = ear.bone("tip", 4, .3, 0).joined().turned(0, 0, -10);
             tip.box(0, -1, -.5, 3, 2, 1, skin.ink("p", Coat.ramp(0x8E5A48)[2]).on(Paint.NORTH, 0, 1, ".pp")).box(3, -.5, -.5, (int) earOut, 1, 1, skin.shade(-1));
         }
@@ -128,6 +145,11 @@ abstract class Goblin extends Biped {
             dangle("flap", 0, -5, 0, 40, 4, 260, 55);
             dangle("tails", 0, -6, 0, 40, 4, 260, 60);
         }
+    }
+
+    /** How much it is left to itself: 1 when it stands about with nobody to look at. For habits. */
+    protected final float idle(Motion m, State s) {
+        return (1 - Math.max(m.alert, s.ready)) * (1 - s.rooted) * (1 - s.dead) * (1 - m.broken) * (m.mood == Motion.STAND ? 1 : 1 - m.moodIn);
     }
 
     /** Ears go back when it is angry and down when it has had enough. */

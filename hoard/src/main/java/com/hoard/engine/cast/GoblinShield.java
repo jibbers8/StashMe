@@ -5,7 +5,7 @@ import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Paint;
 import com.hoard.engine.model.Pose;
 
-/** The big one that goes in front. The shield was somebody's front door, and still has the knocker on it. */
+/** The big one that goes in front: all shoulders, and a jaw that could hold the door by itself. The shield was somebody's front door, and still has the knocker on it. */
 public final class GoblinShield extends Goblin {
     public GoblinShield() {
         super("goblin shield", PINE);
@@ -21,14 +21,14 @@ public final class GoblinShield extends Goblin {
         bob = 1.1f;
         sway = 1.5f;
         Coat hide = Coat.leather(HIDE), dark = Coat.leather(DARK_HIDE), sack = Coat.cloth(Coat.ramp(0x8C7A58));
-        bottom(9, 9, 6, dark, sack.shade(-1), 2.8);
+        bottom(8, 10, 6, dark, sack.shade(-1), 3.2);
         loincloth(hide, 6, 5, 3);
-        hipBone.over(-4.5, 1, -3, 9, 2, 6, .5, hide.ink("ij", 0xA9AEB0, 0x5E6266).on(Paint.NORTH, 3, 0, "iij", "ijj"));
-        trunk(11, 8, 7, skin.on(Paint.NORTH, 3, 3, ".1.1.", ".....", "1.0.1"));
+        hipBone.over(-5, 1, -3, 10, 2, 6, .5, hide.ink("ij", 0xA9AEB0, 0x5E6266).on(Paint.NORTH, 3, 0, "iij", "ijj"));
+        trunk(13, 8, 7, skin.on(Paint.NORTH, 4, 3, ".1.1.", ".....", "1.0.1"));
         // A mail shirt that stops where he does not, and a fur tied over the shoulders.
-        chestBone.over(-5.5, 3, -3.5, 11, 5, 7, .35, Coat.mail(IRON).torn(2));
-        chestBone.over(-4.5, 5.5, 1, 9, 4, 4, .3, Coat.fur(Coat.ramp(0x6B4A34)));
-        arms(6.8, 6.5, 4.5, 4.5, hide);
+        chestBone.over(-6.5, 3, -3.5, 13, 5, 7, .35, Coat.mail(IRON).torn(2));
+        chestBone.over(-5.5, 5.5, .6, 11, 4, 4, .5, Coat.fur(Coat.ramp(0x6B4A34)));
+        arms(7.8, 6.5, 5, 5, hide);
         for (int i = -1; i <= 1; i += 2) {
             Model.Bone arm = model.get(i > 0 ? "armR" : "armL");
             arm.over(-1, -4, -1, 2, 5, 2, .7, skin);
@@ -36,12 +36,22 @@ public final class GoblinShield extends Goblin {
             arm.box(1.8, 1.2, -.5, 2, 1, 1, Coat.bone(TOOTH));
             model.get(i > 0 ? "foreR" : "foreL").over(-1, -4, -1, 2, 4, 2, .6, dark.band(1, 1, Coat.flat(IRON)));
         }
-        head(8, -2.5, 1, 10, 3);
+        // Wider than it is high, no neck, no ears to speak of, and two teeth it can nearly see.
+        skull = 11;
+        crown = 5;
+        chin = 12;
+        tusk = 4;
+        lobe = 2;
+        eyeRow = 1;
+        ridge = -5.8;
+        eyeIn = 1.5;
+        face = new String[]{"..5.....5..", "11yk0.0ky11", "11yy1.1yy11", "322.....223", "5..1...1..5"};
+        head(7, -3, 1, -14, 2);
         // The stewpot. There is still some stew.
         Coat pot = Coat.plate(Coat.ramp(0x50545C)).ink("st", 0x8A5A2C, 0x6E8A3A);
-        headBone.over(-4.5, 6.4, -6, 9, 5, 8, .7, pot.on(Paint.NORTH, 6, 3, "s", "s").on(Paint.EAST, 2, 2, "s", "t", "s"));
-        headBone.over(-4.5, 6, -6, 9, 1, 8, 1.2, pot.shade(1));
-        headBone.over(-3.5, 11.6, -5, 7, 1, 6, .3, pot);
+        headBone.over(-4.5, 6, -6, 9, 5, 8, .5, pot.on(Paint.NORTH, 6, 3, "s", "s").on(Paint.EAST, 2, 2, "s", "t", "s"));
+        headBone.over(-4.5, 5.9, -6, 9, 1, 8, 1, pot.shade(1));
+        headBone.over(-3.5, 11, -5, 7, 1, 6, .3, pot);
         for (int i = -1; i <= 1; i += 2) headBone.box(i > 0 ? 5.2 : -7.2, 9, -3, 2, 1, 2, pot.shade(2));
 
         Coat plank = Coat.wood(Coat.ramp(0x84592F)), band = Coat.plate(Coat.ramp(0x5C5F66));
@@ -73,19 +83,19 @@ public final class GoblinShield extends Goblin {
         loose();
         dangle("ringL", 0, -2.5, 0, 12, 1.4, 420, 70);
         behind(.03, "head");
-        size = new Size(1, 1.65, 1.35).part("head", -5, 0, -7, 10, 12, 9, 1.4).part("chest", -5.5, 0, -4, 11, 9, 9, 1).part("hip", -4.5, -8, -3, 9, 11, 6, .9).part("doorL", -7, -12, -4, 14, 22, 3, 0);
+        size = new Size(1, 1.6, 1.25).part("head", -6, 0, -7, 12, 12, 9, 1.4).part("chest", -6.5, 0, -4, 13, 9, 9, 1).part("hip", -5, -7, -3, 10, 10, 6, .9).part("doorL", -7, -12, -4, 14, 22, 3, 0);
 
-        // Out over the edge of the door, all his weight behind it.
+        // The spear goes up like a mast, so that one sees it over the pot; then it is level, and then it comes. Out over the edge of the door, all his weight behind it.
         act(new Act("stab", .6, .74, 1.3, 2.7, 30).going(.5, .72, .5))
-                .key(.28, "chest 4 -30 0 | hip 0 -10 0 | hip+ .5 -1 2.5 | head -6 26 0 | handR@ 9.5 8 8 4 6 0 | handL@ -3 5 -7.5 14 22 0")
-                .key(.5, "chest 6 -40 0 | hip 0 -14 0 | hip+ .6 -1.4 3.4 | head -8 36 0 | handR@ 9 9 10 4 4 0 | handL@ -2.5 5 -7.5 18 22 0 | footL@ 0 .5 -1")
+                .key(.28, "chest 4 -14 0 | hip 0 -6 0 | hip+ .5 0 2.5 | head -6 14 0 | handR@ 11.5 9 -1 -10 104 0 | handL@ -5 4.5 -7.5 14 22 0")
+                .key(.5, "chest 6 -28 0 | hip 0 -10 0 | hip+ .6 -1.4 3.4 | head -8 28 0 | handR@ 12 11 3 -2 8 0 | handL@ -2.5 5 -7.5 18 22 0 | footL@ 0 .5 -1")
                 .key(.62, 'i', "chest -10 28 0 | hip -5 12 0 | hip+ 0 -1.6 -3 | head 12 -24 0 | handR@ 4 8 -10 -24 20 0 | handL@ -9 4 -2 34 26 0 | footL@ 0 0 -10 | footR@ 0 0 0")
                 .key(.74, 'o', "chest -12 34 0 | hip -6 14 0 | hip+ 0 -1.8 -3.6 | head 12 -30 0 | handR@ 3.5 7.6 -11 -30 18 0 | handL@ -9.5 4 -1 40 26 0 | footR@ 0 0 -3 -20")
                 .key(.95, 's', "chest -10 26 0 | hip -5 10 0 | hip+ 0 -1.6 -2.6 | head 10 -22 0 | handR@ 4.5 5 -8 -20 16 0 | handL@ -9 3 -2 34 22 0 | footR@ 0 0 -5 0");
-        // Pulls the door in, then you have it in the face.
+        // Up comes the door, until one sees his knees under it. Then you have it in the face.
         act(new Act("bash", .7, .86, 1.45, 2, 65).going(.58, .84, 1.1))
-                .key(.3, "chest 6 24 0 | hip 0 12 0 | hip+ 0 -2 3 | head -6 -20 0 | handL@ -4 5 -5 -8 6 0 | handR@ 9 2 3 -20 30 0 | footL@ 0 0 2")
-                .key(.56, "chest 10 32 0 | hip 0 16 0 | hip+ 0 -3 4 | head -10 -28 0 | handL@ -4 4.5 -4.5 -14 2 0 | handR@ 9 1 4 -20 40 0 | footR@ 0 1 -4")
+                .key(.3, "chest 6 14 0 | hip 0 8 0 | hip+ 0 -1 3 | head -6 -12 0 | handL@ -4 8.5 -6 -8 12 8 | handR@ 9 2 3 -20 30 0 | footL@ 0 0 2")
+                .key(.56, "chest 12 20 0 | hip 0 10 0 | hip+ 0 -1.6 4 | head -10 -18 0 | handL@ -3.6 12 -5.6 -14 22 14 | handR@ 9 1 4 -20 40 0 | footR@ 0 1 -4")
                 .key(.72, 'i', "chest -16 -20 0 | hip -8 -10 0 | hip+ 0 -1 -4 | head 16 18 0 | handL@ -2 5.5 -12 8 38 0 | handR@ 9 2 5 -30 40 0 | footR@ 0 0 -20 | footL@ 0 0 0")
                 .key(.86, 'o', "chest -20 -28 0 | hip -10 -14 0 | hip+ 0 -1.6 -4.6 | head 20 26 0 | handL@ -1.5 6 -12.6 14 44 0 | footL@ 0 0 -9 -20")
                 .key(1.1, 's', "chest -14 -18 0 | hip -7 -8 0 | hip+ 0 -1.4 -2.4 | head 14 16 0 | handL@ -3 5 -9 8 28 0 | footL@ 0 0 -17.6 0");
@@ -101,10 +111,13 @@ public final class GoblinShield extends Goblin {
     @Override
     protected void live(Pose p, Motion m, State s) {
         super.live(p, m, s);
+        // Left alone he rolls that neck, slowly, one way and then the other.
+        float k0 = idle(m, s), a = Ease.sometimes(m.time, m.seed, 6.5f, 2.4f);
+        if (a >= 0) turn(p, head, 10 * wave(a / 2) * k0, 0, 20 * wave(a) * k0);
         // Behind the door.
         if (m.guard > 0) {
             float k = m.guard * (1 - s.rooted);
-            aim(s, handL, new float[]{-1.5f, 5.5f, -8}, k, 0, 24, 0);
+            aim(s, handL, new float[]{-2.3f, 5.5f, -8}, k, 0, 24, 0);
             aim(s, handR, new float[]{9, 5, 2}, k, 14, 4, 0);
             move(p, hip, 0, -1.6 * k, 1 * k);
         }
