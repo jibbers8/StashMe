@@ -74,6 +74,11 @@ public class Show extends GuiScreen implements Board.Host {
     @Override
     public void onGuiClosed() {
         Keyboard.enableRepeatEvents(false);
+        // However it came to be closed: what was set is set.
+        if (board instanceof com.hoard.engine.glass.SettingsBoard) {
+            Choices.save();
+            Controls.save();
+        }
         if (board.bow()) {
             parting = board;
             drawn = System.nanoTime();
