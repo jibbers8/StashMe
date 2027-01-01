@@ -27,7 +27,7 @@ public final class Lands {
     static {
         add("region vale", "The Vale", "What is left of the afternoon", false);
         add("region highwick", "Highwick", "Four thousand candles, all of them paid for", true);
-        add("region mirrormere", "Mirrormere", "Good fishing, if you like to be watched", true);
+        add("region mirrormere", "Wickwater", "Good fishing, if you like to be watched", true);
         add("region underwick", "Underwick", "A market town, short of market", true);
         add("region rustwood", "The Rustwood", "Eleven years into the same autumn", false);
         add("region sorrow", "Old Sorrow", "The greatest oak there is. Somebody lives under it", true);
