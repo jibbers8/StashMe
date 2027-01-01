@@ -340,8 +340,12 @@ def _():
     def crack(r):
         from magic import creakice
         return mix((creakice(r, .7, 5200, 170, 7), 0), (creakice(r, .5, 4000, 240, 9), -6, .12), (thump(120, 50, .4), -4))
+    def groan(r):
+        # The same foot, put down again a long way off: lower, and it takes its time.
+        from magic import creakice
+        return mix((creakice(r, 1.1, 3100, 110, 5), 0), (creakice(r, .6, 2300, 170, 7), -5, .45), (thump(90, 38, .6), -3, .1))
     eagle = lambda r: mix(*[(say(r, d, [(0, 2300), (.25, 2750), (1, 1900)], [(0, 'i'), (1, 'e')], [(0, 0), (.1, 1), (1, 0)], size=.35, rough=.3, breath=.2, press=.6, push=1.6), g, at) for d, g, at in ((.3, -2, 0), (.6, 0, .4), (.4, -3, 1.2))])
-    return [rockfall, rockfall, crack, crack, eagle]
+    return [rockfall, rockfall, crack, groan, eagle]
 
 
 @life('coast', -29, -9)

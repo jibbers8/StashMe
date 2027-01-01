@@ -75,8 +75,21 @@ def one(job):
     return lines
 
 
+# Names that have no sounds of their own, but borrow somebody else's. Keep them here: the list is written anew every time.
+BORROWED = {
+    "hit.cloth": {"category": "player", "sounds": ["hoard:hit/flesh_1", "hoard:hit/flesh_2", "hoard:hit/flesh_3", "hoard:hit/flesh_4", "hoard:hit/flesh_5"]},
+    "hit.cloth.heavy": {"category": "player", "sounds": ["hoard:hit/flesh/heavy_1", "hoard:hit/flesh/heavy_2", "hoard:hit/flesh/heavy_3", "hoard:hit/flesh/heavy_4"]},
+    "human.alert": {"category": "hostile", "sounds": [{"name": "hoard:talk/low_1", "pitch": 1.15}, {"name": "hoard:talk/low_2", "pitch": 1.15}, {"name": "hoard:talk/low_3", "pitch": 1.15}]},
+    "human.attack": {"category": "hostile", "sounds": [{"name": "hoard:swing/staff_1"}, {"name": "hoard:swing/staff_2"}, {"name": "hoard:swing/staff_3"}, {"name": "hoard:swing/staff_4"}]},
+    "human.die": {"category": "hostile", "sounds": [{"name": "hoard:talk/low_4", "pitch": 0.65}, {"name": "hoard:talk/low_5", "pitch": 0.65}]},
+    "human.hurt": {"category": "hostile", "sounds": [{"name": "hoard:talk/low_4", "pitch": 1.35}, {"name": "hoard:talk/low_5", "pitch": 1.35}, {"name": "hoard:talk/low_6", "pitch": 1.35}]},
+    "human.idle": {"category": "hostile", "sounds": [{"name": "hoard:talk/low_1", "volume": 0.5}, {"name": "hoard:talk/low_2", "volume": 0.5}, {"name": "hoard:talk/low_3", "volume": 0.5}]},
+    "human.step": {"category": "hostile", "sounds": [{"name": "hoard:step/grass_1"}, {"name": "hoard:step/grass_2"}, {"name": "hoard:step/grass_3"}, {"name": "hoard:step/grass_4"}, {"name": "hoard:step/grass_5"}]},
+}
+
+
 def listing():
-    j = {}
+    j = dict(BORROWED)
     for s in SOUNDS.values():
         for as_, p, two in files(s):
             each = ['hoard:' + p + ('_%d' % (i + 1) if s.takes > 1 else '') for i in range(s.takes)]
