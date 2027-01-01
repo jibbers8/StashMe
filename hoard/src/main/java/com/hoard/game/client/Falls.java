@@ -216,9 +216,15 @@ final class Falls {
         double r = Math.toRadians(s.yaw), to = how == Motion.THROWN ? 0 : s.foe.height * .45, px = x - Math.sin(r) * to, pz = z + Math.cos(r) * to;
         Dust.puff(px, y, pz, big * much, Dust.ground(px, y, pz));
         String made = s.foe.kind.made;
-        Noises.at(made.equals("armour") ? "hit.armour" : made.equals("bone") ? "hit.bone" : made.equals("stone") ? "hit.stone" : "hit.wood", x, y, z, (float) Math.min(1, .45 * much), .62f + Dust.R.nextFloat() * .12f);
+        Noises.at(made.equals("armour") ? "hit.armour" : made.equals("bone") ? "hit.bone" : made.equals("stone") ? "hit.stone" : made.equals("flesh") ? "hit.flesh" : "hit.wood", x, y, z, (float) Math.min(1, .45 * much), .62f + Dust.R.nextFloat() * .12f);
         if (s.foe.kind.weight >= 4) {
-            Noises.at(s.foe.kind.voice + ".land", x, y, z, 1.4f, .85f);
+            // Only the dragons have a fall of their own.
+            String own = s.foe.kind.voice + ".land";
+            if (Noises.known(own)) Noises.at(own, x, y, z, 1.4f, .85f);
+            else {
+                Noises.at("land", x, y, z, 2, .5f);
+                Noises.at("hit.stone.heavy", x, y, z, 1.6f, .45f);
+            }
             Feel.rattle(.3f);
         }
     }
