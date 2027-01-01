@@ -185,6 +185,7 @@ public final class Camps {
         List<EntityFoe> here = new ArrayList<EntityFoe>();
         HERE.put(c, here);
         if (c.named && cleared(p, c.name)) return;
+        if (c.until != null && com.hoard.game.hero.Story.of(p).tale.flag(c.until)) return;
         boolean open = c.name.startsWith("wild");
         EntityFoe[] all = new EntityFoe[s.length];
         Band band = null;

@@ -67,9 +67,12 @@ Every choice is seen afterwards: who stands on the wall, what flies over the mou
 | 5 | `HALL` | Three on the threshold. Then whoever sits at `seat orla` | `felled.orla` |
 
 - **Flags it reads**: `sorrel.spared` (two bows and a billhook), `felled.hald` (a hammer and a shield of Marrow's), `dead.sworn` (drowned knights), `kiln.loose`. `plan.wall` or `plan.causeway` puts all of them on the wall and half in the court, `plan.court` the other way round.
+- **Kiln**, if `kiln.loose`, sleeps on the roof over the gate until the horn goes, and then leans out now and then and breathes on the causeway (`client/Furnace.java`): a ladder fewer, and no good place for their bowmen.
+- **The bars**: who opens them is shown by the scene `siege.bars`; one sees that she limps, and no face.
+- **Outside**: whoever is before the gate when it is shut is hauled up after two and a half seconds. In `NIGHT` it stands open.
 - **Losing**: when nobody of us is on his feet the stage begins again, and everybody gets up where it began.
 - **Ours**: `EntityFoe.ally()` makes anybody in `Foe` stand beside us: we cannot hurt him nor he us, he is nobody's danger in music, hints or the dragon's eyes. `field` more than 0 puts anybody into a battle: he looks for enemies round his `home`, and not only round us.
-- **Soldiers**, all of them in `Foe` and useful in any camp: `crown guard`, `crown bowman`; `leaving billman`, `leaving bowman`; `marrow shieldman`, `marrow hammerman`; `fenn spear`, `fenn knight`; `gilded pike`, `gilded lamp`, besides the Gilded there were.
+- **Soldiers**, all of them in `Foe` and useful in any camp: `crown guard`, `crown bowman`; `leaving billman`, `leaving bowman`; `marrow shieldman`, `marrow hammerman`; `fenn spear`, `fenn knight`; `gilded pike`, `gilded lamp`, besides the Gilded there were. They stand on roads, too, until it is settled with their lord (`Haunts.post`).
 
 ## Whose cloth hangs where
 Banners are no blocks. A place has marks, `banner <seat> hang|pole|fly|shield` (`Home.banner`, `standard`, `shield`, or `Colours` for those out of doors), and `rpg.Holds` says by the flags of the story whose they are: `game/client/Banners.java` hangs them there, in the wind, and changes them while one looks elsewhere. Seats: highwick, throne, wall (everybody we have won, by turns), kilnhall, sallows, rustwood, westering. Nobody left: a bare pole and a rag. Few and large, so that one reads them from fifty blocks off.

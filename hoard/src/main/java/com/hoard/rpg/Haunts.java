@@ -83,6 +83,8 @@ public final class Haunts {
         /** One of the places with a name, which can be cleared for good. */
         public final boolean named;
         public final List<One> all = new ArrayList<One>();
+        /** Nobody is there any more once this flag is up, or null: soldiers go home when it is settled with their lord. */
+        public String until;
 
         Camp(String name, boolean named, One... all) {
             this.name = name;
@@ -118,6 +120,12 @@ public final class Haunts {
         c.x = x + .5;
         c.z = z + .5;
         CAMPS.put(name, c);
+    }
+
+    /** Soldiers of one of the houses, on a road that is not theirs. */
+    private static void post(String name, double x, double z, String until, One... all) {
+        wild(name, x, z, all);
+        CAMPS.get(name).until = until;
     }
 
     private static final int STAND = Motion.STAND, SIT = Motion.SIT, SLEEP = Motion.SLEEP, EAT = Motion.EAT, TALK = Motion.TALK, DANCE = Motion.DANCE, COWER = Motion.COWER, STILL = Motion.DEAD_STILL;
@@ -180,7 +188,17 @@ public final class Haunts {
         wild("wild troll", 506, 246, one("stone troll", SLEEP, 0, 0).hides(6.5));
         wild("wild imps 2", 470, 226, one("frost imp", STAND, 0, 0), one("frost imp", STAND, 3, 3), one("frost imp", EAT, -2, 3));
         wild("wild doormen", 0, 0, one("armour captain", STILL, 0, 7).by("door forge").hides(7), one("hollow armour", STILL, 5, 9).by("door forge").hides(5));
-        wild("wild gilded 1", 204, 470, one("gilded knight", STAND, 0, 0).walks(0, 0, -20, 6), one("gilded knight", STAND, 2, 2).walks(2, 2, -18, 8), one("gilded archer", STAND, 4, 0).walks(4, 0, -16, 4));
+        // In step, two by two, round and round after the one with the lamp.
+        post("wild gilded 1", 204, 470, "felled.amaranth", one("gilded lamp", STAND, -2, 1).walks(-2, 1, -22, 7), one("gilded pike", STAND, 0, 0).walks(0, 0, -20, 6), one("gilded pike", STAND, 0, 2).walks(0, 2, -20, 8), one("gilded knight", STAND, 2.4, 1).walks(2.4, 1, -17.6, 7),
+                one("gilded archer", STAND, 4.6, 0).walks(4.6, 0, -15.4, 6));
+        // ---- and those who stand about for a lord
+        // Sorrel's: they stop whoever comes along, and have never yet agreed on what to ask for.
+        post("wild leavings 1", 872, 540, "felled.sorrel", one("leaving billman", TALK, 0, 0).with(1), one("leaving bowman", TALK, 1.5, .7).with(0), one("leaving billman", STAND, -3, 2).walks(-3, 2, 5, 5, 6, -3));
+        post("wild leavings 2", 840, 560, "felled.sorrel", one("leaving bowman", SIT, 0, 0), one("leaving billman", SLEEP, 2, 1.4));
+        // Marrow's, who have been told to bring back anything warm.
+        post("wild marrow 1", 520, 244, "felled.hald", one("marrow shieldman", STAND, 0, 0).walks(0, 0, 9, 3, 12, -5), one("marrow hammerman", STAND, -2, 1.5).walks(-2, 1.5, 7, 4.5, 10, -3.5));
+        // Fenn's keep the road to his door, as they did when it was a road.
+        post("wild fenn 1", 444, 776, "felled.fenn", one("fenn spear", STILL, 0, 0).hides(6), one("fenn spear", STILL, 3, 2.4).hides(5), one("fenn knight", STILL, -3, 2.5).hides(7));
         wild("wild cult 1", 172, 436, one("sun cultist", DANCE, 0, 0), one("sun cultist", DANCE, 2.4, 0), one("sun cultist", DANCE, 1.2, 2.2), one("hedge mage", STAND, 1.2, -4).out());
         wild("wild cult 2", 182, 684, one("sun cultist", STAND, 0, 0).walks(0, 0, -12, 4, -4, 12), one("sun cultist", STAND, 1.5, 1.5).walks(1.5, 1.5, -10, 5, -2, 13), one("hedge mage", STAND, 6, 6).out());
         // It has been evening here for eleven years, and evening is when wolves get up.
