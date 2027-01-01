@@ -103,6 +103,8 @@ public class WordsTest {
         // Done by the game itself: hero.Story, game.roam.Roads.
         raised.addAll(Arrays.asList("dawn", "burnt", "knight.helped", "knight.paid", "got.knight"));
         for (String d : new String[]{"hawthorn", "dirge", "kiln", "vesper"}) raised.add("freed." + d);
+        // By game.foe.Lord when he goes down, and when the last word about it has been said.
+        for (String l : com.hoard.rpg.Beaten.LORDS) raised.addAll(Arrays.asList("down." + l, "felled." + l));
         for (String b : BEEN) raised.add("been." + b);
         for (int i = 1; i <= 10; i++) raised.add("hearth." + i);
         for (Map.Entry<String, When> o : whens().entrySet()) for (String[] n : o.getValue().names()) {

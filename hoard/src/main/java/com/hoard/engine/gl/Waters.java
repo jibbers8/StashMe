@@ -77,6 +77,7 @@ final class Waters {
 
     void close() {
         GL15.glDeleteBuffers(buffer);
+        if (floods != 0) GL15.glDeleteBuffers(floods);
     }
 
     private void corner(float x, float y, float z, float east, float south, float falls, float deep) {
@@ -232,6 +233,36 @@ final class Waters {
     }
 
     int draws, quads;
+    private int floods;
+    private FloatBuffer streamed = BufferUtils.createFloatBuffer(1 << 16);
+
+    /** What stands where the map has none: made anew for every picture. */
+    void flood(Shader s, Stage.Flood o, double x, double y, double z) {
+        if (floods == 0) floods = GL15.glGenBuffers();
+        int w = o.n + 1, many = 0;
+        if (streamed.capacity() < o.n * o.n * 28) streamed = BufferUtils.createFloatBuffer(o.n * o.n * 28);
+        streamed.clear();
+        for (int j = 0; j < o.n; j++) for (int i = 0; i < o.n; i++) {
+            for (int c = 0; c < 4; c++) {
+                int ci = i + (c > 1 ? 1 : 0), cj = j + (c == 1 || c == 2 ? 1 : 0), k = cj * w + ci;
+                streamed.put(ci * o.mesh).put((float) (o.high[k] - y)).put(cj * o.mesh).put(0).put(0).put(o.white[k] * .4f).put(5);
+            }
+            many += 4;
+        }
+        streamed.flip();
+        s.set("uOrigin", (float) (o.x - x), 0, (float) (o.z - z)).set("uSwell", 1f);
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, floods);
+        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, streamed, GL15.GL_STREAM_DRAW);
+        for (int i = 0; i < 2; i++) GL20.glEnableVertexAttribArray(i);
+        GL20.glVertexAttribPointer(0, 3, GL11.GL_FLOAT, false, STRIDE, 0);
+        GL20.glVertexAttribPointer(1, 4, GL11.GL_FLOAT, false, STRIDE, 12);
+        GL11.glDrawArrays(GL11.GL_QUADS, 0, many);
+        draws++;
+        quads += many / 4;
+        for (int i = 0; i < 2; i++) GL20.glDisableVertexAttribArray(i);
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+        s.set("uSwell", 0f);
+    }
 
     /** The shader is in use. @param falling only where some of it falls */
     void draw(Shader s, Planes seen, double x, double y, double z, boolean falling) {

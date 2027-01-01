@@ -299,7 +299,8 @@ final class Seen implements EntityFoe.Glimpse {
         felt(s);
         dress(s, dt);
         if (role instanceof Part.Has) Wyrms.dress(this, s, dt);
-        if (role instanceof com.hoard.engine.cast.Hald) Halds.dress(this, s, dt);
+        else if (role instanceof com.hoard.engine.cast.Hald) Halds.dress(this, s, dt);
+        else if (foe.kind.way == com.hoard.rpg.Foe.Way.LORD || foe.kind.id.equals("gilded mirror")) Halls.dress(this, s, dt);
         // Right against a dragon one would see nothing but leg. At a finisher we stand at her head, and that has to stay whole.
         if (role instanceof Bulk) actor.near = Reckon.on() ? .8f : role instanceof Part.Has ? 2.2f : 1.8f;
         // Whoever turns up a good way off comes out of the haze, as the country does. Nearer than that he has come from somewhere.

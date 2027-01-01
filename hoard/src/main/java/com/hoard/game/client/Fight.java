@@ -1902,7 +1902,7 @@ public final class Fight {
         p.stepHeight = 1.05f;
         p.setSprinting(false);
         double fast = !sprints ? 1 : SPRINT * (runs > 3 && knows(Skill.STRIDE) ? 1.14 : 1) * (Mine.KIT.wears(Armour.RUSTLEAF) ? 1.1 : Mine.KIT.wears(Armour.PLATE) ? .93 : 1);
-        p.getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(.1301 * fast * light(weapon()));
+        p.getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(.1301 * fast * light(weapon()) * Halls.wades(p));
         if (dying >= 0) {
             p.motionX = p.motionZ = 0;
             return;

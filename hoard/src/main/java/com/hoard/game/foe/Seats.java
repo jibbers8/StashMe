@@ -70,6 +70,8 @@ public final class Seats {
     private static Lord make(String id, EntityFoe f, double x, double y, double z, double far) {
         // One line for each of them.
         if (id.equals("hald")) return new Hald(f, x, y, z, far);
+        if (id.equals("fenn")) return new Fenn(f, x, y, z, far);
+        if (id.equals("amaranth")) return new Amaranth(f, x, y, z, far);
         return new Plain(f, x, y, z, far);
     }
 
