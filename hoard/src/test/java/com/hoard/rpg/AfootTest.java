@@ -100,11 +100,16 @@ public class AfootTest {
         return false;
     }
 
+    /** Dirge is fought with water to the knees. */
+    static double ground(Foe f) {
+        return f.id.equals("dirge") ? Rise.WADES : 1;
+    }
+
     /** Whether there is a way out on foot for somebody who understands so many seconds in. */
     static boolean out(Foe f, Foe.Move m, Act act, double far, double sees) {
         for (int i = 0; i <= 6; i++) for (int side = -1; side <= 1; side += 2) {
             double way = side * i * Math.PI / 10;
-            if (!hit(f, m, act, far, sees, way, i < 4 ? BACK : ASIDE) || !hit(f, m, act, far, sees + TURNS, way, SPRINT)) return true;
+            if (!hit(f, m, act, far, sees, way, (i < 4 ? BACK : ASIDE) * ground(f)) || !hit(f, m, act, far, sees + TURNS, way, SPRINT * ground(f))) return true;
         }
         return false;
     }
@@ -153,6 +158,7 @@ public class AfootTest {
     public void risesCanBeWalkedOutOf() {
         for (Rise r : Rise.values()) {
             double far = Math.max(BACK * (r.wait - SEES - GOING / 2), SPRINT * (r.wait - SEES - TURNS - GOING / 2));
+            if (r.kind.equals("spout")) far *= Rise.WADES;
             assertTrue(r + ": only " + far, far > r.wide + .2);
         }
     }
@@ -232,9 +238,10 @@ public class AfootTest {
     }
 
     static boolean unburnt(Sweep s, double far, double sees) {
+        double on = s == Sweep.DIRGE ? Rise.WADES : 1;
         for (int i = 0; i <= 10; i++) for (int side = -1; side <= 1; side += 2) {
             double way = side * (i + .01) * Math.PI / 10;
-            if (!burnt(s, far, sees + TURNS, way, SPRINT, false) || i < 4 && !burnt(s, far, sees, way, BACK, false) || i == 5 && (!burnt(s, far, sees, way, ASIDE, true) || !burnt(s, far, sees + TURNS, way, SPRINT, true))) return true;
+            if (!burnt(s, far, sees + TURNS, way, SPRINT * on, false) || i < 4 && !burnt(s, far, sees, way, BACK * on, false) || i == 5 && (!burnt(s, far, sees, way, ASIDE * on, true) || !burnt(s, far, sees + TURNS, way, SPRINT * on, true))) return true;
         }
         return false;
     }
