@@ -71,9 +71,17 @@ public final class Vesper extends Wyrm {
     }
 
     @Override
+    void wake(net.minecraft.entity.Entity who) {
+        super.wake(who);
+        // First in the air.
+        coiled = false;
+    }
+
+    @Override
     void calm() {
         super.calm();
         coiled = true;
+        laid = 100;
         me.extra = 0;
         round = 0;
         out = 21.5;
@@ -242,7 +250,7 @@ public final class Vesper extends Wyrm {
             aimed("bite");
             return;
         }
-        if (d < 24 && Math.abs(side) < 70 && ready("gust") && r.nextInt(3) == 0) {
+        if (d > 11 && d < 24 && Math.abs(side) < 70 && ready("gust") && r.nextInt(3) == 0) {
             aimed("gust");
             return;
         }
@@ -290,7 +298,7 @@ public final class Vesper extends Wyrm {
             if (t >= 1.2 && last == 0) {
                 last = 1;
                 double side = Math.abs(MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw));
-                if (d < 24 && side < 80 && !(at >= 0 && covered(at))) strikes(p, me.kind.move("gust"), 1);
+                if (d < 19 && side < 80 && behindSun(p) && !(at >= 0 && covered(at))) strikes(p, me.kind.move("gust"), 1);
             }
         } else if (a.equals("flares")) {
             int due = t < 1.2 ? 0 : Math.min(5 + act, (int) ((t - 1.2) / .28) + 1);
@@ -364,7 +372,9 @@ public final class Vesper extends Wyrm {
     void dying() {
         boolean before = gone;
         super.dying();
-        if (gone && !before && me.by != null) home(me.by);
+        // Everybody who is out there, and not only whoever struck last.
+        if (gone && !before) for (EntityPlayer o : new java.util.ArrayList<EntityPlayer>(me.worldObj.playerEntities))
+            if (o instanceof EntityPlayerMP && com.hoard.rpg.Beaten.outAtSea(o.posX)) home((EntityPlayerMP) o);
     }
 
     // ---- there and back

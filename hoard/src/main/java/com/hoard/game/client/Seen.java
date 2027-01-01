@@ -399,7 +399,7 @@ final class Seen implements EntityFoe.Glimpse {
         // White to begin with, and then as blue as the inside of a glacier, until it gives.
         else if (frozen > 0) colour(.50f + .3f * Math.max(0, frozen - .9f), .78f, 1, .52f + .3f * Math.max(0, frozen - .9f));
         else if (p == Blow.Prime.CHILLED) colour(.55f, .85f, 1, .3f);
-        else if (p == Blow.Prime.BURNING) colour(1, .45f, .12f, .14f + .12f * pulse);
+        else if (p == Blow.Prime.BURNING) colour(1, .45f, .12f, .04f + .05f * pulse);
         else if (p == Blow.Prime.CHARGED) {
             // It runs about in the cracks of it and jumps now and then. All of it alight would only be a paper cut-out.
             colour(.78f, .68f, 1, 1);
@@ -413,9 +413,9 @@ final class Seen implements EntityFoe.Glimpse {
             else if (p == Blow.Prime.CHILLED) Dust.mote("flake", px, py, pz, Dust.off(.3), -.4, Dust.off(.3), .14, 0, 0xCFF2FF, .9, .8, .5, .2, .8);
             else Dust.mote("spark", px, py, pz, Dust.off(2), Dust.off(2), Dust.off(2), .2, -.3, 0xC9B4FF, 1, 1.8, 0, .5, .22);
         }
-        if (p == Blow.Prime.BURNING) s.lamps.add(new Stage.Lamp(x, y + h * .6, z, 1.1f, .5f, .15f, 4.5f));
+        if (p == Blow.Prime.BURNING) s.lamps.add(new Stage.Lamp(x, y + .2, z, .7f, .32f, .1f, 3.5f));
         if (now.broken > 0 && foe.kind.grand() && Reckon.near(net.minecraft.client.Minecraft.getMinecraft().thePlayer, foe)) com.hoard.game.client.ui.Glass.hint("{key.attack}  Finish it");
-        if (now.broken > 0 && open()) mark(dt);
+        if (now.broken > 0 && open()) mark(s, dt);
         else if (now.broken > 0 && Dust.R.nextFloat() < dt * 9) {
             double a = motion.time * 4 + Dust.R.nextDouble();
             Dust.mote("star", x + Math.cos(a) * w, y + h + .15, z + Math.sin(a) * w, 0, .2, 0, foe.kind.grand() ? .2 : .13, -.1, foe.kind.grand() ? 0xFFD36A : 0xE8E4DC, foe.kind.grand() ? 1 : .7, foe.kind.grand() ? 1.4 : .5, 0, 0, .4);
@@ -424,9 +424,16 @@ final class Seen implements EntityFoe.Glimpse {
             float[] at = pose.mark("tip");
             if (at == null) at = pose.mark("eyes");
             double[] g = at == null ? new double[]{x, y + h * .85, z} : world(at);
-            float k = glint > .33f ? (.45f - glint) / .12f : glint / .33f;
-            s.motes.add(new Stage.Mote("star", g[0], g[1], g[2], 1.5f * k, 20 + glint * 90, 1, .16f, .1f, 1, 2.6f));
-            s.motes.add(new Stage.Mote("glow", g[0], g[1], g[2], 1.9f * k, 0, 1, .1f, .06f, .8f, 1.6f));
+            float k = glint > .33f ? (.45f - glint) / .12f : glint / .33f, wide = 1;
+            if (at == null && role instanceof Bulk) {
+                // The middle of a dragon is inside it: on its head, and out of that towards us.
+                double[] head = bone("head");
+                double mx = head[0] + head[3] * 1.7, my = head[1] + head[4] * 1.7, mz = head[2] + head[5] * 1.7, toX = s.x - mx, toY = s.y - my, toZ = s.z - mz, far = Math.max(.1, Math.sqrt(toX * toX + toY * toY + toZ * toZ)), out = Math.min(far * .6, 2) / far;
+                g = new double[]{mx + toX * out, my + toY * out, mz + toZ * out};
+                wide = 1.7f;
+            }
+            s.motes.add(new Stage.Mote("star", g[0], g[1], g[2], 1.5f * k * wide, 20 + glint * 90, 1, .16f, .1f, 1, 2.6f));
+            s.motes.add(new Stage.Mote("glow", g[0], g[1], g[2], 1.9f * k * wide, 0, 1, .1f, .06f, .8f, 1.6f));
             s.lamps.add(new Stage.Lamp(g[0], g[1], g[2], 1.4f * k, .1f, .05f, 5));
         }
         if (!now.ground || role instanceof Part.Has) return;
@@ -483,14 +490,15 @@ final class Seen implements EntityFoe.Glimpse {
     }
 
     /** One clear light at the weak place, and a ring that closes on it. */
-    private void mark(float dt) {
+    private void mark(Stage s, float dt) {
         float[] at = pose.mark("weak");
         if (at == null || end >= 0) return;
         double[] p = world(at);
         double r = Math.toRadians(yaw), px = p[0] - Math.sin(r) * .16, pz = p[2] + Math.cos(r) * .16;
         shine += dt;
         double beat = .5 + .5 * Math.sin(shine * 7);
-        Dust.mote("star", px, p[1], pz, 0, 0, 0, .34 + .16 * beat, 0, 0xFFE9B0, 1, 2.2, 0, 0, Math.max(.02, dt * 1.6));
+        // It does not fly and has no age: one in every picture, however slowly the world goes.
+        s.motes.add(new Stage.Mote("star", px, p[1], pz, (float) (.34 + .16 * beat), 0, 1, .914f, .69f, 1, 2.2f));
         if (shine > .9f) {
             shine = 0;
             Dust.mote("ring", px, p[1], pz, 0, 0, 0, 1.3, -2.4, 0xFFC860, .9, 1.6, 0, 0, .5);
@@ -524,7 +532,7 @@ final class Seen implements EntityFoe.Glimpse {
 
     /** Nobody walks through a dragon, or under one: it takes up room, and whoever is where it wants to be goes somewhere else, quickly but not at once. */
     void push(net.minecraft.entity.player.EntityPlayer p) {
-        if (!placed || !(role instanceof Bulk) || course != null || p.noClip || Reckon.on() || motion.dead >= 0 || Pup.riding()) return;
+        if (!placed || !(role instanceof Bulk) || course != null || p.noClip || Reckon.on() || motion.dead > 6 || Pup.riding()) return;
         double dx = p.posX - x, dz = p.posZ - z;
         if (dx * dx + dz * dz > 400 || Math.abs(p.posY - y) > 12) return;
         bulk = ((Bulk) role).bulk(pose, bulk);

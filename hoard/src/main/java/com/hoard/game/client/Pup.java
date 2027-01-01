@@ -91,7 +91,11 @@ public final class Pup implements Eyes.Prop {
         preyFor = 9;
     }
 
+    /** Not seen since we came into the country: whoever left it on the wing is still up there. */
+    private boolean fresh = true;
+
     void clear() {
+        fresh = true;
         here = false;
         prey = null;
         way = Way.GROUND;
@@ -177,6 +181,13 @@ public final class Pup implements Eyes.Prop {
 
     /** From behind us, out of the air: it has never been anywhere else. */
     private void arrive(EntityPlayerSP p) {
+        if (fresh) {
+            fresh = false;
+            if (age > 2 && !Sunward.there() && !Fight.I.fallen() && !p.onGround && !p.isInWater() && p.posY - Ways.under(mc.theWorld, p.posX, p.posY, p.posZ, 8) > 5 && !Ride.low(mc.theWorld, p)) {
+                catches(p, 60);
+                return;
+            }
+        }
         double r = Math.toRadians(p.rotationYaw), back = here ? 30 : KEEPS[age] + 1;
         x = p.posX + Math.sin(r) * back + Math.cos(r) * KEEPS[age] * .6;
         z = p.posZ - Math.cos(r) * back + Math.sin(r) * KEEPS[age] * .6;
@@ -288,7 +299,10 @@ public final class Pup implements Eyes.Prop {
             if (key && !keyWas && Feel.now() - upAt > .8f) Ride.I.off(false);
         } else if (key && !keyWas) {
             EntityFoe f = aimed(p, 22);
-            if (age > 2 && drops(p) && !kin(p)) catches(p);
+            if (age > 2 && drops(p) && !kin(p)) {
+                Choices.learned("dragon.catch");
+                catches(p, 1.8f);
+            }
             else if (age > 2 && prey == null && begun(f) == 0) call(p);
             else if (age < 3 || prey != null) asked(p);
             keyHeld = 0;
@@ -502,15 +516,14 @@ public final class Pup implements Eyes.Prop {
     }
 
     /** It was never far away. */
-    private void catches(EntityPlayerSP p) {
-        Choices.learned("dragon.catch");
+    private void catches(EntityPlayerSP p, float keeps) {
         here = true;
         x = p.posX;
         y = p.posY;
         z = p.posZ;
         yaw = p.rotationYaw;
         up(p);
-        Ride.I.catches(p, yaw);
+        Ride.I.catches(p, yaw, keeps);
         Noises.at("pup.chirp", x, y, z, 1.4f, pitch());
     }
 

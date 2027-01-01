@@ -33,6 +33,7 @@ public class TitleBoard extends Board {
     private final List<Book> books;
     private final Acts acts;
     private boolean choosing;
+    private long lit;
     private int burning = -1;
     private float crossing = 9;
     private float leaving = -1, turned;
@@ -207,11 +208,14 @@ public class TitleBoard extends Board {
             int sw = Letters.PLAIN.width(s) + 14;
             boolean over = spot("burn" + i, x + (bw - sw) / 2, y + bh - 25, sw, 18, () -> {
                 if (burning == i) {
+                    // A second click that was only the other half of the first does not count.
+                    if (System.nanoTime() - lit < 1000000000L) return;
                     acts.burn(i);
                     burning = -1;
                     host.noise("ui.deny", .8f, 1);
                 } else {
                     burning = i;
+                    lit = System.nanoTime();
                     host.noise("ui.click", .6f, 1);
                 }
             });

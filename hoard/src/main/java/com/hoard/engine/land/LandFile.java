@@ -27,7 +27,6 @@ public final class LandFile implements Land {
         private final Map<Integer, Part> parts;
         /** The last few asked for, by where they are. Most questions are about the same place as the one before. */
         private final Part[] near = new Part[256];
-        private final int[] nearAt = new int[256];
 
         Grid(int cell, int across, int high, int origin, final int kept) {
             this.cell = cell;
@@ -36,7 +35,6 @@ public final class LandFile implements Land {
             this.origin = origin;
             this.kept = kept;
             packed = new byte[across * across * high][];
-            java.util.Arrays.fill(nearAt, -1);
             parts = new LinkedHashMap<Integer, Part>(256, .75f, true) {
                 @Override
                 protected boolean removeEldestEntry(Map.Entry<Integer, Part> eldest) {
@@ -51,23 +49,19 @@ public final class LandFile implements Land {
 
         private Part part(int i) {
             int slot = (i ^ i >> 8) & 255;
+            // Each knows where it is and never changes, so this may be read without the lock.
+            Part q = near[slot];
+            if (q != null && q.at == i) return q;
             synchronized (parts) {
-                if (nearAt[slot] == i) return near[slot];
                 Part p = parts.get(i);
-                if (p != null) return keep(slot, i, p);
+                if (p != null) return near[slot] = p;
             }
             // Unpacked outside the lock, so that threads making the picture do not wait for one another. Twice now and then does no harm.
-            Part p = packed[i] == null ? EMPTY : unpack(packed[i]);
+            Part p = packed[i] == null ? new Part(i, NOTHING, OPEN) : unpack(i, packed[i]);
             synchronized (parts) {
                 parts.put(i, p);
-                return keep(slot, i, p);
+                return near[slot] = p;
             }
-        }
-
-        private Part keep(int slot, int i, Part p) {
-            near[slot] = p;
-            nearAt[slot] = i;
-            return p;
         }
 
         public boolean inside(int sx, int sy, int sz) {
@@ -90,10 +84,12 @@ public final class LandFile implements Land {
     }
 
     private static final class Part {
+        final int at;
         final short[] cells;
         final int[] lights;
 
-        Part(short[] cells, int[] lights) {
+        Part(int at, short[] cells, int[] lights) {
+            this.at = at;
             this.cells = cells;
             this.lights = lights;
         }
@@ -105,8 +101,6 @@ public final class LandFile implements Land {
     static {
         java.util.Arrays.fill(OPEN, NO_LIGHT);
     }
-
-    private static final Part EMPTY = new Part(NOTHING, OPEN);
 
     /** The country itself, then copies with cells 2, 4 and 8 blocks to a side. */
     public Grid[] grids;
@@ -207,7 +201,7 @@ public final class LandFile implements Land {
         return flat;
     }
 
-    private static Part unpack(byte[] from) {
+    private static Part unpack(int at, byte[] from) {
         byte[] flat = inflate(from, 4096 * 5);
         short[] c = new short[4096];
         int[] l = new int[4096];
@@ -215,7 +209,7 @@ public final class LandFile implements Land {
             c[k] = (short) (flat[k] & 255 | (flat[4096 + k] & 255) << 8);
             l[k] = flat[8192 + k] & 255 | (flat[12288 + k] & 255) << 8 | (flat[16384 + k] & 255) << 16;
         }
-        return new Part(c, l);
+        return new Part(at, c, l);
     }
 
     @Override

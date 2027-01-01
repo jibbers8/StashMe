@@ -20,6 +20,11 @@ final class Pictures {
     private final float[] plain;
     private int texture, x, y, row;
 
+    void close() {
+        if (texture != 0) GL11.glDeleteTextures(texture);
+        texture = 0;
+    }
+
     Pictures() {
         texture = GL11.glGenTextures();
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
