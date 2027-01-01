@@ -62,7 +62,9 @@ public final class Roads {
             s.tale.raise("knight.helped");
         } else if (what.equals("rouse")) {
             double x = t.getDouble("x"), y = t.getDouble("y"), z = t.getDouble("z");
-            if (p.getDistance(x, y, z) > 90 || !asked(p).rouse(id, System.nanoTime() / 1e9)) return;
+            double now = System.nanoTime() / 1e9;
+            // A friend may have said so already, of the same one.
+            if (p.getDistance(x, y, z) > 90 || WOKEN.already(p.getName(), id, x, z, now) || !asked(p).rouse(id, now)) return;
             String once = t.getString("once");
             if (!once.isEmpty() && !once.matches("handcart\\.[0-2]")) return;
             if (!once.isEmpty()) {
@@ -72,6 +74,8 @@ public final class Roads {
             EntityFoe f = Foes.put(p.worldObj, id, x, y, z, "road");
             f.rotationYaw = f.renderYawOffset = f.rotationYawHead = t.getFloat("yaw");
             f.hunt(p);
+            WOKEN.woke(p.getName(), id, x, z, now);
+            for (Object o : p.worldObj.playerEntities) if (o != p && ((EntityPlayerMP) o).getDistance(x, y, z) < 150) Wire.to((EntityPlayerMP) o, "roam", t);
         } else if (what.equals("rest")) {
             // Under the oak, and not with anybody after us.
             if (by(p, "aside.oak.bed") && !beset(p)) com.hoard.game.fight.Fighter.of(p).heal(p.getMaxHealth());
@@ -87,6 +91,7 @@ public final class Roads {
         else if (what.equals("purse back")) give(p);
     }
 
+    private static final com.hoard.rpg.Woken WOKEN = new com.hoard.rpg.Woken();
     private static final java.util.Map<String, Asked> ASKED = new java.util.HashMap<String, Asked>();
 
     private static Asked asked(EntityPlayerMP p) {
