@@ -104,7 +104,7 @@ public final class Drowned extends Human {
         size = new Size(.85, 1.8, 1.5).part("head", -4, -2, -5.5, 8, 10, 9, 1.6).part("chest", -5.5, -2, -5, 11, 13, 10, 1).part("hip", -4.5, -12, -3, 9, 15, 6, .8);
 
         // It only wants company.
-        act(new Act("grab", .65, .8, 1.5, 2.1, 60).going(.5, .75, .8))
+        act(new Act("grab", .65, .8, 1.5, 1.9, 46).going(.5, .75, .8))
                 .key(.28, "chest 14 10 0 | hip+ 0 -1 2 | head 8 -6 10 | handL@ -9 10 0 40 60 0 | handR@ 9 6 -2 -20 0 90 | jaw -14 0 0")
                 .key(.5, "chest 20 14 0 | hip 4 0 0 | hip+ 0 -1.4 3 | head 10 -10 14 | handL@ -9 13 3 50 80 0 | handR@ 10 8 0 -30 10 90 | jaw -30 0 0 | footL@ 0 1 -2")
                 .key(.66, 'i', "chest -14 -8 0 | hip -8 0 0 | hip+ 0 -2 -4 | head 14 6 -6 | handL@ -2.5 8 -13 -10 10 0 | handR@ 6 6 -11 20 0 90 | footL@ 0 0 -13 | footR@ 0 0 0 | jaw -40 0 0")

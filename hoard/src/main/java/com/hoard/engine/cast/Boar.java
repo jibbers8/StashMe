@@ -74,7 +74,7 @@ public final class Boar extends Beast {
         behind(.05, "head");
         size = new Size(1.05, 1.15, .8).part("head", -4, -5, -13, 8, 9, 13, 1.1).part("chest", -5.5, -5.5, -11, 11, 13, 12, 1).part("hip", -4.5, -3.5, -9, 9, 9, 13, 1.3);
         // Paws, drops its head, and throws it up and to the side.
-        act(new Act("gore", .55, .7, 1.15, 1.8, 90).going(.44, .62, .9))
+        act(new Act("gore", .55, .7, 1.15, 1.8, 50).going(.44, .62, .9))
                 .key(.12, "hip+ 0 -.4 1 | neck -14 0 0 | head -8 0 0 | pawR@ 0 3 -2 0 20")
                 .key(.24, "pawR@ 0 0 3 0 -10 | hip+ 0 -.4 1.6 | neck -18 -8 0")
                 .key(.42, "hip+ 0 -1.6 3 | hip -4 0 0 | chest -8 8 0 | neck -26 12 0 | head -14 8 -14 | jaw -10 0 0 | pawR@ 0 0 0 0 0")

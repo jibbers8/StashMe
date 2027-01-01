@@ -163,7 +163,7 @@ public final class Ogre extends Biped {
                 .key(1.14, 'o', "hip+ 2 -4 -2 | chest -14 0 3")
                 .key(1.5, 's', "hip+ 1.4 -3.6 -1.4 | hip -2 0 -2 | chest -10 0 2 | head 8 0 0 | jaw -12 0 0 | footR@ 2 0 -7");
         // The empty hand. What it closes on, it keeps.
-        act(new Act("grab", .8, .95, 1.8, 2.7, 50).going(.66, .88, 1))
+        act(new Act("grab", .8, .95, 1.8, 2.5, 46).going(.66, .88, 1))
                 .key(.3, "chest 4 28 0 | hip 0 12 0 | hip+ 0 -2 3 | head -4 -24 0 | handL@ -22 10 2 40 30 0")
                 .key(.64, "chest 8 40 4 | hip 0 18 0 | hip+ 0 -3 5 | head -6 -36 0 | handL@ -22 13 8 60 60 0 | jaw -24 0 0 | footL@ 0 2 -3 0 12")
                 .key(.82, 'i', "chest -12 -24 0 | hip -5 -12 0 | hip+ 0 -5 -5 | head 14 20 0 | handL@ -4 0 -26 0 0 0 | handR@ 20 6 6 -40 40 0 | footL@ 0 0 -20 0 0 | footR@ 0 0 0 | jaw -36 0 0")

@@ -72,11 +72,11 @@ public final class Kiln extends Beast {
                 .key(1.2, HR, 9, HW, 12).key(1.36, HR, -7, OPEN2, .5, LIFT2, 0);
         spent("bite", 1.55, 2.05, 2.45, -.9, -4, -.3, -1.6, -.4).cue(.98, "snap", "mouth", 1.8);
         // Up on his back legs, fists over his head, and down with all of it.
-        act("hammer", 1.2, 1.4, 3.2, 8.5, 140).key(.3, BY, -.5, PITCH, -5, HY, -.5).key(1.02, OPEN2, 1, LIFT2, 40, TWIRL2, 55, PITCH, 40, BY, .5, BZ, .8, HP, -26, HY, -.4, HZ, 1.0, JAW, 24, TP, 26, SHINE, .5, OWN, .3, foot(FL, FW), 1, foot(FL, FX), .5, foot(FL, FY), 6.1, foot(FL, FZ), -1.0, foot(FL, FP), 70, foot(FR, FW), 1, foot(FR, FX), -.5, foot(FR, FY), 6.1, foot(FR, FZ), -1.0, foot(FR, FP), 70)
+        act("hammer", 1.2, 1.4, 3.2, 7.9, 120).key(.3, BY, -.5, PITCH, -5, HY, -.5).key(1.02, OPEN2, 1, LIFT2, 40, TWIRL2, 55, PITCH, 40, BY, .5, BZ, .8, HP, -26, HY, -.4, HZ, 1.0, JAW, 24, TP, 26, SHINE, .5, OWN, .3, foot(FL, FW), 1, foot(FL, FX), .5, foot(FL, FY), 6.1, foot(FL, FZ), -1.0, foot(FL, FP), 70, foot(FR, FW), 1, foot(FR, FX), -.5, foot(FR, FY), 6.1, foot(FR, FZ), -1.0, foot(FR, FP), 70)
                 .key(1.08, PITCH, 42, foot(FL, FY), 6.3, foot(FR, FY), 6.3).slam(1.24, OPEN2, .4, LIFT2, -10, TWIRL2, 0, PITCH, -13, BY, -.9, BZ, -2.0, HP, -8, HY, -1.7, HZ, .9, JAW, 10, TP, -6, SHINE, 1.4, OWN, .9, foot(FL, FY), 0, foot(FL, FZ), -3.5, foot(FL, FP), 0, foot(FR, FY), 0, foot(FR, FZ), -3.5, foot(FR, FP), 0)
                 .key(1.36, BY, -.6, PITCH, -10).key(1.7, SHINE, .2, OWN, .2);
         spent("hammer", 1.9, 2.45, 3.15, -1.7, -7, -.75, -1.5, .9).cue(1.22, "slam", "footFL", 5).cue(1.22, "slam", "footFR", 5);
-        act("stamp", .8, .95, 2.4, 7, 360).key(.6, ROLL, -15, BX, .9, BY, .2, PITCH, 7, foot(FL, FW), 1, foot(FL, FX), -.7, foot(FL, FY), 4.2, foot(FL, FZ), -1.0, foot(FL, FP), 45, HR, 16, HY, 1.1, HX, .5, OPEN2, 1, LIFT2, 40, TWIRL2, 55, TW, -20)
+        act("stamp", .8, .95, 2.4, 6.4, 360).key(.6, ROLL, -15, BX, .9, BY, .2, PITCH, 7, foot(FL, FW), 1, foot(FL, FX), -.7, foot(FL, FY), 4.2, foot(FL, FZ), -1.0, foot(FL, FP), 45, HR, 16, HY, 1.1, HX, .5, OPEN2, 1, LIFT2, 40, TWIRL2, 55, TW, -20)
                 .slam(.82, ROLL, 9, BX, -.7, BY, -.8, BZ, -1.6, PITCH, -6, foot(FL, FY), 0, foot(FL, FX), .3, foot(FL, FZ), -3.2, foot(FL, FP), 0, HR, -11, HY, -1.2, HX, -.5, JAW, 20, OPEN2, 0, LIFT2, -6, OWN, .8, SHINE, .8, TW, 16).key(1.05, BY, -.6, ROLL, 7, JAW, 8);
         spent("stamp", 1.3, 1.8, 2.35, -1.3, -4, -.6, -1.5, .4).cue(.81, "slam", "footFL", 4);
         // Head under, tail over, and he comes across the floor like something that has got away from a mill. How fast he turns is how fast he is going.
