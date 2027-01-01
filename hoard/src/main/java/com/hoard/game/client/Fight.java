@@ -1735,7 +1735,12 @@ public final class Fight {
         if (dying > 9) wake();
     }
 
+    /** How often we have fallen since the game was started. */
+    private int falls;
+
     private void wake() {
+        // Said once, to whoever may not know that it can be otherwise.
+        if (dying >= 0 && ++falls == 2 && com.hoard.game.client.ui.Choices.hard == 1) com.hoard.game.client.ui.Glass.note("quest.road", "Too rough? Esc, Settings, Feel: Squire is kinder");
         dying = -1;
         Feel.greyTo = 0;
         Feel.dark = 1;
