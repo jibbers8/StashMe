@@ -148,16 +148,20 @@ public final class Hedges {
             if (p.posX < 3 || p.posZ < 3 || p.posX > 1021 || p.posZ > 1021) p.setPosition(lastX, p.posY, lastZ);
             if (wx != p.posX) p.motionX = 0;
             if (wz != p.posZ) p.motionZ = 0;
-            if (quiet == 0) {
-                quiet = 900;
-                Glass.say("It goes on and on out there. I told Ma I'd stay where there's a road.");
-            }
+            edge();
         }
         lastX = p.posX;
         lastZ = p.posZ;
     }
 
     private static final double EDGE = 5;
+
+    /** Somebody would like to go on over the end of the country. Once in a while it is said why not. */
+    static void edge() {
+        if (I.quiet > 0) return;
+        I.quiet = 900;
+        Glass.say("It goes on and on out there. I told Ma I'd stay where there's a road.");
+    }
 
     static void set(Stage s, float dt) {
         I.show(s, dt);

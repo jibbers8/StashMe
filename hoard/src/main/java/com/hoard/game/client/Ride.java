@@ -27,7 +27,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 public final class Ride {
     static final Ride I = new Ride();
     /** Of the country: it is no use going further. */
-    private static final double EDGE = 10, HIGHEST = 235;
+    private static final double EDGE = 6, HIGHEST = 235;
     private final Minecraft mc = Minecraft.getMinecraft();
     /** Blocks a second. */
     double vx, vy, vz;
@@ -188,12 +188,11 @@ public final class Ride {
             go(p);
             return;
         }
-        // The edge of the country, and the top of the sky, push back.
-        double k = .5;
-        if (p.posX < EDGE) vx += (EDGE - p.posX) * k;
-        if (p.posZ < EDGE) vz += (EDGE - p.posZ) * k;
-        if (p.posX > 1024 - EDGE) vx -= (p.posX - 1024 + EDGE) * k;
-        if (p.posZ > 1024 - EDGE) vz -= (p.posZ - 1024 + EDGE) * k;
+        // Near the edge of the country it will go along it and not over it, and the top of the sky pushes back.
+        double outX = vx, outZ = vz;
+        vx = MathHelper.clamp_double(vx, (EDGE - p.posX) * 1.2, (1024 - EDGE - p.posX) * 1.2);
+        vz = MathHelper.clamp_double(vz, (EDGE - p.posZ) * 1.2, (1024 - EDGE - p.posZ) * 1.2);
+        if (Math.abs(outX - vx) + Math.abs(outZ - vz) > 4) Hedges.edge();
         if (p.posY > HIGHEST) vy -= (p.posY - HIGHEST) * .4;
         go(p);
     }
@@ -307,6 +306,8 @@ public final class Ride {
         vx += (-Math.sin(r) * h - vx) * .5;
         vz += (Math.cos(r) * h - vz) * .5;
         vy += (up - vy) * .5;
+        // It swims no better than it has to.
+        if (p.isInWater() && !Sunward.there()) vy = Math.max(vy, p.isInsideOfMaterial(net.minecraft.block.material.Material.water) ? 3 : -.4);
     }
 
     private double lift;
@@ -423,6 +424,12 @@ public final class Ride {
         }
     }
 
+    /** How high over its feet our eyes may be here, between standing and this. */
+    private double roof(double x, double feet, double z, double least, double most) {
+        for (double h = least; h < most + .1; h += .25) if (Ways.solid(mc.theWorld, x, feet + h + .3, z)) return Math.max(least, h - .1);
+        return most;
+    }
+
     /** Our eyes, now that its body has been put where it is: over the saddle, with only some of the shaking. */
     void sit(Stage s, EntityPlayerSP p) {
         Pup d = Pup.I;
@@ -441,17 +448,15 @@ public final class Ride {
         double turnE = 1 - Math.exp(-dt * 24);
         eyeX += (tx - eyeX) * (seated < 1 ? e : turnE);
         eyeZ += (tz - eyeZ) * (seated < 1 ? e : turnE);
-        eyeY += (ty - eyeY) * e;
+        // Under rock we duck: in good time for what is just ahead, and in any case for what is over us now.
+        double roof = roof(d.x + eyeX, d.y, d.z + eyeZ, p.getEyeHeight(), ty), ax = d.x + eyeX + vx * .22, az = d.z + eyeZ + vz * .22;
+        // What begins at our feet there is not a roof but a hill.
+        if (!Ways.solid(mc.theWorld, ax, d.y + 1, az) && !Ways.solid(mc.theWorld, ax, d.y + p.getEyeHeight() + .2, az)) roof = Math.min(roof, roof(ax, d.y, az, p.getEyeHeight(), ty));
+        eyeY += (Math.min(ty, roof) - eyeY) * (roof < eyeY ? 1 - Math.exp(-dt * 16) : e);
         s.x = d.x + eyeX;
-        s.y = d.y + eyeY;
         s.z = d.z + eyeZ;
-        // Not up into the rock: we duck.
-        for (double h = p.getEyeHeight(); h < eyeY + .1; h += .25) {
-            if (!Ways.solid(mc.theWorld, s.x, d.y + h + .3, s.z)) continue;
-            eyeY = Math.max(p.getEyeHeight(), h - .1);
-            s.y = d.y + eyeY;
-            break;
-        }
+        eyeY = Math.min(eyeY, roof(s.x, d.y, s.z, p.getEyeHeight(), eyeY));
+        s.y = d.y + eyeY;
         float bank = air ? MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .4f, -15, 15) : MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(p.rotationYaw - yaw) * .08f, -4, 4);
         roll += (bank - roll) * (1 - (float) Math.exp(-dt * 5));
         s.roll += roll * Feel.shake;

@@ -21,7 +21,7 @@ chest.1      | chest             | Open                          | chest 1      
 chest.2      | chest             | Open                          | chest 2         | !chest.2  | +chest.2 give:charm.whetstone give:ends.30
 chest.3      | chest             | Open                          | chest 3         | !chest.3  | +chest.3 give:weapon.cutpurses
 chest.4      | chest             | Open                          | chest 4         | !chest.4  | +chest.4 give:charm.kettle give:ends.25
-chest.10     | chest             | Open                          | chest 10        | !chest.10 cleared:rustwood.1 | +chest.10 give:weapon.woodsplitter give:ends.60
+chest.10     | chest             | Open                          | chest 10        | !chest.10 cleared:rustwood.1 | +chest.10 give:weapon.woodsplitter give:ends.60 give:point.1
 chest.11     | chest             | Open                          | chest 11        | !chest.11 cleared:rustwood.2 | +chest.11 give:weapon.chandelier give:armour.rustleaf
 chest.12     | chest             | Open                          | chest 12        | !chest.12 cleared:rustwood.3 | +chest.12 give:weapon.miller give:ends.40
 chest.13     | chest             | Open                          | chest 13        | !chest.13 cleared:rustwood.4 | +chest.13 give:weapon.threestring give:ends.40
@@ -32,7 +32,7 @@ chest.22     | chest             | Open                          | chest 22     
 chest.23     | chest             | Open                          | chest 23        | !chest.23 cleared:sallows.4 | +chest.23 give:weapon.longwait give:charm.snail
 chest.30     | chest             | Open                          | chest 30        | !chest.30 cleared:cold.1 | +chest.30 give:weapon.floe
 chest.31     | chest             | Open                          | chest 31        | !chest.31 cleared:cold.1 | +chest.31 give:ends.50
-chest.32     | chest             | Open                          | chest 32        | !chest.32 cleared:cold.1 | +chest.32 give:charm.salt give:ends.60
+chest.32     | chest             | Open                          | camp westering 1 -3 4 | !chest.32 cleared:westering.1 | +chest.32 give:charm.salt give:ends.60
 chest.40     | chest             | Open                          | chest 40        | !chest.40 | +chest.40 give:weapon.kitestring give:charm.cuckoo
 chest.50     | chest             | Open                          | chest 50        | !chest.50 | +chest.50 give:weapon.candlewright give:ends.15
 chest.51     | chest             | Open                          | chest 51        | !chest.51 cleared:secret.1 | +chest.51 give:charm.thimble give:point.1 give:ends.60

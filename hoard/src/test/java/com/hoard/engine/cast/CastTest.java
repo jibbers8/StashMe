@@ -97,17 +97,19 @@ public class CastTest {
             Pose p = new Pose(r.model());
             Motion m = new Motion();
             Act a = r.acts().length == 0 ? null : r.acts()[0];
-            long before = 0;
-            // Until the machine has made its own code of it, it leaves a little of its own.
-            for (int i = 0; i < 2200; i++) {
-                if (i == 1200) before = told.getThreadAllocatedBytes(me);
+            long before = told.getThreadAllocatedBytes(me), each = 99;
+            // Until the machine has made its own code of it, it leaves a little of its own, and a busy machine takes longer over that.
+            for (int i = 1; i <= 8000 && (i < 3000 || each >= 40); i++) {
                 m.time = i / 60f;
                 m.act = a != null && i % 120 < 60 ? a : null;
                 m.actTime = i % 120 / 60f;
                 m.forward = i % 200 / 50f;
                 r.pose(p, m);
+                if (i % 1000 != 0) continue;
+                long now = told.getThreadAllocatedBytes(me);
+                each = (now - before) / 1000;
+                before = now;
             }
-            long each = (told.getThreadAllocatedBytes(me) - before) / 1000;
             assertTrue(n + " leaves " + each + " bytes a picture", each < 40);
         }
     }

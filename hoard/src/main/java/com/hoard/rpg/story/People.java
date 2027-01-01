@@ -95,7 +95,7 @@ public final class People {
     }
 
     private static final Map<String, Person> BY = new LinkedHashMap<String, Person>();
-    static final String[] HOWS = {"nod", "shrug", "point", "laugh", "sigh", "wave", "work", "glad", "sorry", "cross"};
+    public static final String[] HOWS = {"nod", "shrug", "point", "laugh", "sigh", "wave", "work", "glad", "sorry", "cross"};
 
     static {
         Person p = null;

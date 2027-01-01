@@ -14,7 +14,7 @@ final class Asides extends Home {
     private static final Object[][] WHERE = {
             {"oak", 804, 574, 0}, {"scarecrow", 624, 504, 1}, {"door", 640, 398, 0}, {"notches", 772, 616, 0},
             {"supper", 425, 766, 0}, {"duel", 548, 222, 0}, {"chalk", 806, 905, 0}, {"boat", 502, 632, 0},
-            {"choir", 742, 640, 0}, {"grave", 762, 806, 0}, {"lanterns", 600, 840, 0}, {"table", 95, 464, 0},
+            {"choir", 903, 421, 0}, {"grave", 762, 806, 0}, {"lanterns", 600, 840, 0}, {"table", 95, 464, 0},
     };
 
     Asides(Country c) {

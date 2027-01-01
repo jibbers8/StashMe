@@ -116,6 +116,12 @@ final class Rope extends Play {
     }
 
     @Override
+    boolean empty() {
+        // The hat.
+        return false;
+    }
+
+    @Override
     void show(Stage s, float dt) {
         hat.show(s);
         if (beat > 5) return;

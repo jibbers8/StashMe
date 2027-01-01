@@ -311,6 +311,11 @@ final class Life implements Eyes.Prop {
                 flock.fromZ = p.posZ;
                 return true;
             }
+            if (Pup.dread(x, y, z) < near) {
+                flock.fromX = Pup.I.x;
+                flock.fromZ = Pup.I.z;
+                return true;
+            }
             for (Object o : p.worldObj.loadedEntityList) if (o instanceof EntityFoe && Math.abs(((EntityFoe) o).posX - x) + Math.abs(((EntityFoe) o).posZ - z) < 8 + ((EntityFoe) o).width) {
                 flock.fromX = ((EntityFoe) o).posX;
                 flock.fromZ = ((EntityFoe) o).posZ;

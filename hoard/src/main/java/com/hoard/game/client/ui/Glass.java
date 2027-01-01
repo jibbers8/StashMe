@@ -283,6 +283,7 @@ public final class Glass {
         n.dragonKey = Controls.name("key.hoard.dragon");
         n.dragonReady = com.hoard.game.client.Pup.ready();
         n.dragonDoes = com.hoard.game.client.Pup.does();
+        n.dragonEnds = com.hoard.game.client.Pup.ends();
         for (Iterator<Said> i = SAID.iterator(); i.hasNext(); ) {
             Said s = i.next();
             s.word.age += step;

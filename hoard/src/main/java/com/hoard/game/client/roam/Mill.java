@@ -36,6 +36,8 @@ public final class Mill implements Eyes.Prop {
             {"freed.hawthorn", "It's gone green out there. I expect that's the damp."},
             {"freed.dirge", "Somebody's hung a lot of lamps up. Very high. I don't know who they think will light them."},
             {"dawn", "Sun's moved. I've lived here all my life and I've never seen it do that."}};
+    private static final String ROUND = "You've been round the lot, then. I watched your lantern. I used to do that walk.";
+    private static final String[] LOT = {"oak", "scarecrow", "door", "choir", "notches", "boat", "supper", "grave", "lanterns", "duel", "chalk", "table"};
     private static final Mill I = new Mill();
     private final boolean[] noticed = new boolean[SINCE.length];
     private final Minecraft mc = Minecraft.getMinecraft();
@@ -51,7 +53,7 @@ public final class Mill implements Eyes.Prop {
     /** Where we are on it, before and after; whether it carries us, and how long we have been in the air above it. */
     private double[] standsWas, stands;
     private int air = 99;
-    private boolean told, keyWas, folding;
+    private boolean told, keyWas, folding, watched;
     private float climb = -1;
     private int said;
     private double fold, steps;
@@ -61,6 +63,12 @@ public final class Mill implements Eyes.Prop {
 
     private String line() {
         said++;
+        // Somebody did see it. That is all there is for it, and nobody else says a word.
+        if (!watched) {
+            watched = true;
+            for (String a : LOT) watched &= Passing.flag("aside." + a);
+            if (watched) return ROUND;
+        }
         for (int i = SINCE.length - 1; i >= 0; i--) if (!noticed[i] && Passing.flag(SINCE[i][0])) {
             noticed[i] = true;
             return SINCE[i][1];

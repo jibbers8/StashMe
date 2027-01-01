@@ -268,7 +268,7 @@ public final class Hand implements Eyes.Prop {
         double nearest = 1e9;
         double[] where = null;
         for (Play o : Plays.all()) {
-            if (o == now || now != null && now.dear == 0 && o.dear == 0 || sincePlay < o.after - 15 || Ours.TALE.flag("play." + o.id) || !o.may()) continue;
+            if (o == now || sincePlay < o.after - 15 || Ours.TALE.flag("play." + o.id) || !o.may()) continue;
             List<double[]> at = new ArrayList<double[]>();
             Places.Place m = Hoard.places().one(o.mark);
             if (m != null) at.add(new double[]{m.x, m.y, m.z, m.yaw});
@@ -278,7 +278,9 @@ public final class Hand implements Eyes.Prop {
                 double d = Math.hypot(a[0] - p.posX, a[2] - p.posZ);
                 // One that matters more goes first only once we are near it. From far off it would shut out everything on the way.
                 double dear = d < 50 ? o.dear : 0;
-                if (d > 105 || d < o.least + 14 || now != null && now.dear == 0 && dear == 0 || d - dear > nearest) continue;
+                if (d > 105 || d < o.least + 14 || d - dear > nearest) continue;
+                // What has been set already stays, unless this is a good deal nearer: we have turned off before we came to it.
+                if (now != null && now.dear == 0 && dear == 0 && d > now.far(p) - 40) continue;
                 if (d < 88 && seen(s, a[0], a[1] + 1.2, a[2]) || crowded(a[0], a[2])) continue;
                 nearest = d - dear;
                 best = o;
@@ -347,8 +349,7 @@ public final class Hand implements Eyes.Prop {
 
     /** A camp with somebody in it has a life of its own. */
     private static boolean crowded(double x, double z) {
-        // What roams in the wild is never cleared, and has a smaller place of its own.
-        for (Haunts.Camp c : Haunts.all()) if (Math.hypot(c.x - x, c.z - z) < (c.named ? 26 : 16) && !(c.named && Passing.flag("cleared." + c.name.replaceFirst("^camp ", "").replace(' ', '.')))) return true;
+        for (Haunts.Camp c : Haunts.all()) if (Haunts.near(c, x, z) && !(c.named && Passing.flag("cleared." + c.name.replaceFirst("^camp ", "").replace(' ', '.')))) return true;
         return false;
     }
 

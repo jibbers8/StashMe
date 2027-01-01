@@ -63,6 +63,25 @@ public class HauntsTest {
         assertTrue(wrong.size() + " have nowhere to stand: " + wrong, wrong.isEmpty());
     }
 
+    /** What has no name is back whenever we have rested. Wherever it lives on a stage, or walks over it, nothing is ever played there. */
+    @Test
+    public void everyStageIsFree() {
+        Haunts.place(land, places);
+        List<double[]> stages = new ArrayList<double[]>();
+        for (Places.Place p : places.like("play ")) stages.add(new double[]{p.x, p.z});
+        assertTrue("only " + stages.size(), stages.size() > 8);
+        // The knight under his tree and the handcart have no mark of their own.
+        stages.add(new double[]{808.5, 534.5});
+        stages.add(new double[]{571.5, 650.5});
+        for (double[] s : stages) for (Haunts.Camp c : Haunts.all()) {
+            if (c.named) continue;
+            if (Haunts.near(c, s[0], s[1])) wrong.add(c.name + " lives at " + s[0] + " " + s[1]);
+            for (Haunts.One o : c.all) for (int i = 0; o.by == null && o.walks != null && i < o.walks.length; i += 2)
+                if (Math.hypot(c.x + o.walks[i] - s[0], c.z + o.walks[i + 1] - s[1]) < 12) wrong.add(c.name + " walks over " + s[0] + " " + s[1]);
+        }
+        assertTrue(wrong.toString(), wrong.isEmpty());
+    }
+
     /** Every mark that the words speak of is somewhere: a quest that points nowhere, or a chest at no mark, is lost without a sound. */
     @Test
     public void everythingIsSomewhere() {

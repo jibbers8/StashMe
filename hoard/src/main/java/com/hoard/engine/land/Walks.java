@@ -59,8 +59,8 @@ final class Walks {
             // The banks of the first road. The higher one is uphill, and both let go at the gap
             {3.4, 1.4, 4, 664, 492, 661, 502, 655, 511, 650, 519, 649, 528},
             {2.6, .8, 2.4, 653, 488, 650, 496, 645, 502}, {1.8, .8, 2.4, 638, 514, 638, 522, 637, 529},
-            // The dell where the goblins sing, with an edge to look over
-            {-3.6, 7, 4.5, 742, 640}, {1.2, .5, 2.5, 730, 637, 729, 645, 733, 651},
+            // The dell where the goblins sing, a few steps off the north road, with an edge to look over
+            {-2, 7, 4.5, 903, 421}, {1.2, .5, 2, 893.5, 417, 893, 421, 894.5, 425},
             // The rise with the grave
             {3.2, 2.5, 8, 762, 806},
             // Behind the scarecrow's field the ground drops a little, so that the roofs look over it
@@ -80,7 +80,7 @@ final class Walks {
     private static final double[][] BARE = {
             {13, 664, 484, 655, 500, 643, 514, 642, 538}, {17, 624, 504}, {14, 612, 528, 640, 545}, {9, 600, 505, 612, 476, 590, 476, 556, 498},
             {16, 652, 556, 672, 560, 690, 566}, {6, 640, 556, 664, 575, 698, 578}, {13, 764, 556}, {5, 764, 546, 786, 526}, {9, 790, 521}, {8, 850, 588, 846, 586},
-            {20, 804, 574}, {13, 742, 640}, {10, 772, 616}, {26, 640, 398}, {12, 502, 634}, {15, 762, 806}, {9, 95, 464}, {24, 806, 893, 806, 917},
+            {20, 804, 574}, {13, 903, 421}, {10, 772, 616}, {26, 640, 398}, {12, 502, 634}, {15, 762, 806}, {9, 95, 464}, {24, 806, 893, 806, 917},
             {8, 542, 798, 560, 838}, {7, 484, 796, 536, 798}, {7, 402, 762, 420, 772, 456, 792},
             {13, 510, 262, 519, 236, 517, 206}, {5, 517, 206, 518, 194, 540, 182, 565, 172}, {19, 540, 222}, {15, 620, 430}, {8, 594, 398, 594, 366},
             {8, 592, 598, 576, 620, 572, 640},
@@ -122,7 +122,7 @@ final class Walks {
             // The one he never cut, which has not heard that it is autumn
             {Woods.GREEN, 757, 604, 84},
             // Somewhere to crouch
-            {Woods.BUSH, 731, 641, 100}, {Woods.BUSH, 730, 643, 90}, {Woods.BUSH, 731, 646, 80},
+            {Woods.BUSH, 892, 420, 100}, {Woods.BUSH, 891, 422, 90}, {Woods.BUSH, 892, 425, 80},
     };
 
     /** Hedges: how high, then x and z of their points. Gaps are left out. */
@@ -136,7 +136,7 @@ final class Walks {
 
     /** Where the small plays are given, and which way one looks at them from: name, x, z, yaw from there back to whoever walks up. */
     private static final Object[][] MARKS = {
-            {"play cart", 599, 507, 0}, {"play cart 2", 726, 572, 90}, {"play shadow", 664, 552, 20}, {"play rope", 774, 537, 50}, {"play ogre", 824, 520, 90},
+            {"play cart", 599, 507, 0}, {"play cart 2", 726, 572, 90}, {"play shadow", 664, 552, 20}, {"play rope", 664, 618, 127}, {"play ogre", 824, 520, 90},
             {"play deer", 620, 432, 148}, {"play coffin", 556, 826, 162}, {"play thief", 588, 592, 180}, {"play.thief.tree", 574, 628, 180}, {"play hen", 535, 722, 270},
             {"view gap", 647, 507, 90}, {"view hearth", 662, 482, 85}, {"view meadow", 648, 560, 288}, {"view oak", 851, 589, 73}, {"view orrin", 567, 849, 27}, {"view fall", 594, 372, 175}, {"view kiln", 520, 197, 270},
     };
