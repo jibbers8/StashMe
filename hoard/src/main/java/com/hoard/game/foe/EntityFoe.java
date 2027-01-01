@@ -683,7 +683,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         move = m;
         goesOn = mind.runs() && m.then != null && mind.likely(m);
         if (m.red) Foes.tell(this, "glint", null);
-        sound("attack", 1);
+        sound(kind.voice.equals("wight") && m.act.equals("wail") ? "wail" : "attack", 1);
     }
 
     /** Starts something that hurts nobody: a taunt, a roar. */

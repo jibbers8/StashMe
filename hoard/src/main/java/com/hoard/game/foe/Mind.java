@@ -228,6 +228,11 @@ class Mind {
         if (m.ring > 0) {
             double a = Math.toRadians(me.rotationYaw), out = me.act.flies() ? .3 : me.width * .6;
             Shots.ring(me, me.posX - Math.sin(a) * out, me.posY, me.posZ + Math.cos(a) * out, m.ring, me.blow(m, 1));
+            // A foot, a fist or a hammer on the ground. What wails has done so already.
+            if (!me.act.flies()) {
+                Foes.noise(me.worldObj, "land", me.posX, me.posY, me.posZ, 2, .55f);
+                Foes.noise(me.worldObj, "hit.stone.heavy", me.posX, me.posY, me.posZ, 2.2f, .55f);
+            }
         }
     }
 
