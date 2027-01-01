@@ -162,7 +162,7 @@ final class Reckon {
         Fight f = Fight.I;
         // Its watch is ours; it is a watch that has stopped when it is gone, and then we go on alone.
         if (!e.isDead && seen.end >= t) t = seen.end;
-        else if (ended) t += Math.min(.05f, Feel.real);
+        else if (ended) t += Math.min(.12f, Feel.real);
         else {
             // Gone from under our hands before we were done.
             clear();
@@ -188,8 +188,8 @@ final class Reckon {
             if (f.weapon().family == Family.STAFF) Flights.flare(at[0], at[1], at[2], Flights.colour(f.weapon()), .8f);
         }
         // Up he comes: what is in him works, a little at a time.
-        if (held && !ended && (int) (t * 7) != (int) (swungTo * 7)) {
-            Fx.hit(at[0], at[1], at[2], wx * .3, .8, wz * .3, e.kind.made, .22f, false);
+        if (held && !ended && (int) (t * 5) != (int) (swungTo * 5)) {
+            Fx.hit(at[0], at[1], at[2], wx * .3, .8, wz * .3, e.kind.made, e.kind.made.equals("flesh") ? .22f : .07f, false);
             Feel.rattle(.13f);
         }
         if (swungTo < HOME - .07f && t >= HOME - .07f) Noises.swing(f.weapon().family == Family.KNIVES ? "knife" : f.weapon().family == Family.STAFF ? "staff" : "heavy", 0, 1, .8f);
@@ -207,7 +207,13 @@ final class Reckon {
             p.motionZ = -wz * .42;
             Feel.kick(0, -1.2f, 0);
         }
-        if (ended) Feel.barsTo = 0;
+        if (ended) {
+            Feel.barsTo = 0;
+            // He is down there now, and that is where we shall be looking when our eyes are our own again.
+            float down = (12 - p.rotationPitch) * (1 - (float) Math.exp(-Feel.real * 9));
+            p.rotationPitch += down;
+            p.prevRotationPitch += down;
+        }
         swungTo = t;
         if (t >= FREE) {
             clear();

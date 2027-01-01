@@ -90,7 +90,7 @@ public final class StoneTroll extends Biped {
         // Something he keeps for throwing.
         Model.Bone b = model.get("handR").bone("boulder", 0, -9, 0);
         b.box(-7, -7, -7, 14, 13, 14, Coat.rock(slate)).box(-5, 5.5, -5, 10, 2, 9, rock.shade(1)).box(-8.4, -4, -4, 2, 8, 8, low).box(-4, -4, -8.6, 8, 8, 2, rock).box(-4, 7, -3, 7, 1, 6, snow);
-        model.mark("tip", model.get("handR"), 0, -4, -4).mark("tip 2", model.get("handL"), 0, -4, -4).mark("ball", b, 0, 0, 0).mark("mouth", h, 0, -2, -10).mark("eyes", h, 0, 2, -9).mark("weak", h, 0, 4, -10);
+        model.mark("tip", model.get("handR"), 0, -4, -4).mark("tip 2", model.get("handL"), 0, -4, -4).mark("ball", b, 0, 0, 0).mark("mouth", h, 0, -2, -10).mark("eyes", h, 0, 2, -9).mark("weak", h, 0, 1.5, -10);
         ready();
         boulder = b.index;
         held = dial("boulder");

@@ -462,7 +462,7 @@ final class Seen implements EntityFoe.Glimpse {
             m.act = a;
         }
         if (endHeld > 0) endHeld -= Feel.real;
-        else end += Math.min(.05f, Feel.real);
+        else end += Math.min(.12f, Feel.real);
         m.actTime = Math.min(end, a.end);
         if (end >= a.end) end = -1;
     }
