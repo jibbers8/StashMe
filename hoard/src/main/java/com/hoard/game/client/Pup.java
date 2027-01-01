@@ -10,6 +10,7 @@ import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Pose;
 import com.hoard.game.Hoard;
 import com.hoard.game.client.tale.Ours;
+import com.hoard.game.client.ui.Choices;
 import com.hoard.game.client.ui.Controls;
 import com.hoard.game.client.ui.Glass;
 import com.hoard.game.client.ui.Hold;
@@ -39,7 +40,7 @@ public final class Pup implements Eyes.Prop {
     private static final double[] HIGH = {0, .5, 1.1, 2.05, 4.6}, RUN = {0, 7, 10, 12.5, 14}, KEEPS = {0, 1.6, 2.6, 4.2, 9}, WAITS = {1, 9, 13, 12, 12};
     private static final double[] TURNS = {0, 720, 520, 300, 190};
 
-    enum Way {SHOULDER, GROUND, AIR, RIDDEN}
+    enum Way {SHOULDER, GROUND, AIR, RIDDEN, STRIKE}
 
     final Minecraft mc = Minecraft.getMinecraft();
     int age;
@@ -96,6 +97,8 @@ public final class Pup implements Eyes.Prop {
         way = Way.GROUND;
         motion.act = motion.was = null;
         calling = false;
+        before = null;
+        guards = pleased = 0;
         Ride.I.clear();
     }
 
@@ -137,10 +140,16 @@ public final class Pup implements Eyes.Prop {
         happy += (.45f - happy) * dt * .01f;
         still = p.motionX * p.motionX + p.motionZ * p.motionZ < .002 ? still + dt : 0;
         if ((preyFor -= dt) < 0 || prey != null && (prey.isDead || prey.glimpse == null || prey.glimpse.now() != null && prey.glimpse.now().dying >= 0)) {
-            if (prey != null && preyFor > 0) glad(.12f);
+            if (prey != null && preyFor > 0) {
+                glad(.12f);
+                // One of the great ones. It had a hand in that, and would like it known.
+                if (prey.kind.grand()) pleased = 2.6f;
+            }
             prey = null;
         }
         if (prey == null) notice(p);
+        if (guards > 0 && (guards -= dt) <= 0) before = null;
+        offers(p);
         keys(p);
         act();
         double ox = x, oy = y, oz = z;
@@ -148,6 +157,7 @@ public final class Pup implements Eyes.Prop {
             case SHOULDER: shoulder(s, p); break;
             case GROUND: ground(s, p, w); break;
             case AIR: air(s, p, w); break;
+            case STRIKE: strike(w); break;
             default: Ride.I.frame(s, p, partial);
         }
         body(s, p, ox, oy, oz);
@@ -279,10 +289,12 @@ public final class Pup implements Eyes.Prop {
             // Asked for more than once in our hurry, it does not throw us off again at once.
             if (key && !keyWas && Feel.now() - upAt > .8f) Ride.I.off(false);
         } else if (key && !keyWas) {
-            if (age > 2 && prey == null) call(p);
+            EntityFoe f = aimed(p, 22);
+            if (age > 2 && drops(p)) catches(p);
+            else if (age > 2 && prey == null && begun(f) == 0) call(p);
             else if (age < 3 || prey != null) asked(p);
             keyHeld = 0;
-        } else if (key && keyHeld > .4f && age > 2 && !calling) call(p);
+        } else if (key && keyHeld > .4f && age > 2 && !calling && way != Way.STRIKE) call(p);
         keyWas = key;
         // Being told that it is good.
         if (way != Way.RIDDEN && prey == null && praised > 4 && still > .2f && Keys.down(Controls.TALK) && looking(p, age == 1 ? 1.9 : 3.5 + HIGH[age])) {
@@ -348,6 +360,11 @@ public final class Pup implements Eyes.Prop {
         }
         prey = f;
         preyFor = 9;
+        int begun = begun(f);
+        if (begun > 0) {
+            finishes(f, begun);
+            return;
+        }
         if (age == 2) {
             begin("pounce");
             fromX = x;
@@ -356,6 +373,171 @@ public final class Pup implements Eyes.Prop {
             if (way == Way.AIR) way = Way.GROUND;
         } else begin("breath");
         big = 0;
+    }
+
+    // ---- what we begin it ends
+
+    /** Whom it is coming down on: 1 to set off what we have left on him, 2 to knock him out of the air again. */
+    private int ends;
+    private float struckFor, offered;
+    private int offer;
+
+    /** Whether we have left something for it to end: 0 nothing, 1 he has a spell on him that waits for a blow, 2 he is in the air and cannot help it. */
+    private int begun(EntityFoe f) {
+        if (f == null || f.glimpse == null || f.glimpse.now() == null || motionDead(f) || Sunward.there()) return 0;
+        if (f.kind.weight < 5 && f.kind.way != com.hoard.rpg.Foe.Way.DRAGON && !f.glimpse.now().ground && f.posY - Ways.under(mc.theWorld, f.posX, f.posY + .3, f.posZ, 6) > .7) return 2;
+        return f.prime() != com.hoard.game.fight.Blow.Prime.NONE ? 1 : 0;
+    }
+
+    /** The first time there is something for it to end, and the first time we fall with it big enough to catch us, we are told. Never after that. */
+    private void offers(EntityPlayerSP p) {
+        if (way == Way.RIDDEN || way == Way.STRIKE || Fight.I.fallen() || Hold.on()) return;
+        if (age > 2 && drops(p)) {
+            if (!Choices.knows("dragon.catch")) Glass.hint("{key.hoard.dragon}  It will catch you");
+            return;
+        }
+        int now = big < WAITS[age] ? 0 : begun(aimed(p, 22));
+        if (now != 0 && !Choices.knows("dragon.ends" + now)) {
+            offer = now;
+            offered += dt;
+            Glass.hint(now == 1 ? "{key.hoard.dragon}  Your dragon sets it off" : "{key.hoard.dragon}  Your dragon knocks him down");
+        } else if (offer != 0 && now != offer) {
+            // Seen and let go by. We have been told.
+            if (offered > 2.5f) Choices.learned("dragon.ends" + offer);
+            offer = 0;
+        }
+    }
+
+    private void finishes(EntityFoe f, int how) {
+        Choices.learned("dragon.ends" + how);
+        offer = 0;
+        ends = how;
+        struckFor = 0;
+        fromX = x;
+        fromY = y;
+        fromZ = z;
+        way = Way.STRIKE;
+        landing = calling = false;
+        nosed = 0;
+        begin("pounce");
+        if (motion.act != null) motion.actTime = Math.max(0, motion.act.strike - .36f);
+        // What it does to him is settled when it gets there, not by the clock of the leap.
+        done = true;
+        // It likes this better than anything, and is ready again the sooner for it.
+        big = (float) (WAITS[age] * .4);
+        Noises.at("hawthorn.wing", x, y, z, .5f + age * .12f, 2.1f - age * .3f);
+    }
+
+    /** Up over him, and down. */
+    private void strike(World w) {
+        final float up = .27f, down = .11f;
+        struckFor += dt;
+        if (prey == null || motionDead(prey)) {
+            fly(mc.thePlayer);
+            return;
+        }
+        double ox = x, oy = y, oz = z, over = prey.posY + prey.height + 1.6 + HIGH[age];
+        if (struckFor < up) {
+            double k = struckFor / up, e = k * k * (3 - 2 * k);
+            x = fromX + (prey.posX - fromX) * e;
+            z = fromZ + (prey.posZ - fromZ) * e;
+            y = fromY + (over - fromY) * Math.sin(k * Math.PI / 2);
+        } else {
+            double k = Math.min(1, (struckFor - up) / down);
+            x = prey.posX;
+            z = prey.posZ;
+            y = over + (prey.posY + prey.height * .6 - over) * k * k;
+        }
+        if (dt > 0) {
+            vx = MathHelper.clamp_double((x - ox) / dt, -14, 14);
+            vy = MathHelper.clamp_double((y - oy) / dt, -30, 20);
+            vz = MathHelper.clamp_double((z - oz) / dt, -14, 14);
+        }
+        if (struckFor < up) face(to(prey.posX, prey.posZ), 1400);
+        if (struckFor < up + down) return;
+        tell(ends == 2 ? "slam" : "burst", prey);
+        double floor = Ways.under(w, prey.posX, prey.posY + .5, prey.posZ, 8);
+        Feel.rattle(ends == 2 ? .5f : .35f);
+        Feel.kick(0, 1.6f, 0);
+        Noises.at("land", x, y, z, 1, .8f);
+        if (ends == 2) {
+            Dust.puff(prey.posX, floor, prey.posZ, 2.4 + age * .5, Dust.ground(prey.posX, floor, prey.posZ));
+            for (int i = 0; i < 18; i++) {
+                double a = i * Math.PI / 9, v = 6 + Dust.R.nextDouble() * 4;
+                Dust.mote("smoke", prey.posX + Math.cos(a) * .6, floor + .15, prey.posZ + Math.sin(a) * .6, Math.cos(a) * v, .6, Math.sin(a) * v, .3, 1.6, Dust.ground(prey.posX, floor, prey.posZ), .7, .1, 0, 4, .5);
+            }
+        }
+        glad(.15f);
+        // And off him again, to the side it came from.
+        double l = Math.max(.1, Math.sqrt(sq(fromX - x, fromZ - z)));
+        way = Way.AIR;
+        landing = false;
+        flown = 0;
+        vx = (fromX - x) / l * 5;
+        vz = (fromZ - z) / l * 5;
+        vy = 5;
+    }
+
+    /** Whether we are on our way down from somewhere, with enough of it left. */
+    private boolean drops(EntityPlayerSP p) {
+        return way != Way.RIDDEN && !p.onGround && p.motionY < -.5 && !p.isInWater() && !p.capabilities.isFlying && !Fight.I.fallen() && !Sunward.there()
+                && p.posY - Ways.under(mc.theWorld, p.posX, p.posY, p.posZ, 8) > 4.5 && !Ride.low(mc.theWorld, p);
+    }
+
+    /** It was never far away. */
+    private void catches(EntityPlayerSP p) {
+        Choices.learned("dragon.catch");
+        here = true;
+        x = p.posX;
+        y = p.posY;
+        z = p.posZ;
+        yaw = p.rotationYaw;
+        up(p);
+        Ride.I.catches(p, yaw);
+        Noises.at("pup.chirp", x, y, z, 1.4f, pitch());
+    }
+
+    // ---- once
+
+    /** Whom it stands in front of while we lie there. */
+    private EntityFoe before;
+    private float guards;
+
+    /**
+     * We have fallen, and the one who did it is enormous, and it is not. It stands between us all the same. Once in a game, and it changes nothing:
+     * it is only so that we know. Gives back whom it stands before, or null.
+     */
+    EntityFoe stands(EntityPlayerSP p) {
+        if (age < 1 || age > 2 || p == null || way == Way.RIDDEN || Ours.TALE.flag("dragon.stood")) return null;
+        EntityFoe f = null;
+        double near = 30;
+        for (Entity e : mc.theWorld.loadedEntityList) {
+            if (!(e instanceof EntityFoe) || !((EntityFoe) e).kind.grand() || ((EntityFoe) e).glimpse == null || motionDead((EntityFoe) e) || ((EntityFoe) e).glimpse.now().alert < .5f) continue;
+            double d = e.getDistanceToEntity(p) - e.width / 2;
+            if (d < near) {
+                near = d;
+                f = (EntityFoe) e;
+            }
+        }
+        if (f == null) return null;
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("what", "stood");
+        Wire.toServer("pup", t);
+        double dx = f.posX - p.posX, dz = f.posZ - p.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), off = age == 1 ? 1.7 : 2.9;
+        fromX = x;
+        fromY = y;
+        fromZ = z;
+        toX = p.posX + dx / l * off;
+        toZ = p.posZ + dz / l * off;
+        toY = Ways.under(mc.theWorld, toX, p.posY + 1.2, toZ, 4);
+        before = f;
+        guards = 5;
+        prey = null;
+        calling = landing = false;
+        way = Way.GROUND;
+        motion.act = null;
+        begin("stand");
+        return f;
     }
 
     /** From its back, wherever we are looking. */
@@ -421,7 +603,8 @@ public final class Pup implements Eyes.Prop {
             motion.act = null;
             // Now and then there was something there.
             if (a.name.equals("sniff") && prey == null && Dust.R.nextInt(3) == 0) begin("proud");
-            if (a.name.equals("pounce") && prey != null && prey.kind.weight < 4) begin("pin");
+            if (a.name.equals("pounce") && way == Way.GROUND && ends == 0 && prey != null && prey.kind.weight < 4) begin("pin");
+            if (a.name.equals("pounce")) ends = 0;
             return;
         }
         if (a.name.equals("spark") && t > a.strike && !done) {
@@ -563,11 +746,12 @@ public final class Pup implements Eyes.Prop {
         } else {
             if (nosed > 0) smells(p, p.worldObj);
             else motion.lookYaw += (-6 - motion.lookYaw) * Math.min(1, dt * 2);
+            if (nosed <= 0) notices(p);
             if (nosed <= 0 && motion.act == null && (bored -= dt) < 0) {
                 bored = 7 + Dust.R.nextFloat() * 12;
                 petals = 2;
                 if (Dust.R.nextInt(3) == 0 && among("region rustwood")) leaf(s);
-                else begin(new String[]{"chirp", "look", "shake", "look"}[Dust.R.nextInt(4)]);
+                else habit(new ArrayList<String>(java.util.Arrays.asList("chirp", "look", "shake")));
             }
             // We have stopped somewhere. That is worth a look round.
             if (still > 4.5f && !Glass.busy() && motion.act == null && open(p.posX, p.posZ, p.posY, 3)) hopDown(p);
@@ -628,6 +812,18 @@ public final class Pup implements Eyes.Prop {
         double d = Math.sqrt(sq(p.posX - x, p.posZ - z)), floor = Ways.under(w, x, y + 1.1, z, 4);
         String doing = motion.act == null ? "" : motion.act.name;
         vy = 0;
+        if (before != null) {
+            // There in one bound, and then not a step back.
+            double k = Math.min(1, (5 - guards) / .28);
+            x = fromX + (toX - fromX) * k;
+            z = fromZ + (toZ - fromZ) * k;
+            y = fromY + (toY - fromY) * k + Math.sin(k * Math.PI) * .7;
+            vx = vz = 0;
+            prey = null;
+            yaw = to(before.posX, before.posZ);
+            motion.lookYaw = 0;
+            return;
+        }
         if (y - floor > 2.2) {
             fly(p);
             return;
@@ -771,17 +967,69 @@ public final class Pup implements Eyes.Prop {
         walk(prey.posX + Math.cos(a) * far, prey.posZ + Math.sin(a) * far, RUN[age] * .5, w, p);
     }
 
-    private float fowl;
+    private float fowl, pleased, cold, chests = 6;
+    private String lastly = "";
+
+    /** One of these, but not what it did last. */
+    private void habit(List<String> l) {
+        l.removeAll(java.util.Collections.singleton(lastly));
+        if (l.isEmpty()) return;
+        begin(lastly = l.get(Dust.R.nextInt(l.size())));
+    }
+
+    /** What is round it does something to it, now and then: the end of a great fight, the cold, a chest that nobody has opened. True if so. */
+    private boolean notices(EntityPlayerSP p) {
+        if (motion.act != null || prey != null || nosed > 0) return false;
+        if (pleased > 0) {
+            if ((pleased -= dt) > 0) return false;
+            glad(1);
+            begin(lastly = way == Way.GROUND ? age == 1 ? "proud" : "roar" : "chirp");
+            if (way == Way.SHOULDER) petals = 2;
+            return true;
+        }
+        if ((cold -= dt) < 0) {
+            cold = 24 + Dust.R.nextFloat() * 30;
+            if (fire(p, 12) == null && among("region cold") && !Ride.low(mc.theWorld, p)) {
+                shivers = 1.7f;
+                petals = Math.max(petals, 1.7f);
+                Noises.at("pup.chirp", x, y, z, .35f, pitch() * 1.2f);
+                return true;
+            }
+        }
+        if ((chests -= dt) < 0) {
+            chests = 3;
+            if (Passing.beset(30)) return false;
+            for (Places.Place c : Hoard.places().like("chest ")) {
+                if (sq(c.x - p.posX, c.z - p.posZ) > 25 * 25 || Math.abs(c.y - p.posY) > 5 || sq(c.x - p.posX, c.z - p.posZ) < 9 || c.name.equals(smelt) || Ours.TALE.flag(c.name.replace(' ', '.'))) continue;
+                if (!nose(c.x, c.z)) return false;
+                // Once for each, unless something else has come between. It is a nose and not a bell.
+                smelt = c.name;
+                chests = 40;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String smelt = "";
+    private float shivers;
+
+    private Places.Place fire(EntityPlayerSP p, double within) {
+        for (Places.Place h : Hoard.places().like("hearth ")) if (sq(h.x - p.posX, h.z - p.posZ) < within * within && Math.abs(h.y - p.posY) < 4) return h;
+        return null;
+    }
 
     /** Nobody wants anything of it. */
     private void idle(EntityPlayerSP p, double d) {
-        if (motion.act != null) return;
+        if (motion.act != null || notices(p)) return;
         float want = MathHelper.wrapAngleTo180_float(to(p.posX, p.posZ) - yaw);
         motion.lookYaw += (MathHelper.clamp_float(want, -75, 75) - motion.lookYaw) * Math.min(1, dt * 3);
-        Places.Place hearth = null;
-        if (still > 3) for (int i = 1; i <= 9 && hearth == null; i++) {
-            Places.Place h = Hoard.places().one("hearth " + i);
-            if (h != null && sq(h.x - p.posX, h.z - p.posZ) < 90 && Math.abs(h.y - p.posY) < 4) hearth = h;
+        Places.Place hearth = still > 2 ? fire(p, 9.5) : null;
+        // Nearer to the fire than we are, if it can. It is not asked whether that is wise.
+        double warm = hearth == null ? 0 : Math.sqrt(sq(hearth.x - x, hearth.z - z)), snug = 1.5 + HIGH[age] * .8;
+        if (hearth != null && motion.mood == Motion.STAND && warm > snug + .5 && age < 4 && still < 14) {
+            if (walk(hearth.x, hearth.z, 1.8 + age * .4, mc.theWorld, p)) return;
+            still = 14;
         }
         int mood = still > (hearth != null ? 9 : 26) ? Motion.SLEEP : still > (hearth != null ? 3.5 : 8) ? Motion.SIT : Motion.STAND;
         mood(mood);
@@ -817,7 +1065,7 @@ public final class Pup implements Eyes.Prop {
             l.add("pounce");
         }
         if (age == 1 || motion.mood == Motion.STAND) l.add("fetch");
-        begin(l.get(Dust.R.nextInt(l.size())));
+        habit(l);
     }
 
     private void mood(int want) {
@@ -932,7 +1180,7 @@ public final class Pup implements Eyes.Prop {
         m.time += dt;
         if (dt > 0) {
             float ease = (float) (1 - Math.exp(-dt * 12));
-            double r = Math.toRadians(yaw), gx = way == Way.SHOULDER ? 0 : way == Way.RIDDEN ? Ride.I.vx : vx, gz = way == Way.SHOULDER ? 0 : way == Way.RIDDEN ? Ride.I.vz : vz, gy = way == Way.RIDDEN ? Ride.I.vy : way == Way.AIR ? vy : 0;
+            double r = Math.toRadians(yaw), gx = way == Way.SHOULDER ? 0 : way == Way.RIDDEN ? Ride.I.vx : vx, gz = way == Way.SHOULDER ? 0 : way == Way.RIDDEN ? Ride.I.vz : vz, gy = way == Way.RIDDEN ? Ride.I.vy : way == Way.AIR || way == Way.STRIKE ? vy : 0;
             m.forward = (float) (-gx * Math.sin(r) + gz * Math.cos(r));
             m.left = (float) (gx * Math.cos(r) + gz * Math.sin(r));
             m.up += (gy - m.up) * ease;
@@ -943,12 +1191,23 @@ public final class Pup implements Eyes.Prop {
         m.grounded = way == Way.GROUND || way == Way.SHOULDER || way == Way.RIDDEN && !Ride.I.airborne();
         m.alert += ((prey != null ? 1 : 0) - m.alert) * Math.min(1, dt * 5);
         m.extra = happy;
+        if (before != null) m.alert = 1;
         if (prey == null && way == Way.RIDDEN) m.lookYaw += (0 - m.lookYaw) * Math.min(1, dt * 5);
         if (way == Way.SHOULDER || way == Way.RIDDEN || prey != null) {
             m.mood = Motion.STAND;
             m.moodIn = 1;
         }
-        actor.at(x, y, z, yaw);
+        // All of it, from the nose to the tail, and its breath to be seen.
+        float shiver = 0;
+        if (shivers > 0) {
+            shivers -= dt;
+            shiver = (float) Math.sin(m.time * 70) * 1.6f * Math.min(1, shivers * 2);
+            if (Dust.R.nextFloat() < dt * 9) {
+                double[] j = mouth();
+                Dust.mote("smoke", j[0], j[1], j[2], j[3] * .8, .25, j[5] * .8, .05 * (1 + age), .25, 0xE6F0F8, .35, .2, 0, 1.5, .8);
+            }
+        }
+        actor.at(x, y, z, yaw + shiver);
         actor.scale = age == 1 && way == Way.SHOULDER ? .62f : 1;
         role.pose(pose, m);
         for (Motion.Felt f : m.felt) felt(f);

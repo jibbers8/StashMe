@@ -170,11 +170,14 @@ abstract class Beast implements Role, Part.Has, Bulk {
                 names.add((i < 2 ? "foreleg" : "hindleg") + (i % 2 == 0 ? "L" : "R"));
                 boxes.add(new float[][]{{l.upper.index, -4, -l.a, -4, 4, -l.a * .3f, 4}, {l.lower.index, -4, -l.b, -4, 4, 0, 4}, {l.foot.index, -3, -l.c, -3, 3, 0, 3}});
             } else {
-                // And the fingers of a wing that is walked on, while they lie folded along its side.
+                // And a wing that is walked on, from the elbow down, and its fingers while they lie folded along its side.
                 Wing w = wings[i];
                 int n = w.near.length - 1;
                 names.add("wing" + (i % 2 == 0 ? "L" : "R"));
-                boxes.add(new float[][]{{w.near[n].index, Math.min(0, w.side * w.c[n]), -1, -1, Math.max(0, w.side * w.c[n]), 1, 1}});
+                boxes.add(new float[][]{{w.fore.index, Math.min(0, w.side * w.b), -3, -3, Math.max(0, w.side * w.b), 3, 3}});
+                names.add("wingtip" + (i % 2 == 0 ? "L" : "R"));
+                boxes.add(new float[][]{{w.near[n].index, Math.min(0, w.side * w.c[n]), -1, -1, Math.max(0, w.side * w.c[n]), 1, 1},
+                        {w.far[n].index, Math.min(0, w.side * w.d[n]), -1, -1, Math.max(0, w.side * w.d[n]), 1, 1}});
             }
         }
         solid = boxes.toArray(new float[0][][]);

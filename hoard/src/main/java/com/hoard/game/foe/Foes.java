@@ -139,6 +139,20 @@ public final class Foes {
         Wire.to(who, "coins", t);
     }
 
+    /** Knocked out of the air by our dragon, it has met the ground, and whoever stood there has met it. */
+    private static void landed(EntityPlayerMP from, EntityFoe f) {
+        f.hold(1.1f);
+        for (EntityFoe o : new java.util.ArrayList<EntityFoe>(all())) {
+            double dx = o.posX - f.posX, dz = o.posZ - f.posZ, l = Math.sqrt(dx * dx + dz * dz);
+            if (o == f || o.worldObj != f.worldObj || o.isDead || l > 3 + o.width / 2 || Math.abs(o.posY - f.posY) > 2) continue;
+            Blow n = new Blow(from, 8, 24, 5);
+            n.by = "dragon";
+            n.at = new Vec3(o.posX, o.posY + o.height * .5, o.posZ);
+            n.way = new Vec3(dx / Math.max(.1, l), .2, dz / Math.max(.1, l));
+            Combat.strike(o, n);
+        }
+    }
+
     /** One spray of coins has reached us. */
     public static final String COINS = "coins";
 
@@ -158,6 +172,10 @@ public final class Foes {
         Wire.onServer("pup", new Wire.ToServer() {
             @Override
             public void got(EntityPlayerMP from, NBTTagCompound t) {
+                if (t.getString("what").equals("stood")) {
+                    com.hoard.game.hero.Story.of(from).stood();
+                    return;
+                }
                 Entity e = from.worldObj.getEntityByID(t.getInteger("on"));
                 int age = Hero.of(from).page("dragon").getInteger("stage");
                 if (e instanceof EntityFoe && ((EntityFoe) e).kind.id.equals("vesper")) age = 4;
@@ -176,6 +194,10 @@ public final class Foes {
                 } else if (what.equals("pounce")) {
                     harm = 24;
                     poise = 45;
+                } else if (what.equals("burst") || what.equals("slam")) {
+                    harm = 14 + age * 4;
+                    poise = what.equals("slam") ? 60 : 35;
+                    shove = what.equals("slam") ? 0 : 3;
                 } else if (what.equals("trample")) {
                     harm = 8 + age * 4;
                     poise = 40;
@@ -195,7 +217,10 @@ public final class Foes {
                 b.at = new Vec3(e.posX, e.posY + e.height * .6, e.posZ);
                 b.way = new Vec3(e.posX - from.posX, .2, e.posZ - from.posZ).normalize();
                 if (what.equals("breath") && !f.kind.id.equals("vesper")) b.prime = age == 3 ? Blow.Prime.CHILLED : Blow.Prime.BURNING;
+                // It comes down on what we have begun, and that sets it off.
+                b.melee = what.equals("burst") || what.equals("slam");
                 Combat.strike(f, b);
+                if (what.equals("slam") && !f.isDead && f.getHealth() > 0) f.down(() -> landed(from, f));
                 // It is held down, and there is nothing it can do but be hit.
                 if (what.equals("pounce") && f.kind.weight < 4 && !f.isDead) {
                     f.hold(1.9f);

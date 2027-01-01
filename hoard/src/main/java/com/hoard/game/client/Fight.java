@@ -1603,7 +1603,11 @@ public final class Fight {
         Feel.rattle(.6f);
         Noises.near("die", 1, 1);
         Music.duck(2.2, 0);
+        stoodBy = Pup.I.stands(mc.thePlayer);
     }
+
+    /** Whoever our dragon has put itself in front of, this once, for us to see it before it gets dark. */
+    private EntityFoe stoodBy;
 
     /** On our side, in the grass, and it gets dark. */
     private void fall(Stage s) {
@@ -1613,7 +1617,8 @@ public final class Fight {
         s.y -= 1.28 * k;
         s.roll += 62 * k;
         s.pitch += (8 - s.pitch) * k * .8f;
-        if (dying > 1.6f) Feel.darkTo = 1;
+        if (stoodBy != null) s.yaw += MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-(stoodBy.posX - s.x), stoodBy.posZ - s.z)) - s.yaw) * k;
+        if (dying > (stoodBy != null ? 2.3f : 1.6f)) Feel.darkTo = 1;
         // In case nobody ever says that we are up again.
         if (dying > 9) wake();
     }
