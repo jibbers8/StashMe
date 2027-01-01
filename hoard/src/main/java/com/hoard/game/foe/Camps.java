@@ -213,6 +213,7 @@ public final class Camps {
             f.mind.job = o.job;
             f.mood = o.job;
             f.mind.ambush = o.ambush;
+            f.side(o.side);
             if (o.bait != null) f.mind.bait = new double[]{c.x + o.bait[0], ground((int) Math.floor(c.x + o.bait[0]), (int) Math.floor(c.z + o.bait[1])), c.z + o.bait[1]};
             if (o.walks != null) {
                 double[] r = new double[o.walks.length / 2 * 3];

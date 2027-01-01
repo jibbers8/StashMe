@@ -9,9 +9,7 @@ import com.hoard.engine.land.Volume;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.BitSet;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Walks everywhere a person can get to, on a grid of half blocks, and says what is wrong with the country: what cannot be reached,
@@ -224,48 +222,5 @@ public final class Walk {
         int x = x0 + c % wide / 2, z = z0 + c / wide / 2, y = stands[c][k] / 8;
         for (int h = y + 2; h < Math.min(Land.HEIGHT, y + 12); h++) if (v.cell(x, h, z) != 0) return true;
         return false;
-    }
-
-    /** Anything that touches nothing which touches the ground. */
-    public Walk floating() {
-        int w = wide / 2, d = deep / 2, top = 0;
-        for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) top = Math.max(top, v.top(x0 + x, z0 + z));
-        BitSet seen = new BitSet();
-        ArrayDeque<Integer> todo = new ArrayDeque<Integer>();
-        for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) for (int y = 0; y <= top; y++) if (y == 0 || x == 0 || z == 0 || x == w - 1 || z == d - 1) if (thing(x, y, z)) spread(seen, todo, w, d, top, x, y, z);
-        Map<String, Integer> bits = new HashMap<String, Integer>();
-        for (int y = 0; y <= top; y++) for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) if (thing(x, y, z) && !seen.get((y * d + z) * w + x)) {
-            int n = spread(seen, todo, w, d, top, x, y, z);
-            Vox k = v.vox(x0 + x, y, z0 + z);
-            wrong.add(n + " hanging in the air, " + k + " at " + (x0 + x) + " " + y + " " + (z0 + z));
-        }
-        return this;
-    }
-
-    private boolean thing(int x, int y, int z) {
-        int c = v.cell(x0 + x, y, z0 + z);
-        return c != 0 && Vox.of(c).look != Vox.Look.WATER;
-    }
-
-    private int spread(BitSet seen, ArrayDeque<Integer> todo, int w, int d, int top, int x, int y, int z) {
-        int c = (y * d + z) * w + x, n = 0;
-        if (seen.get(c)) return 0;
-        seen.set(c);
-        todo.add(c);
-        while (!todo.isEmpty()) {
-            c = todo.poll();
-            n++;
-            int a = c % w, b = c / w % d, h = c / w / d;
-            for (int s = 0; s < 6; s++) {
-                int i = a + (s == 0 ? 1 : s == 1 ? -1 : 0), j = b + (s == 2 ? 1 : s == 3 ? -1 : 0), k = h + (s == 4 ? 1 : s == 5 ? -1 : 0);
-                if (i < 0 || j < 0 || k < 0 || i >= w || j >= d || k > top || !thing(i, k, j)) continue;
-                int o = (k * d + j) * w + i;
-                if (!seen.get(o)) {
-                    seen.set(o);
-                    todo.add(o);
-                }
-            }
-        }
-        return n;
     }
 }
