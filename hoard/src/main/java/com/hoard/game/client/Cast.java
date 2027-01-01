@@ -32,6 +32,7 @@ final class Cast {
         Eyes.PROPS.add(Pup.I);
         Friends.register();
         Eyes.PROPS.add(Life.I);
+        Banners.register();
         com.hoard.game.client.roam.Hand.register();
         Sunward.register();
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Sunward.I);
@@ -192,7 +193,7 @@ final class Cast {
         String boss = null;
         for (Seen o : SEEN.values()) {
             double dx = o.x - s.x, dz = o.z - s.z;
-            if (o.ready() && o.foe.kind.way == com.hoard.rpg.Foe.Way.DRAGON && o.now().alert > .9f && o.now().dying < 0) boss = o.foe.kind.id;
+            if (o.ready() && (o.foe.kind.way == com.hoard.rpg.Foe.Way.DRAGON || com.hoard.rpg.Lord.of(o.foe.kind.id) != null && dx * dx + dz * dz < 48 * 48) && o.now().alert > .9f && o.now().dying < 0) boss = o.foe.kind.id;
             if (o.ready() && o.now().alert > .9f && dx * dx + dz * dz < 32 * 32) much += o.foe.kind.boss ? .7f : .12f + o.foe.kind.weight * .06f;
         }
         if (boss == null ? theme != null : !boss.equals(theme)) Music.boss(theme = boss);

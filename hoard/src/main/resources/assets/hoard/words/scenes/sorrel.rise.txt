@@ -1,0 +1,8 @@
+at seat sorrel
+silence 3
+shot over me sorrel for 1.8
+shot low sorrel for 2
+music lord.sorrel
+title sorrel
+shot face sorrel for 2.8
+leave to sorrel

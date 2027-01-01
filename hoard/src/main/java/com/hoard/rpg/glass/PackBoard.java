@@ -11,6 +11,8 @@ import com.hoard.engine.glass.Sketches;
 import com.hoard.engine.land.Places;
 import com.hoard.rpg.Armour;
 import com.hoard.rpg.Charm;
+import com.hoard.rpg.Holds;
+import com.hoard.rpg.House;
 import com.hoard.rpg.Skill;
 import com.hoard.rpg.Spell;
 import com.hoard.rpg.Weapon;
@@ -493,13 +495,15 @@ public final class PackBoard extends Board {
         }
         // In the margin, if there is any left: ours, drawn from life.
         Sketches.Sketch d = bag.stage > 0 ? Sketches.of("dragon " + bag.stage) : null;
-        if (d != null && y + ph - at > 72) {
-            int foot = y + ph - 2;
+        boolean houses = y + ph - at > 24;
+        if (d != null && y + ph - at > (houses ? 96 : 72)) {
+            int foot = y + ph - (houses ? 26 : 2);
             List<String> words = Letters.PLAIN.wrap(d.words, half() - 46);
             c.big(d.pic, x + 2, foot - 30, 2, -1);
             Letters.PLAIN.draw(c, bag.dragon, x + 42, foot - 19 - words.size() * 5, Inks.WAX);
             for (int i = 0; i < words.size(); i++) Letters.PLAIN.draw(c, words.get(i), x + 42, foot - 8 - words.size() * 5 + i * 11, Inks.INK_FAINT);
         }
+        if (houses) realm(y + ph - 17);
         String show = hovering("q:");
         Quests.Quest q = Quests.has(show == null ? read : show) ? Quests.of(show == null ? read : show) : null;
         if (q == null) return;
@@ -540,6 +544,29 @@ public final class PackBoard extends Board {
         if (older > 0) {
             boolean hot = spot("later", rx + rw - 38, y + ph - 11, 38, 12, () -> older = 0);
             Letters.PLAIN.draw(c, "Latest", rx + rw - Letters.PLAIN.width("Latest"), y + ph - 9, hot ? Inks.WAX : Inks.INK_FAINT);
+        }
+    }
+
+    /** Who sits where: the five shields in a row, and a line about the one pointed at. */
+    private void realm(int top) {
+        int n = 0;
+        for (House o : House.values()) {
+            if (o == House.OURS) continue;
+            int at = x + 2 + n++ * 21;
+            String id = "house:" + o.name();
+            spot(id, at - 3, top - 3, 20, 21, () -> {
+            });
+            House now = o == House.CROWN && bag.tale.flag("crown.mine") ? House.OURS : o;
+            c.pic(Cloth.shield(Holds.fallen(o, bag.tale) ? null : now), at, top - Math.round(warm(id) * 2));
+        }
+        for (House o : House.values()) {
+            if (!("house:" + o.name()).equals(on)) continue;
+            String a = o == House.CROWN ? Holds.says(o, bag.tale) : o.name + ". " + Holds.says(o, bag.tale);
+            List<String> l = Letters.PLAIN.wrap(a, half() - 8);
+            int high = l.size() * 11 + 6, up = top - high - 5;
+            c.fill(x - 3, up, half() + 2, high, 0xFF5A4030);
+            c.fill(x - 2, up + 1, half(), high - 2, 0xFFEBD8AA);
+            for (int i = 0; i < l.size(); i++) Letters.PLAIN.draw(c, l.get(i), x + 2, up + 4 + i * 11, Inks.INK);
         }
     }
 
