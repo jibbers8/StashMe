@@ -194,6 +194,11 @@ public final class Vesper extends Wyrm {
         return at >= 0 && Tables.lee(at, CRESTS, me.lost);
     }
 
+    /** Out of what comes from her mouth. For that the stump of a crest will do as well, if one is close behind it: she is not out of cover for having been fought well. */
+    private boolean sheltered(double at) {
+        return covered(at) || at >= 0 && Tables.stump(at, CRESTS, me.lost);
+    }
+
     private void swim(EntityPlayer p) {
         double wantOut, wantUp, want;
         if (coiled) {
@@ -328,7 +333,7 @@ public final class Vesper extends Wyrm {
                 me.lookYaw = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float((float) (now - me.rotationYaw)), -100, 100);
                 if (--last <= 0) for (EntityPlayer o : me.worldObj.playerEntities) {
                     double far = Math.sqrt(o.getDistanceSq(me.posX, me.posY, me.posZ));
-                    if (far > 75 || Math.abs(MathHelper.wrapAngleTo180_double(me.yawTo(o.posX, o.posZ) - now)) >= 4 + 90 / Math.max(6, far) || Math.abs(Math.toDegrees(Math.atan2(o.posY + 1 - me.posY - 3, Math.max(1, far))) - aimPitch) >= 5 + 60 / Math.max(6, far) || covered(riding(o)) || !behindSun(o)) continue;
+                    if (far > 75 || Math.abs(MathHelper.wrapAngleTo180_double(me.yawTo(o.posX, o.posZ) - now)) >= 4 + 90 / Math.max(6, far) || Math.abs(Math.toDegrees(Math.atan2(o.posY + 1 - me.posY - 3, Math.max(1, far))) - aimPitch) >= 5 + 60 / Math.max(6, far) || sheltered(riding(o)) || !behindSun(o)) continue;
                     last = 6;
                     // It is the sun she breathes, and with every crest she has less of it.
                     strikes(o, me.kind.move("breath"), Tables.breath(Tables.gone(me.lost)));
@@ -341,7 +346,7 @@ public final class Vesper extends Wyrm {
                 last = 1;
                 for (EntityPlayer o : me.worldObj.playerEntities) {
                     double side = Math.abs(MathHelper.wrapAngleTo180_float(me.yawTo(o.posX, o.posZ) - me.rotationYaw));
-                    if (o.getDistanceSq(me.posX, me.posY, me.posZ) < 19 * 19 && side < 80 && behindSun(o) && !covered(riding(o))) strikes(o, me.kind.move("gust"), 1);
+                    if (o.getDistanceSq(me.posX, me.posY, me.posZ) < 19 * 19 && side < 80 && behindSun(o) && !sheltered(riding(o))) strikes(o, me.kind.move("gust"), 1);
                 }
             }
         } else if (a.equals("flares")) {
