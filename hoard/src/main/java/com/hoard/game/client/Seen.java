@@ -46,6 +46,8 @@ final class Seen implements EntityFoe.Glimpse {
     private double behind;
     private float stopped;
     private int blows;
+    /** What he does with his hands while he talks to us, or null. Only ours: nobody else need know. */
+    com.hoard.engine.cast.Act says;
     /** Seconds it is white for: two frames. */
     private static final float WHITE = .05f;
     private String jolted;
@@ -289,6 +291,7 @@ final class Seen implements EntityFoe.Glimpse {
         felt(s);
         dress(s, dt);
         if (role instanceof Part.Has) Wyrms.dress(this, s, dt);
+        else if (foe.kind.way == com.hoard.rpg.Foe.Way.LORD || foe.kind.id.equals("gilded mirror")) Halls.dress(this, s, dt);
         // Right against a dragon one would see nothing but leg. At a finisher we stand at her head, and that has to stay whole.
         if (role instanceof Bulk) actor.near = Reckon.on() ? .8f : role instanceof Part.Has ? 2.2f : 1.8f;
         // Whoever turns up a good way off comes out of the haze, as the country does. Nearer than that he has come from somewhere.
@@ -319,7 +322,9 @@ final class Seen implements EntityFoe.Glimpse {
         m.swimming = b.wet && !b.ground;
         m.lookYaw = a.lookYaw + (b.lookYaw - a.lookYaw) * k;
         m.lookPitch = a.lookPitch + (b.lookPitch - a.lookPitch) * k;
+        if (b.act != null) says = null;
         if (end >= 0) ending();
+        else if (says != null) saying(dt);
         // What it is doing.
         else if (b.act != m.act || b.act != null && b.actTime < m.actTime - .35f) {
             if (m.act != null) {
@@ -331,7 +336,7 @@ final class Seen implements EntityFoe.Glimpse {
             m.actTime = 0;
             lead = 0;
         }
-        if (end < 0 && m.act != null && dt > 0) {
+        if (end < 0 && says == null && m.act != null && dt > 0) {
             // Caught up with the server over the first part of it, so that the blow falls when it falls.
             float to = b.act == a.act && a.actTime <= b.actTime ? a.actTime + (b.actTime - a.actTime) * k : b.actTime * k;
             lead = Math.min(.085f, lead + dt * .3f);
@@ -496,6 +501,25 @@ final class Seen implements EntityFoe.Glimpse {
         if (end >= 0 || !open()) return;
         end = endHeld = 0;
         endYaw = (float) Math.toDegrees(Math.atan2(-(px - x), pz - z));
+    }
+
+    private void saying(float dt) {
+        Motion m = motion;
+        if (m.act != says) {
+            if (m.act != null) {
+                m.was = m.act;
+                m.wasTime = m.actTime;
+                m.wasLeft = 1;
+            }
+            m.act = says;
+            m.actTime = 0;
+        }
+        m.actTime += dt;
+        if (m.actTime < says.end) return;
+        m.was = says;
+        m.wasTime = says.end;
+        m.wasLeft = 1;
+        m.act = says = null;
     }
 
     private void ending() {

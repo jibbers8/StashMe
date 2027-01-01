@@ -95,17 +95,19 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         dx /= d;
         dz /= d;
         // Room for a hat, for those who have one that needs it.
+        // And further off from whoever is larger than people are.
+        double big = who.lord == null ? 1 : Math.max(1, who.lord.foe().height / 1.95);
         double best = -1, hat = who.who.id.equals("wizard") ? 1 : 0;
         for (int side = -1; side <= 1; side += 2) {
-            double a = Math.toRadians(24) * side, cx = dx * Math.cos(a) - dz * Math.sin(a), cz = dx * Math.sin(a) + dz * Math.cos(a), far = 2.15 + hat * .35;
+            double a = Math.toRadians(24) * side, cx = dx * Math.cos(a) - dz * Math.sin(a), cz = dx * Math.sin(a) + dz * Math.cos(a), far = (2.15 + hat * .35) * big;
             double free = Camera.clear(who.x + cx * .4, ey, who.z + cz * .4, who.x + cx * far, ey + .06, who.z + cz * far) + .4;
             if (free <= best + .1) continue;
             best = free;
             far = Math.max(1.1, Math.min(far, free));
             Camera c = new Camera().at(who.x + cx * far, ey + .06, who.z + cz * far);
             // They stand to one side of the picture and a little above its middle; the words are below.
-            double off = .3 * side;
-            c.towards(who.x + cz * off, ey - .2 + hat * .2, who.z - cx * off);
+            double off = .3 * side * big;
+            c.towards(who.x + cz * off, ey - .2 * big + hat * .2, who.z - cx * off);
             c.fov = 48;
             to = c;
         }
@@ -146,6 +148,11 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
     @Override
     public void tick() {
         if (begun && out < 0) com.hoard.game.client.Music.spoken();
+        // Somebody has struck him while he talked, and that is the end of talking.
+        if (who.lord != null && out < 0 && (!who.lord.here() || who.lord.foe().knowsUs())) {
+            if (Show.now() == board) Show.open(null);
+            out = 0;
+        }
         // Left in the middle of it.
         if (begun && out < 0 && (over || Show.now() != board) && Minecraft.getMinecraft().currentScreen == null) out = 0;
         if (over && out < 0 && Show.now() != board && !(Show.now() instanceof com.hoard.rpg.glass.ShopPage)) out = 0;

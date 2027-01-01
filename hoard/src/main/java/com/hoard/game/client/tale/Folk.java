@@ -11,6 +11,7 @@ import com.hoard.engine.model.Pose;
 import com.hoard.game.foe.EntityFoe;
 import com.hoard.game.Hoard;
 import com.hoard.game.client.Eyes;
+import com.hoard.game.client.Lords;
 import com.hoard.game.client.Noises;
 import com.hoard.game.client.ui.Controls;
 import com.hoard.game.client.ui.Glass;
@@ -46,7 +47,9 @@ public final class Folk implements Eyes.Prop {
         final Role role;
         final Pose pose;
         final Stage.Actor actor;
-        final Motion motion = new Motion();
+        final Motion motion;
+        /** Not one of the folk but one of the great ones who fight us: then the body is his, and it is he who moves it. */
+        final Lords lord;
         double x, y, z;
         float home, yaw;
         float next = 4;
@@ -61,6 +64,8 @@ public final class Folk implements Eyes.Prop {
             role = Roles.of(who.id.replace('/', ' '));
             pose = new Pose(role.model());
             actor = new Stage.Actor(pose);
+            motion = new Motion();
+            lord = null;
             motion.seed = who.id.hashCode();
             motion.moodIn = 0;
             // On steps and slopes each foot stands on its own bit of it.
@@ -69,6 +74,25 @@ public final class Folk implements Eyes.Prop {
                 return motion.mood != Motion.STAND && motion.moodIn > .5f ? 0 : Ways.step(Minecraft.getMinecraft().theWorld, x - Math.sin(a) * ahead - Math.cos(a) * right, y, z + Math.cos(a) * ahead - Math.sin(a) * right);
             };
             does = mood(who.does);
+        }
+
+        One(People.Person who, Lords l) {
+            this.who = who;
+            lord = l;
+            role = l.role();
+            pose = l.pose();
+            actor = l.actor();
+            motion = l.motion();
+            does = Motion.STAND;
+            follow();
+        }
+
+        /** To where he is now. */
+        void follow() {
+            x = lord.x();
+            y = lord.y();
+            z = lord.z();
+            yaw = lord.yaw();
         }
 
         private int mood(String s) {
@@ -121,6 +145,10 @@ public final class Folk implements Eyes.Prop {
         void act(String name) {
             Act a = Roster.act(role, name);
             if (a == null || motion.act == a) return;
+            if (lord != null) {
+                lord.says(a);
+                return;
+            }
             if (motion.act != null) {
                 motion.was = motion.act;
                 motion.wasTime = motion.actTime;
@@ -383,6 +411,7 @@ public final class Folk implements Eyes.Prop {
         float dt = Math.max(0, Math.min(.25f, s.time - last));
         last = s.time;
         Freed.late(dt);
+        if (lord != null) lord.follow();
         Sky.set(s);
         risen(s, dt);
         beat++;
@@ -519,6 +548,7 @@ public final class Folk implements Eyes.Prop {
         while (Controls.TALK.isPressed()) pressed = true;
         if (mc.currentScreen != null || Hold.on() || com.hoard.game.client.Mine.busy()) return;
         push(p);
+        if (lord(p, pressed)) return;
         if (beset(p)) {
             Lessons.tick(p);
             return;
@@ -616,6 +646,40 @@ public final class Folk implements Eyes.Prop {
 
     /** Ticks we have been up against somebody. */
     private static int leant;
+
+    /** The great one we are near enough to talk to, and whether he has begun it himself since we came up to him. */
+    private static One lord;
+    private static int begun = -1;
+
+    /** One of the great ones, before he fights us or after: what he has to say he says himself when we come up to him, and on his knee he waits to be asked. */
+    private static boolean lord(EntityPlayerSP p, boolean pressed) {
+        EntityFoe best = null;
+        double near = 9;
+        for (Object o : Minecraft.getMinecraft().theWorld.loadedEntityList) {
+            if (!(o instanceof EntityFoe) || ((EntityFoe) o).kind.way != com.hoard.rpg.Foe.Way.LORD) continue;
+            EntityFoe e = (EntityFoe) o;
+            double d = Math.hypot(e.posX - p.posX, e.posZ - p.posZ) - e.width / 2;
+            if (d < near && Math.abs(e.posY - p.posY) < 4) {
+                near = d;
+                best = e;
+            }
+        }
+        if (best == null) begun = -1;
+        People.Person who = best == null ? null : People.of("lord." + best.kind.id);
+        Lords l = who == null || best.knowsUs() || who.news(Ours.TALE) == null ? null : Lords.of(best);
+        if (l == null) {
+            lord = null;
+            return false;
+        }
+        if (lord == null || lord.lord.foe() != best) lord = new One(who, l);
+        boolean down = Ours.TALE.flag("down." + best.kind.id), first = !down && begun != best.getEntityId() && near < 5 && p.onGround && p.canEntityBeSeen(best);
+        if (near > (down ? 3.4 : 6)) return false;
+        Glass.hint("{key.hoard.talk}  Talk to " + who.called);
+        if (!first && !pressed) return true;
+        begun = best.getEntityId();
+        talk(lord);
+        return true;
+    }
 
     static void talk(One o) {
         People.Say s = o.who.news(Ours.TALE);

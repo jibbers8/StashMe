@@ -137,7 +137,7 @@ public class ListsTest {
             else check(t.look.matches("none|chest|egg|box|osric|tub|candles|brazier"), t.id + " looks like " + t.look);
             check(!t.words.isEmpty() && Letters.PLAIN.width(t.words) < 200, t.id + ": " + t.words);
         }
-        for (People.Person p : People.all()) check(Roster.role(p.id.split("/")[0]) != null, p.id + " has no body");
+        for (People.Person p : People.all()) check(Roster.role(p.id.split("/")[0].replace("lord.", "")) != null, p.id + " has no body");
     }
 
     /** ".2" is not read as a number, only "0.2" is; it then becomes a part of the mark's name, and whoever should stand there stands nowhere. */

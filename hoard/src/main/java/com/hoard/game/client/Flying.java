@@ -98,9 +98,31 @@ final class Flying {
             Paint wood = (f, x, y, z, u, v, w, h) -> gold ? pick(z, 0xE8B848, 0xD49A30) : pick(z, 0x8A6238, 0x7A5430), iron = (f, x, y, z, u, v, w, h) -> gold ? 0xA0FFE27A : pick(x + y * 3 + z, 0x9AA2AC, 0x767E88),
                     fletch = (f, x, y, z, u, v, w, h) -> gold ? pick(z, 0xFFF0C0, 0xE8C878) : pick(z, 0xC8543A, 0xA83E2C, 0xD8C8A8);
             r.box(-.5, -.5, -7, 1, 1, 14, wood).box(-1, -1, -10, 2, 2, 3, iron).box(-.5, -.5, -11, 1, 1, 1, iron).box(-1.5, -.5, 4, 3, 1, 4, fletch).box(-.5, -1.5, 4, 1, 3, 4, fletch);
+        } else if (kind.equals("gold shaft")) {
+            Paint light = (f, x, y, z, u, v, w, h) -> 0xF8000000 | (z < -20 ? 0xFFF8E0 : pick(z >> 2, 0xFFE2A0, 0xFFD27A) & 0xFFFFFF);
+            r.box(-.5, -.5, -40, 1, 1, 70, light).box(-1, -.5, -32, 2, 1, 50, light).box(-.5, -1, -28, 1, 2, 42, light);
         } else if (kind.equals("firepot")) {
             Paint clay = (f, x, y, z, u, v, w, h) -> y == 1 ? pick(x + z, 0xD8A070, 0xC08858) : pick(x * 3 + y + z, 0xA85A34, 0x944C2A, 0x84401F), rag = (f, x, y, z, u, v, w, h) -> 0xD0FF9A30;
             r.box(-2.5, -3, -2.5, 5, 5, 5, clay).box(-1.5, 2, -1.5, 3, 2, 3, clay).box(-1, 4, -1, 2, 2, 2, rag);
+        } else if (kind.equals("lantern")) {
+            Paint iron = (f, x, y, z, u, v, w, h) -> pick(x * 3 + y + z, 0x5A5450, 0x443F3C, 0x6E6762), light = (f, x, y, z, u, v, w, h) -> 0xF0000000 | pick(x + y * 3 + z, 0xFFC466, 0xFFE0A0) & 0xFFFFFF;
+            r.box(-2, 2, -2, 4, 1, 4, iron).box(-1.5, 3, -1.5, 3, 1, 3, iron).box(-1.5, -2, -1.5, 3, 4, 3, light).box(-2, -3, -2, 4, 1, 4, iron);
+            for (int i = 0; i < 4; i++) r.box(i % 2 == 0 ? -2 : 1, -2, i < 2 ? -2 : 1, 1, 4, 1, iron);
+        } else if (kind.equals("coat")) {
+            // Open, and coming at us inside first: each strip of it hangs from the one before and is blown about by itself.
+            Paint in = (f, x, y, z, u, v, w, h) -> Math.floorMod(x, 7) == 3 ? pick(y, 0x4A2014, 0xCDB891, 0x4A2014, 0x5A2A1A) : pick(x * 3 + y * 5, 0x7E3A22, 0x743420, 0x8A4228, 0x7E3A22), was = (f, x, y, z, u, v, w, h) -> pick(x * 3 + y, 0x1F2F5E, 0x1A2850);
+            Model.Bone a = r.bone("a", 0, 0, 0), b = a.bone("b", 0, -7, 0), c = b.bone("c", 0, -7, 0);
+            a.box(-7, -7, -.5, 14, 8, 1, in).box(-5, 1, -1, 10, 2, 2, was);
+            b.box(-7.5, -7, -.5, 15, 7, 1, in);
+            c.box(-8, -7, -.5, 16, 7, 1, in).box(-8, -8, -.5, 5, 1, 1, in).box(1, -8, -.5, 6, 1, 1, in);
+            for (int i = -1; i <= 1; i += 2) a.bone(i < 0 ? "r" : "l", i * 7, 0, 0).box(i < 0 ? -11 : 0, -4, -1, 11, 4, 2, in).box(i < 0 ? -12 : 9, -4.4, -1.4, 3, 5, 3, was);
+        } else if (kind.equals("coat down") || kind.equals("cloak down")) {
+            // As cloth lies that somebody has let go of: in ridges, and with a corner over itself.
+            boolean hers = kind.startsWith("cloak");
+            Paint in = hers ? (f, x, y, z, u, v, w, h) -> pick(x * 3 + z * 5 + y, 0x1F2F5E, 0x1A2850, 0x26386C) : (f, x, y, z, u, v, w, h) -> pick(x * 3 + z * 5 + y, 0x7E3A22, 0x6A301C, 0x8A4228), out = hers ? (f, x, y, z, u, v, w, h) -> pick(x + z, 0xE2B04A, 0xC79A45, 0xB88A3C) : (f, x, y, z, u, v, w, h) -> pick(x + z, 0x1F2F5E, 0x1A2850);
+            r.bone("a", 0, .2, 0).box(-9, 0, -7, 17, 1, 13, in).box(-11, 0, -3, 4, 1, 7, in).box(5, 0, -10, 6, 1, 8, in);
+            r.bone("b", 0, .8, 0).turned(0, 24, 0).box(-7, 0, -4, 13, 2, 3, in).box(-5, 0, 2, 11, 1, 2, in).box(-2, .6, -1, 9, 1, 2, in);
+            r.bone("c", 2, 1.4, 1).turned(4, -38, 6).box(-6, 0, -2, 11, 1, 3, in).box(-6, 0, -3, 11, 1, 1, out).box(4, 0, -2, 3, 1, 4, out);
         } else if (kind.equals("stone") || kind.equals("boulder")) {
             Paint rock = (f, x, y, z, u, v, w, h) -> f == Paint.UP ? pick(x * 5 + z, 0xA29C98, 0x928C88) : pick(x * 3 + y * 5 + z * 7, 0x7E7876, 0x6E6866, 0x5E5858);
             if (kind.equals("boulder")) r.box(-8, -7, -7, 16, 14, 14, rock).box(-6, -9, -6, 12, 18, 11, rock).box(-7, -6, -9, 13, 11, 18, rock);
@@ -202,7 +224,10 @@ final class Flying {
 
     private static void ended(Shot s, String what, String kind, double x, double y, double z, double vx, double vy, double vz) {
         double l = Math.max(.1, Math.sqrt(vx * vx + vy * vy + vz * vz));
-        if (kind.endsWith("arrow")) {
+        if (kind.equals("gold shaft")) {
+            Noises.at("shatter", x, y, z, .8f, 1.5f);
+            for (int i = 0; i < 26; i++) Dust.mote(i % 3 == 0 ? "star" : "ember", x, y, z, Dust.off(5), Dust.off(5), Dust.off(5), .26, -.3, 0xFFE2A0, 1, 2.2, 1, .7, .6);
+        } else if (kind.endsWith("arrow")) {
             if (!what.equals("land") || s == null) return;
             Stuck k = new Stuck();
             k.actor = s.actor;
@@ -212,8 +237,16 @@ final class Flying {
             if (STUCK.size() > 24) STUCK.remove(0);
             Noises.at("arrow.hit", x, y, z, .7f, 1);
             burst(x - vx / l * .2, y - vy / l * .2 - .2, z - vz / l * .2, 5, 1.4, 1.6, .04, .03, Dust.ground(x, y, z));
-        } else if (kind.equals("firepot") || kind.equals("slag")) {
+        } else if (kind.equals("coat")) {
+            Noises.at("cloth", x, y, z, 1.6f, .7f);
+        } else if (kind.endsWith(" down")) {
+            Noises.at("cloth", x, y, z, .8f, 1);
+        } else if (kind.equals("firepot") || kind.equals("slag") || kind.equals("lantern")) {
             Noises.at("pot.break", x, y, z, 1.4f, 1);
+            if (kind.equals("lantern")) {
+                Noises.at("shatter", x, y, z, .8f, 1.3f);
+                for (int i = 0; i < 16; i++) Dust.chip(x, y + .3, z, Dust.off(4), 2 + Dust.R.nextDouble() * 3, Dust.off(4), .03 + Dust.R.nextDouble() * .04, 0xFFE0A0, .5, 1.6);
+            }
             burst(x, y, z, 10, 4, 4, .06, .05, 0x944C2A, 0xA85A34);
             for (int i = 0; i < 30; i++) {
                 double a = Dust.R.nextDouble() * 6.28, v = 1 + Dust.R.nextDouble() * 5;
@@ -281,7 +314,7 @@ final class Flying {
     /** Whoever is shot at from behind hears the string first. */
     private static void leaves(Shots.Seen a) {
         if (a.kind.endsWith("arrow")) Noises.at("bow.loose", a.x, a.y, a.z, 2, .9f);
-        else if (a.kind.equals("firepot") || a.kind.equals("stone")) Noises.at("pot.throw", a.x, a.y, a.z, 1.8f, 1);
+        else if (a.kind.equals("firepot") || a.kind.equals("lantern") || a.kind.equals("stone")) Noises.at("pot.throw", a.x, a.y, a.z, 1.8f, 1);
         else if (a.kind.equals("boulder")) Noises.at("swing.heavy", a.x, a.y, a.z, 2, .6f);
         else if (a.kind.equals("bolt") || a.kind.equals("ice") || a.kind.equals("candle")) Noises.at("staff.bolt", a.x, a.y, a.z, 1.8f, a.kind.equals("ice") ? 1.4f : .8f);
     }
@@ -363,7 +396,7 @@ final class Flying {
         o.y += (b.y + b.vy * k - o.y) * e;
         o.z += (b.z + b.vz * k - o.z) * e;
         o.actor.at(o.x, o.y, o.z, o.actor.yaw);
-        boolean dart = b.kind.endsWith("arrow") || b.kind.equals("ice") || b.kind.equals("bolt");
+        boolean dart = b.kind.endsWith("arrow") || b.kind.equals("ice") || b.kind.equals("bolt") || b.kind.equals("gold shaft");
         net.minecraft.entity.player.EntityPlayer us = Minecraft.getMinecraft().thePlayer;
         if (dart && !o.passed && us != null) {
             // Past our ear, once it has us behind it.
@@ -374,7 +407,16 @@ final class Flying {
             }
         }
         aim(o.actor, b.vx, b.vy, b.vz);
-        if (!dart) o.actor.pitch = o.age * 420;
+        if (b.kind.endsWith(" down")) {
+            o.actor.pitch = 0;
+            o.actor.yaw = b.id * 83 % 360;
+        } else if (b.kind.equals("coat")) {
+            // It does not tumble: it opens.
+            double k2 = Math.min(1, o.age * 5), f = o.age * 17;
+            o.actor.pitch = (float) (-20 + 14 * Math.sin(f * .6));
+            o.actor.pose.clear().turn("a", -22 * k2 + 8 * Math.sin(f), 0, 6 * Math.sin(f * .7)).turn("b", 26 * k2 + 16 * Math.sin(f - 1), 0, 0).turn("c", 24 * k2 + 22 * Math.sin(f - 2), 0, 0)
+                    .turn("l", 0, 24 + 20 * Math.sin(f - .5), 30 * k2 - 40 + 24 * Math.sin(f * .9)).turn("r", 0, -24 - 20 * Math.sin(f), 40 - 30 * k2 - 24 * Math.sin(f * .8)).settle();
+        } else if (!dart) o.actor.pitch = o.age * 420;
         if (b.kind.equals("sunlet")) {
             s.lamps.add(new Stage.Lamp(o.x, o.y, o.z, 2, 1.3f, .45f, 12));
             s.motes.add(new Stage.Mote("glow", o.x, o.y, o.z, 5, 0, 1, .7f, .25f, .8f, 1.8f));
@@ -408,7 +450,7 @@ final class Flying {
             double far = Math.sqrt((o.x - s.x) * (o.x - s.x) + (o.y - s.y) * (o.y - s.y) + (o.z - s.z) * (o.z - s.z)), v = Math.max(.1, Math.sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz));
             s.motes.add(new Stage.Mote("dot", o.x + b.vx / v * .72, o.y + b.vy / v * .72, o.z + b.vz / v * .72, (float) Math.max(.07, far * .0045), 0, .95f, .9f, .8f, .75f, .55f));
         }
-        if (b.kind.equals("firepot") || b.kind.equals("slag")) {
+        if (b.kind.equals("firepot") || b.kind.equals("slag") || b.kind.equals("lantern")) {
             Dust.mote("flame", o.x, o.y + .2, o.z, Dust.off(.4), .4, Dust.off(.4), .3, -.4, 0xFF9A3C, .9, 1.6, -.5, .3, .4);
             s.lamps.add(new Stage.Lamp(o.x, o.y, o.z, 1.2f, .6f, .2f, 5));
         } else if (b.kind.equals("bolt")) {

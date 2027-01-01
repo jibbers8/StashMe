@@ -381,7 +381,8 @@ public class StoryTest {
                 nodes(p.id, s.lines);
             }
             assertFalse(p.id + " has nothing for an ordinary evening", p.small.isEmpty() && p.says.isEmpty());
-            assertFalse(p.id + " stands nowhere", p.stands.isEmpty());
+            // The great ones of the realm stand where they sit, and that is game.foe.Seats' affair.
+            assertFalse(p.id + " stands nowhere", p.stands.isEmpty() && !p.id.startsWith("lord."));
         }
         for (Quests.Quest q : Quests.all()) {
             assertTrue(q.name, Letters.QUILL.width(q.name) <= 200);

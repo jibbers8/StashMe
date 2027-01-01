@@ -68,6 +68,15 @@ final class Cast {
                     Feel.flash(1, .95f, .8f, .5f, .5f);
                     Music.duck(3.5, .15);
                     Noises.at("kill", s.x, s.y + 2, s.z, 2, .6f);
+                } else if (what.equals("lord")) {
+                    if (t.getString("how").equals("yields")) {
+                        Feel.stop(.18f);
+                        Feel.slow(.3f, 1, .9f);
+                        Feel.rattle(.5f);
+                        Music.duck(4, .1);
+                    }
+                } else if (Halls.hears(s, what, t) || Duels.hears(s, what, t)) {
+                    return;
                 } else if (what.equals("ending")) {
                     s.end(t.getDouble("px"), t.getDouble("pz"));
                 } else if (what.equals("broke")) {
@@ -93,6 +102,10 @@ final class Cast {
         Minecraft mc = Minecraft.getMinecraft();
         if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END || mc.thePlayer == null || mc.isGamePaused() || mc.theWorld != world) return;
         for (Seen s : SEEN.values()) s.push(mc.thePlayer);
+    }
+
+    static java.util.Collection<Seen> all() {
+        return SEEN.values();
     }
 
     static Seen seen(EntityFoe e) {
@@ -129,6 +142,7 @@ final class Cast {
         Falls.clear();
         Dust.clear();
         Flying.clear();
+        Halls.clear();
         Homecoming.clear();
         Pup.I.clear();
         Sunward.I.clear();
@@ -167,6 +181,7 @@ final class Cast {
         Falls.set(s, dt);
         Bits.set(s, dt);
         Flying.set(s, dt, clock);
+        Halls.set(s, dt);
         Dust.set(s, dt);
         Homecoming.set(s, dt);
     }

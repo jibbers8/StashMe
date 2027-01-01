@@ -926,7 +926,7 @@ public final class Renderer {
         if (fine) {
             // What is behind the water is only asked for where there is water; but a picture without mist is given on from here.
             // Whoever has turned since it was counted may have some before him now, and would see the last picture in it.
-            if (!dry || turned(s) || under || picture.mist == null) picture.drawn.give(picture.kept, true, true);
+            if (!dry || !s.floods.isEmpty() || turned(s) || under || picture.mist == null) picture.drawn.give(picture.kept, true, true);
             texture(1, picture.kept.colour);
             texture(2, picture.kept.depth);
             texture(3, lowlands.texture);
@@ -956,6 +956,7 @@ public final class Renderer {
             System.arraycopy(from, 0, askedFrom, 0, 6);
         }
         waters.draw(w, seen, s.x, s.y, s.z, false);
+        for (Stage.Flood f : s.floods) waters.flood(w, f, s.x, s.y, s.z);
         if (ask) {
             GL15.glEndQuery(GL15.GL_SAMPLES_PASSED);
             asked = true;
