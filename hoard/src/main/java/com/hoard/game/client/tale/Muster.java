@@ -63,6 +63,11 @@ final class Muster implements Eyes.Prop {
         I.t = 0;
     }
 
+    /** So far on with it, by the clock of whoever is showing it. */
+    static void at(float t) {
+        if (I.does != WAIT) I.t = t;
+    }
+
     /** Where the captain stands. They are behind her, eastwards. */
     static double[] front() {
         Places.Place l = Hoard.places().one("lair dirge");
@@ -84,7 +89,9 @@ final class Muster implements Eyes.Prop {
         for (int i = 0; i < who.length; i++) {
             int row = i / WIDE, file = i % WIDE;
             double x = f[0] + 4 + row * APART + R.nextDouble() * .16, z = f[2] + (file - (WIDE - 1) / 2.0) * ACROSS + R.nextDouble() * .16;
-            at[i] = new double[]{x, Ways.floor(p.worldObj, x, f[1] + 2, z, 6), z};
+            // The dead stand a little higher in it than we do, and nobody can see their feet.
+            double y = Ways.floor(p.worldObj, x, f[1] + 2, z, 6);
+            at[i] = new double[]{x, y < f[1] + .5 ? y + .45 : y, z};
             who[i] = new Stage.Actor(pose[row]);
             up[i] = seen;
         }
@@ -193,7 +200,8 @@ final class Muster implements Eyes.Prop {
             float w = Math.max(0, Math.min(1, (t - 2.9f - (DEEP - 1 - row) * .5f) / .6f));
             yaw = 90 - 180 * w * w * (3 - 2 * w);
             a[0] += how[row].forward * dt;
-            a[1] = Ways.floor(Minecraft.getMinecraft().theWorld, a[0], a[1] + 1.2, a[2], 3);
+            double y = Ways.floor(Minecraft.getMinecraft().theWorld, a[0], a[1] + 1.2, a[2], 3);
+            a[1] += Math.max(-3 * dt, Math.min(3 * dt, (y < front()[1] + .5 ? y + .45 : y) - a[1]));
             float out = (float) Math.max(0, Math.min(1, (a[0] - front()[0] - 31) / 7));
             o.gone = out;
             if (out >= 1) return;
@@ -207,8 +215,9 @@ final class Muster implements Eyes.Prop {
             }
         }
         float lit = how[row].extra * (1 - o.gone);
-        if (lit > .02f) s.motes.add(new Stage.Mote("glow", a[0] - .25, a[1] + 1.15, a[2], 1.1f, 0, 1, .74f, .42f, .4f * lit, 1.4f));
-        if (i % 4 == 1 && lit > .02f) s.lamps.add(new Stage.Lamp(a[0] - .4, a[1] + 1.2, a[2], .9f * lit, .6f * lit, .3f * lit, 6));
+        double ahead = Math.sin(Math.toRadians(yaw)) * -.3;
+        if (lit > .02f) s.motes.add(new Stage.Mote("glow", a[0] + ahead, a[1] + 1.2, a[2], 1.5f, 0, 1, .74f, .42f, .55f * lit, 1.5f));
+        if (i % 2 == 0 && lit > .02f) s.lamps.add(new Stage.Lamp(a[0] + ahead * 4, a[1] + 1.7, a[2] + .6, 1.5f * lit, 1.05f * lit, .55f * lit, 5));
         o.at(a[0], a[1], a[2], yaw);
         s.actors.add(o);
     }

@@ -46,6 +46,16 @@ public final class Lairs {
                     if (which.equals("lair vesper") && !dead(who, "vesper")) Vesper.there(who);
                 }
                 if (what.equals(Deeds.RESTED) || what.equals(Deeds.DIED)) for (EntityFoe f : HERE.values()) if (f.dying < 0 && f.mind instanceof Wyrm && !Camps.kept(who, f.posX, f.posZ)) ((Wyrm) f.mind).calm();
+                // The forty have been told, and their captain has said what she had to say to that.
+                if (what.equals(Deeds.TALKED) && which.equals("lord.dirge")) {
+                    com.hoard.rpg.story.Tale t = com.hoard.game.hero.Story.of(who).tale;
+                    String how = t.flag("dead.sworn") ? "dead.sworn" : t.flag("dead.freed") ? "dead.freed" : null;
+                    if (how != null && !t.flag("freed.dirge")) for (EntityPlayer o : new java.util.ArrayList<EntityPlayer>(who.worldObj.playerEntities)) if (o instanceof EntityPlayerMP) {
+                        // One of us has answered for all of us.
+                        com.hoard.game.hero.Story.of((EntityPlayerMP) o).tale.raise(how);
+                        Deeds.tell((EntityPlayerMP) o, Deeds.FREED, "dirge");
+                    }
+                }
                 if (what.equals(Deeds.FREED) && which.equals("kiln") && HERE.get("kiln") != null && HERE.get("kiln").mind instanceof Kiln) ((Kiln) HERE.get("kiln").mind).settled(com.hoard.game.hero.Story.of(who).tale.flag("kiln.loose"));
                 // Whoever falls in a dream wakes where he fell asleep anyway.
                 if (what.equals(Deeds.DIED) && who.getUniqueID().equals(dreamer)) {

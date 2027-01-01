@@ -72,7 +72,7 @@ class Freed implements Hold.Scene {
                 // First those in the nave, who are the reason for it: their faces, and then from behind them, against the window.
                 boolean sworn = Ours.TALE.flag("dead.sworn");
                 double[] f = Muster.front();
-                add(f[0] - 3, f[1] + 2.3, f[2] + 5.5, 1.2, -.2, -1.5, -72, 7, -14, -3, 58, sworn ? 4.6 : 5.4);
+                add(f[0] - 3, f[1] + 2.3, f[2] + 5.5, 1.2, -.2, -1.5, -108, 6, 16, -2, 58, sworn ? 4.6 : 5.4);
                 if (sworn) add(f[0] + 27.5, f[1] + 1.5, f[2] + 3.4, .6, .3, .6, 97, 0, 8, -3, 60, 8.4);
                 else add(f[0] + 26, f[1] + 3.4, f[2] + 4, -2, 2.5, -1, 98, 3, -4, -18, 64, 7.6);
                 for (Shot s : shots) before += s.long_;
@@ -184,6 +184,7 @@ class Freed implements Hold.Scene {
     @Override
     public void look(Stage s, float step) {
         hurry(step);
+        if (t < before) Muster.at(t);
         Sky.come = Math.max(Sky.come, come(t));
         float at = t;
         if (gone < opens.size() && t > from(gone) + .9f) Hedges.goes(opens.get(gone++));

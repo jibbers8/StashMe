@@ -160,6 +160,22 @@ abstract class Lord extends Mind {
         });
     }
 
+    /** He has a chair of his own, and it does not stand in the middle of where he fights. For as long as he sits. */
+    final void sitsOn(String mark) {
+        com.hoard.engine.land.Places.Place p = act != SEAT || shown ? null : com.hoard.game.Hoard.places().one(mark);
+        if (p == null || Legs.sq(p.x - cx, p.z - cz) > 30 * 30 || Legs.sq(p.x - me.homeX, p.z - me.homeZ) < .01) return;
+        me.home(p.x, Math.floor(p.y), p.z, p.yaw);
+        me.setPosition(me.homeX, me.homeY, me.homeZ);
+        me.rotationYaw = p.yaw;
+    }
+
+    /** Out of it, while he gets up: so far before it, and down whatever steps there are. */
+    final void leavesChair(float t, double from, double to, double far) {
+        double k = Math.max(0, Math.min(1, (t - from) / (to - from))), a = Math.toRadians(me.homeYaw), x = me.homeX - Math.sin(a) * far * k, z = me.homeZ + Math.cos(a) * far * k;
+        if (t < from || Legs.sq(me.posX - me.homeX, me.posZ - me.homeZ) > (far + 1) * (far + 1)) return;
+        me.setPosition(x, k < .25 ? me.homeY : Ways.floor(me.worldObj, x, me.homeY + 1, z, 5), z);
+    }
+
     /** Back in his seat, as if nothing had been. */
     void calm() {
         if (act >= YIELDED) return;

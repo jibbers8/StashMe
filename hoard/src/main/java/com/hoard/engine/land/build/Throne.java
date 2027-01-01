@@ -168,6 +168,7 @@ final class Throne extends Home {
         box(12, G + 23, 22, 12, G + 23, 24, Mix.PLANK);
         clear(8, G, 21, 10, G + 1, 21);
         clear(8, G + 8, 21, 10, G + 9, 21);
+        for (int k = 0; k < 5; k++) candles(k % 4 < 2 ? 12 : 13, G + 2 + k * 4, k % 2 == 0 ? 22 : 23);
         for (int y = G + 4; y < G + 22; y += 7) slit(15, y, 22, E, 1, 3, false);
         for (int s = 0; s < 4; s++) lancet(s == E ? 15 : s == W ? 10 : s == N ? 12 : 13, G + 25, s == S ? 25 : s == N ? 20 : s == E ? 22 : 23, 2, 3, s, 1, null, trim);
         lantern(12, G + 27, 22);
@@ -278,7 +279,7 @@ final class Throne extends Home {
                 boolean in = Math.abs(k) < 2 && h > 0 && h < (k == 0 ? 7 : 6);
                 set(u + k, G + h, w, in ? Mix.of(Vox.AIR) : trim);
             }
-            banner(u, G + 6, w, p[1] < 0 ? N : S, 4);
+            banner("throne", u, G + 6, w, p[1] < 0 ? N : S, 5);
             for (int k = -1; k <= 1; k++) if (k != 0 || p[0] == 0) candles(u + k, G + 1, w);
         }
     }
@@ -383,7 +384,7 @@ final class Throne extends Home {
 
     private void lights() {
         for (int u = -18; u <= 0; u += 6) for (int s = -1; s <= 1; s += 2) if (u != -6) chandelier(u, G + 10, MID + s * 5, 2);
-        for (int u = -21; u <= 3; u += 6) for (int s = -1; s <= 1; s += 2) banner(u + 1, EAVES, MID + s * 6, W, 8);
+        for (int u = -21; u <= 3; u += 6) for (int s = -1; s <= 1; s += 2) banner(u < -12 ? "throne" : "highwick", u + 1, EAVES, MID + s * 6, W, 8);
         mark("seat orla", -5.5, G, MID + .5, E, 8);
     }
 }

@@ -175,6 +175,7 @@ final class Amaranth extends Lord {
 
     @Override
     void tick() {
+        sitsOn("chair amaranth");
         if (!set && me.ticksExisted > 2 && act == SEAT) sets();
         if (act >= 1 && act < 3) {
             double lit = lit();
@@ -215,6 +216,7 @@ final class Amaranth extends Lord {
 
     @Override
     void during(String what, float t) {
+        if (what.equals("wake")) leavesChair(t, 1.2, 2.6, 1.8);
         if (what.equals("take") && t > .88) me.lost |= LIGHT;
         else if (what.equals("dusk")) {
             if (t > .15) me.lost |= DUSK;
