@@ -330,6 +330,18 @@ public final class Noises {
         if (w != null) arm(w.id, "idle", 0, 1, .95f + (float) Math.random() * .1f);
     }
 
+    private static int beat;
+
+    /** Our own, when there is little left of us and somebody is after the rest. */
+    private static void heart() {
+        float h = Mine.health() / Math.max(1, Mine.maxHealth());
+        if (h <= 0 || h >= .25f || Mine.dying() || Music.danger() <= 0) beat = 0;
+        else if (--beat <= 0) {
+            beat = 15 + (int) (50 * h);
+            near("heartbeat", .75f, 1);
+        }
+    }
+
     // ---- our own feet
 
     private static double lastX, lastZ, fell;
@@ -344,6 +356,7 @@ public final class Noises {
         lastZ = p.posZ;
         boolean wet = p.isInWater(), up = !p.onGround && !wet && p.ridingEntity == null;
         idle();
+        heart();
         if (went > 4) {
             // moved, not walked
             wasUp = up;
