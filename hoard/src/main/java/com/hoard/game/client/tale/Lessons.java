@@ -14,6 +14,8 @@ import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.util.MathHelper;
 
+import org.lwjgl.input.Keyboard;
+
 /** Tells what a key does at the moment it would help, one at a time, and never again once it has been used a few times. */
 final class Lessons {
     private static final class Lesson {
@@ -104,7 +106,10 @@ final class Lessons {
         boolean down = false;
         for (String k : l.keys) {
             KeyBinding b = key(k);
-            if (b != null && b.isKeyDown()) down = true;
+            if (b == null) continue;
+            // Of two bindings on one key, as Minecraft's own sneaking and ours are, only one is ever told. So the keyboard is asked as well.
+            int c = b.getKeyCode();
+            if (b.isKeyDown() || c > 0 && c < Keyboard.KEYBOARD_SIZE && Minecraft.getMinecraft().inGameHasFocus && Keyboard.isKeyDown(c)) down = true;
         }
         if (down) l.down++;
         boolean full = l.held == 0 ? l.down == 1 && down : l.down == l.held && down;
@@ -127,7 +132,7 @@ final class Lessons {
             if (!(o instanceof EntityFoe)) continue;
             EntityFoe e = (EntityFoe) o;
             double d = p.getDistanceToEntity(e);
-            if (e.isDead || e.health01() <= 0 || e.knowsUs() || e.mild() || e.kind.boss || d < 3 || d > 18 || !p.canEntityBeSeen(e)) continue;
+            if (e.isDead || e.health01() <= 0 || e.knowsUs() || e.mild() || e.kind.boss || d > 18 || !p.canEntityBeSeen(e)) continue;
             double to = Math.toDegrees(Math.atan2(-(p.posX - e.posX), p.posZ - e.posZ));
             if (e.sleeps() || Math.abs(MathHelper.wrapAngleTo180_double(to - e.rotationYaw)) > 100) return true;
         }
