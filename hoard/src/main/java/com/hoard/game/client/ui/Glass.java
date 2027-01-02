@@ -514,6 +514,8 @@ public final class Glass {
             }
         }
         if (best == null || best.name.equals(here)) return;
+        // Not while there is a lord in the room: it is he whom one came to look at.
+        if (com.hoard.game.client.Lords.by(p, 26)) return;
         here = best.name;
         // Where one goes to and fro over an edge, or fights on it, a name is not said again and again.
         long now = System.currentTimeMillis();

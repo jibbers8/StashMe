@@ -71,6 +71,17 @@ final class Props {
             Coat wax = Coat.flat(WAX);
             Paint wick = Coat.glow(0xFFD070, 250);
             for (int[] a : at) r.box(a[0] - 1, 0, a[2] - 1, 2, a[1], 2, wax).box(a[0] - .5, a[1], a[2] - .5, 1, 2, 1, wick).box(a[0] - 1.5, 0, a[2] - 1.5, 3, 1, 3, wax);
+        } else if (look.equals("grate")) {
+            // As many as went in: the short ones before, the tall ones behind, and what has run down from all of them.
+            Paint wick = Coat.glow(0xFFD070, 250);
+            int n = 0;
+            for (int row = 0; row < 3; row++) for (int i = 0; i < 6 - row % 2; i++) {
+                int q = Coat.pick(i, row, 3, 9), high = 2 + row * 2 + q % 4, wide = 1 + q % 2;
+                double x = i * 2.6 - 6.6 + row % 2 * 1.3, z = -4 + row * 3.6 + q % 3 * .5;
+                Coat wax = Coat.flat(ramp(n++ % 4 == 1 ? 0xD9C79A : 0xE9DDBE));
+                r.box(x, 0, z, wide, high, wide, wax).box(x - .5, 0, z - .5, wide + 1, 1, wide + 1, wax.shade(-1)).box(x + wide / 2.0 - .4, high, z + wide / 2.0 - .5, 1, 2, 1, wick);
+            }
+            r.box(-7, -.5, -4.4, 14, 1, 10, Coat.flat(WAX).shade(-1));
         } else if (look.equals("hat")) {
             // His, on top of the gatepost, and a nail through the brim against the wind.
             Coat felt = Coat.cloth(ramp(0x54402F)), band = Coat.cloth(ramp(0x7A2F2A));

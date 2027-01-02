@@ -339,7 +339,9 @@ final class Kiln extends Wyrm {
         won();
         for (EntityPlayer p : me.worldObj.playerEntities) if (p instanceof EntityPlayerMP) {
             if (loose) page((EntityPlayerMP) p).setBoolean("kiln loose", true);
-            if (told) com.hoard.game.hero.Story.of((EntityPlayerMP) p).shown("kiln");
+            if (!told) continue;
+            if (com.hoard.game.hero.Story.of((EntityPlayerMP) p).tale.flag("freed.kiln")) com.hoard.game.hero.Story.of((EntityPlayerMP) p).shown("kiln");
+            else com.hoard.game.Deeds.tell((EntityPlayerMP) p, com.hoard.game.Deeds.FREED, "kiln");
         }
     }
 

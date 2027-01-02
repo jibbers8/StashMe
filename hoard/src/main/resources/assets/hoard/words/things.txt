@@ -37,6 +37,7 @@ chest.40     | chest             | Open                          | chest 40     
 chest.50     | chest             | Open                          | chest 50        | !chest.50 | +chest.50 give:weapon.candlewright give:ends.15
 chest.51     | chest             | Open                          | chest 51        | !chest.51 cleared:secret.1 | +chest.51 give:charm.thimble give:point.1 give:ends.60
 ring.*       | item.ring         | Take the ring                 | shrine * 0 1    | !ring.* !done:forty | +ring.* give:item.ring begin:forty
+sorrel.box   | none              | Look in his box               | sorrel box 2    | !sorrel.box felled.sorrel | +sorrel.box give:ends.60
 letter       | item.letter       | Take the letter               | chest 13 1 1    | letter<2  | give:item.letter step:letter=2
 ledger       | item.ledger       | Take the ledger               | camp rustwood 1 2 2 | tuesday<2 | give:item.ledger step:tuesday=2
 stove        | none              | Look at the stove             | chest 23 -1 1   | stove=1   | tell:opened,stove

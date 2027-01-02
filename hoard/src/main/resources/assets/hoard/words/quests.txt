@@ -10,12 +10,12 @@
 4 | Follow the road down | hearth 1 | reached hearth 1 | It's an egg. It's warm. And there was a bolt through the lid, a good one, with blue feathers.
 5 | Take the egg to the castle | hearth 3 | reached hearth 3 | You can see the whole vale from here. You can see the sun, too. It isn't doing anything.
 6 | Speak to the Queen | who:queen | | I have to tell the Queen about Sir Osric. I practised it all the way down. I've forgotten it.
-7 | Put the egg in the great hearth | hearth 3 | hatched * | She says to put it in the fire. She's the Queen, so it's probably not a crime.
+7 | Put the egg in the great hearth | hearth 3 | hatched * | She says to put it in with the candles. She's the Queen, so it's probably not a crime.
 8 | Speak to the Queen | who:queen | | It hatched. It looked at me. I think I've been chosen, or possibly mistaken for lunch.
 9 | Speak to Ambrose Tull | who:wizard | | There's a wizard. He is mostly sure of things.
 
 = coat | A Coat Turned Inside Out | main
-1 | Stand among the stones on the wood road | stones 2 | learned stones 2 | It wasn't goblins who wanted Sir Osric late. It was somebody who can write.
+1 | Stand among the stones on the wood road | stones 2 | learned stones 2 | It wasn't goblins who wanted Sir Osric stopped. It was somebody who can write.
 2 | Clear the goblins off the wood road | camp rustwood 1 | cleared camp rustwood 1 | I listened. Now my hands smell of matches.
 3 | Find the old soldier before Sorrel's hold | who:picket | | There's a hold, out past the caravan. Sixty soldiers. They walked off our own wall.
 4 | Answer Captain Sorrel | seat sorrel | felled sorrel | She said she was looking at a tree. I walked past her and she went on looking at it.
@@ -43,7 +43,7 @@
 
 = siege | Home Before Dark | main
 1 | Sit down at the Queen's table | who:queen | | There's a light coming along the western road. It's the wrong colour, and it's in step.
-2 | Hold the causeway | siege way 1 | held causeway | There wasn't a monster. There was a boy who was late for his tea, and his mother.
+2 | Hold them off | siege way 1 | held causeway | There wasn't a monster. There was a boy who was late for his tea, and his mother.
 3 | Hold the gate | siege way 2 | held gate | They don't shout. They don't bleed much, either. One of them said "excuse me".
 4 | Hold the court | siege way 3 | held court | The gate didn't break. I was looking at it. Somebody opened it.
 5 | Go into the great hall | seat orla | felled orla | There's only one person it can be. I've known for a bit. I've been not looking at it.

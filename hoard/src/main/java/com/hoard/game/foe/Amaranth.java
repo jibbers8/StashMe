@@ -174,7 +174,22 @@ final class Amaranth extends Lord {
     }
 
     @Override
+    boolean shuffles() {
+        return false;
+    }
+
+    /** He has asked to be turned round, and somebody has done it. */
+    private boolean facing;
+
+    @Override
+    void heard(int node) {
+        facing |= act == YIELDED;
+    }
+
+    @Override
     void tick() {
+        Places.Place west = facing && act >= YIELDED ? Hoard.places().one("door west") : null;
+        if (west != null && !me.acting()) me.turn(me.yawTo(west.x, west.z), 55);
         sitsOn("chair amaranth");
         if (!set && me.ticksExisted > 2 && act == SEAT) sets();
         if (act >= 1 && act < 3) {

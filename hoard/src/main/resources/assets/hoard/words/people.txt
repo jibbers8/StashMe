@@ -43,12 +43,12 @@ Thank you, Ambrose. Now we have all heard it.
 [townswoman 3] Leave it, ma'am. I taught Osric to hold a sword. Nothing in that wood will give him back.
 (still) Child. What is it that you are holding?
 > It's getting warmer.
-  (point) Then for pity's sake put it in the fire. That is what it is for.
+  (point) Then for pity's sake put it in with the candles. They are all the fire I have.
 > Sir Osric said not to touch it.
-  (point) Sir Osric was told to say that. Put it in the fire, child. That is what it is for.
+  (point) Sir Osric was told to say that. Put it in with the candles, child. They are all the fire I have.
 ! step:road=7
 ? road=7
-(point) The fire, child. It will not mind an egg.
+(point) In with the candles, child. They will not mind an egg.
 ? road=8
 (glad) Well. I have not seen anybody *begin* in eleven years.
 [pell] There is a law about this, Your Majesty. Whoever a dragon wakes for...
@@ -98,7 +98,7 @@ So both of them knew him. Ask what they knew. That ring and that token will get 
 ! give:point.3 finish:fire
 ? fire=8 done:dead
 (glad) The kettle went. In the kitchen, by itself. Then somebody else's, down the hill.
-And then the whole town was *whistling*. I had four thousand candles, and I have put them all *out*.
+And then the whole town was *whistling*. I have had candles in that grate for eleven years. I have put them *out*.
 > Lord Marrow's dead, ma'am.
   (still) He held a door until they were all out. I heard. I could have knelt to a man like that. I never said so.
 > He said Ambrose was on the cliffs, that day.
@@ -108,7 +108,7 @@ And then the whole town was *whistling*. I had four thousand candles, and I have
 (still) Sit down a moment, when you can. I have something to tell this table, and I have put it off.
 ? fire=8
 (glad) The kettle went. In the kitchen, by itself. Then somebody else's, down the hill.
-And then the whole town was *whistling*. I had four thousand candles, and I have put them all *out*.
+And then the whole town was *whistling*. I have had candles in that grate for eleven years. I have put them *out*.
 > Lord Marrow's dead, ma'am.
   (still) He held a door until they were all out. I heard. I could have knelt to a man like that. I never said so.
 > He said Ambrose was on the cliffs, that day.
@@ -410,7 +410,7 @@ There are four others, grown, and each of them lay down on something. The fire. 
 And where somebody can get anything out of a dragon, there is a lord sitting on it. You will meet them.
 > Who took the sun?
   (still) Vesper. It was... that was a monster. That is what's written down. I wrote it down.
-> Why did somebody want Sir Osric late?
+> Why did somebody want Sir Osric stopped?
   (still) I don't know. I do wish I didn't know. I mean that I don't.
 (point) Captain Sorrel will have had it from somebody. He's in the Rustwood, past the goblins' caravan.
 But you can't go among crossbows with only a bit of iron. There's a ring of stones on the wood road.
@@ -765,7 +765,7 @@ No beast thought of this, you know. My shepherds saw her wizard on the west clif
 
 # lord.kiln | Runa Marrow | Runa
 @ lair kiln | down.kiln !freed.kiln
-? down.kiln !freed.kiln
+? down.kiln !judged.kiln !freed.kiln
 (still) Wait. Don't. (still) Look at him.
 He's stopped pulling. He's looking at the door.
 (still) My father's dead of him. I'm not going to tell you that he isn't.
@@ -1130,7 +1130,7 @@ One wagon, on the Downs road, to be late. Nobody hurt. It was most particular ab
   No name to it. A plain hand. No loops. Somebody taught to write by a soldier.
 > Late? Not stopped?
   Late. That was the word. In a plain hand, with no loops. Somebody taught to write by a soldier.
-There's a box under that chair. An eel ring, and a hammer token. Two lords let me through. They'll let you.
+There's a box by my bed, back there. An eel ring, and a hammer token. Two lords let me through. They'll let you.
 (still) So. It's her law you've got in your hand there, and it says rope.
 They're all stood outside that wall, listening. What's it to be?
 > The Queen's rope. | | +sorrel.hanged do:felled.sorrel
@@ -1232,9 +1232,9 @@ You couldn't go and see? It's the house with the lamp lit. It's a bit under the 
 I've not got it. His lordship sent for it. Two men, very civil, wet to the knees. It's on his wall.
 (still) He had my sister's boy up, once. For an evening. He was just the same. (still) He was just *exactly* the same.
 > Where is he?
-  (point) West, under the drowned village. There's a lamp in a window. You go down. You can breathe. He sees to that.
+  (point) North, under the drowned village. There's a lamp in a window. You go down. You can breathe. He sees to that.
 > Will he give it to me?
-  (shrug) He'll offer you anything else first. West, under the drowned village. Lamp in a window. You go down.
+  (shrug) He'll offer you anything else first. North, under the drowned village. Lamp in a window. You go down.
 And when you play it, she'll come. Watch the water. It goes flat just before. Get off the flat bit.
 ! step:dead=4
 ? dead=7
@@ -1261,7 +1261,7 @@ This came up with one of the old ones. It never rusts, and it never dries. Go on
   Every blessed evening. Gets up, goes home, comes back wet. He wants to know if he left the *stove* on.
 > Can't you keep him in?
   I've tried stones. He says *excuse me* to them. He wants to know if he left the stove on, is all.
-(sigh) If somebody would just go and look. The drowned village, east of here. Lamp in the window.
+(sigh) If somebody would just go and look. The drowned village, north of here. Lamp in the window.
 ! begin:stove
 ~ dawn
 (glad) Carrots. I put them in, and nobody's got out.
@@ -1442,7 +1442,7 @@ D'you see my light? Up there? (sorry) No. Nobody can. It's a lighthouse, pointed
 > Your knees. | | begin:lamp
   (laugh) I'm not even going to say it. Down the cliff, and hold on.
 ? lamp=2 dawn
-(laugh) Oil! Now he brings it! Nell, look, he's brought the *oil*!
+(laugh) Oil! *Now* it comes! Nell, look! The *oil*!
 ! take:item.oil give:charm.hourglass give:point.1 finish:lamp
 ? lamp=2
 (glad) That's it! That's the stuff! It'll do us... well. It'll do us this evening.
@@ -1517,7 +1517,7 @@ He never was any good at being hurt.
 (still) Coll told me I didn't miss much. (still) Do you know, I think I'll go and see.
 ! do:felled.orla
 
-# lord.amaranth | Amaranth | the man at the window
+# lord.amaranth | Amaranth | the Prince
 ? !met.amaranth
 (still) You are out of breath. There is no hurry here. It is the one thing that I have to give anybody.
 (still) Is my mother well?

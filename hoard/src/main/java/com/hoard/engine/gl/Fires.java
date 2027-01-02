@@ -15,6 +15,8 @@ final class Fires {
         final double x, y, z;
         float size;
         final boolean smoke, cold;
+        /** A hearth meant for wood, which nobody has had for eleven years. Until they have, somebody's candles stand in it. */
+        final boolean bare;
         final int seed;
         double far;
 
@@ -28,9 +30,13 @@ final class Fires {
             size = Math.max(.35f, p.size);
             this.smoke = smoke;
             this.cold = cold;
+            bare = !cold && !p.name.startsWith("beacon ") && (smoke || p.size >= HEARTH) && !Terrain.kept((int) p.x, (int) p.z);
             this.seed = seed;
         }
     }
+
+    /** Less than this is a brazier or a lamp, and burns whatever there is. */
+    static final float HEARTH = .8f;
 
     private final List<Fire> all = new ArrayList<Fire>();
 
@@ -114,8 +120,9 @@ final class Fires {
         for (Fire f : all) {
             double dx = f.x - s.x, dy = f.y - s.y, dz = f.z - s.z;
             f.far = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            float there = f.nth >= 0 ? Math.max(0, Math.min(1, s.fires * 6 - f.nth)) : f.cold ? s.fires : 1;
+            float there = f.nth >= 0 ? Math.max(0, Math.min(1, s.fires * 6 - f.nth)) : f.cold || f.bare ? s.fires : 1;
             if (f.nth >= 0 && there > .01f) beacon(s, f, there);
+            if (f.bare && !f.smoke && there < 1 && f.far < 26) s.lamps.add(new Stage.Lamp(f.x, f.y + .7, f.z, candles(s, f, there, .95f), candles(s, f, there, .6f), candles(s, f, there, .28f), 6 + 2.5f * f.size));
             if (there <= .01f || f.far > (f.smoke ? 260 : 90)) continue;
             // Behind us there is nothing to see of it. Its light may still fall before us.
             boolean back = dx * fx + dy * fy + dz * fz < -(f.smoke ? 18 : 5 * f.size);
@@ -135,6 +142,11 @@ final class Fires {
             float h = s.hush;
             s.lamps.add(new Stage.Lamp(best.x, best.y + .6 * best.size, best.z, (1.5f - 1.4f * h) * k2, (.72f - .5f * h) * k2, (.26f + .3f * h) * k2, 8 + 5 * best.size));
         }
+    }
+
+    /** The light of a dozen of them, which hardly moves. */
+    private static float candles(Stage s, Fire f, float there, float much) {
+        return much * (1 - there) * (1 - .7f * s.hush) * (float) Math.min(1, (26 - f.far) / 8) * (.97f + .03f * (float) Math.sin(s.time * 3.1 + f.seed));
     }
 
     /** What a gust carries: leaves, in hops, close behind its front. */

@@ -37,6 +37,11 @@ public final class Seats {
         });
     }
 
+    /** Somebody has been told this much of it by a lord. */
+    public static void heard(EntityPlayerMP who, String by, int node) {
+        if (by.startsWith("lord.")) for (EntityFoe f : Foes.all()) if (f.kind.id.equals(by.substring(5)) && f.mind instanceof Lord && f.getDistanceSqToEntity(who) < 30 * 30) ((Lord) f.mind).heard(node);
+    }
+
     static void clear() {
         HERE.clear();
         TOLD.clear();
