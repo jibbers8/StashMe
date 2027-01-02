@@ -1389,9 +1389,9 @@ public final class Pup implements Eyes.Prop {
         actor.at(x, y, z, yaw + shiver);
         actor.scale = age == 1 && way == Way.SHOULDER ? .62f : 1;
         // Not round our eyes, for as long as we have only just got down from it.
-        actor.gone = way == Way.GROUND && age > 2 ? (float) MathHelper.clamp_double(1.6 - Math.sqrt(sq(p.posX - x, p.posZ - z)) / (HIGH[age] * .5), 0, 1) : 0;
+        actor.gone = way == Way.GROUND && age > 1 ? (float) MathHelper.clamp_double(1.6 - Math.sqrt(sq(p.posX - x, p.posZ - z)) / (HIGH[age] * .5), 0, 1) : 0;
         // In a fight, what of it is right before our eyes thins out, and no more than that.
-        float by = way == Way.GROUND && age > 2 && (prey != null || Music.danger() > 0) ? 2 + (float) HIGH[age] : 0;
+        float by = way == Way.GROUND && age > 1 && (prey != null || Music.danger() > 0) ? 2 + (float) HIGH[age] : 0;
         actor.near += (by - actor.near) * Math.min(1, dt * 4);
         if (actor.near < .05f) actor.near = 0;
         // While we talk to somebody there is nothing between the eye and him.
