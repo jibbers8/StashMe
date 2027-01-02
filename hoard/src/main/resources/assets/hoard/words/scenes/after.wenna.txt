@@ -1,0 +1,5 @@
+at hearth 2
+cast wenna at 2 0 facing 9 0
+act wenna work
+cam 6 1.4 1.6 -> 2 0 1.3 fov 44
+go 4.8 1 1.5 -> 2 0 1.3 for 8

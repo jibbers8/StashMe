@@ -12,7 +12,7 @@ import java.util.Map;
 import static com.hoard.engine.model.Coat.ramp;
 
 /** Things that stand about in the {@link Play}s and are nobody. Sixteen pixels to a block, x to the right, -z ahead. */
-final class Stuff {
+public final class Stuff {
     private static final int[] OAK = ramp(0x6B4A2C), ASH = ramp(0x8E7350), IRON = ramp(0x5A5E6A), DARK = ramp(0x2C2830), FELT = ramp(0x6E4A34), STRAW = ramp(0xC2A250), SACK = ramp(0x9A8458), RED = ramp(0x8E2F28), LINEN = ramp(0xCFC4A4), BONE = ramp(0xD8CBA0), WAX = ramp(0xE9DDBE);
     private static final Map<String, Model> MADE = new HashMap<String, Model>();
     final Pose pose;
@@ -22,9 +22,7 @@ final class Stuff {
     boolean gone;
 
     Stuff(String what, double x, double y, double z, float yaw) {
-        Model m = MADE.get(what);
-        if (m == null) MADE.put(what, m = make(what).done());
-        pose = new Pose(m).clear().settle();
+        pose = new Pose(of(what)).clear().settle();
         actor = new Stage.Actor(pose);
         this.x = x;
         this.y = y;
@@ -57,6 +55,12 @@ final class Stuff {
         Coat white = Coat.flat(ramp(0xDDD8C8));
         for (double[] a : at) r.over(a[0] * 8 - 4, a[1] * 8 - 7, a[2] * 8 - 4, 8, 8, 8, .15, white);
         return m.done();
+    }
+
+    public static Model of(String what) {
+        Model m = MADE.get(what);
+        if (m == null) MADE.put(what, m = make(what).done());
+        return m;
     }
 
     private static Model make(String what) {

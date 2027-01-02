@@ -18,9 +18,14 @@ final class Ending extends Freed {
     /** The dark; the light coming; everybody, one after another. */
     private static final float NIGHT = 11, DAWN = 14, LAST = 7;
     private final List<String[]> after = After.of(Ours.TALE, Ours.dragon);
-    private final Shot sky, east;
-    /** One for each of them, and one for the end. */
-    private final Shot[] morning;
+    private final Shot east, vale;
+    /** Who is awake in the dark. */
+    private final Acted night = Acted.part("after.night");
+    /** What one sees of each of them, in turn. */
+    private Acted one;
+    private int card = -1;
+    private float waited;
+    private boolean holds;
     /** When each of them begins, and after them the end: who has more said about him stays longer. */
     private final float[] begins;
     private final float all;
@@ -31,35 +36,13 @@ final class Ending extends Freed {
     Ending(boolean again) {
         super("dawn");
         this.again = again;
-        sky = shot("sight vale", 92, -34, 3);
         east = shot("sight vale", 262, 2, 2);
+        vale = shot("sight vale", Float.NaN, -1, 1.2f);
         int n = after.size();
-        morning = new Shot[n + 1];
         begins = new float[n + 1];
-        for (int i = 0; i <= n; i++) {
-            String mark = i == n ? "sight vale" : home(after.get(i)[0], i);
-            morning[i] = Hoard.places().one(mark) == null ? east : shot(mark, Float.NaN, -1, 1.2f);
-            if (i < n) begins[i + 1] = begins[i] + 2.2f + .3f * (after.get(i)[0] + " " + after.get(i)[1]).split(" ").length;
-        }
+        for (int i = 0; i < n; i++) begins[i + 1] = begins[i] + 2.9f + .28f * (after.get(i)[0] + " " + after.get(i)[1]).split(" ").length;
         all = NIGHT + DAWN + begins[n] + LAST;
         shots.clear();
-    }
-
-    /** Where we look while we hear of them. Not at them: nobody is put on the stage so far from where we stand. */
-    private static String home(String who, int i) {
-        switch (who) {
-            case "Queen Maud": return "sight castle";
-            case "Ambrose Tull": return "sight keep";
-            case "Reeve Moll": return "sight square";
-            case "Fennel Ash": return "sight sorrow";
-            case "Osk": return "sight sallows";
-            case "Mother Lull": return "sight village";
-            case "Garrick Stull": return "sight cold";
-            case "Hob Lantry": return "sight light";
-            case "Sir Osric Vane": return "start";
-            case "And you": return "sight castle";
-            default: return i % 3 == 0 ? "sight lake" : i % 3 == 1 ? "sight square" : "sight falls";
-        }
     }
 
     /** Which of them it is so long after the night, or how many there are if it is the end. */
@@ -94,8 +77,11 @@ final class Ending extends Freed {
         float dark = 0, n = NIGHT, d = n + DAWN;
         if (t < n) {
             Sky.night = 1;
-            from(s, sky, t / NIGHT, 16, .5f);
-            dark = Math.max(1 - (t - 5) / 2, (t - n + 1.4f) / 1.4f);
+            if (t > 4.4f) {
+                // Until then it is as dark as it can be, and there is time to build a town in.
+                night.look(s, t < 5 ? 0 : step);
+            }
+            dark = Math.max(1 - (t - 5) / 1.6f, (t - n + 1.4f) / 1.4f);
         } else if (t < d) {
             float k = (t - n) / DAWN;
             Sky.night = 1;
@@ -109,8 +95,23 @@ final class Ending extends Freed {
         } else {
             Sky.night = Sky.dawn = 1;
             int i = card(t - d);
+            if (i != card) {
+                card = i;
+                one = i < after.size() && !after.get(i)[2].isEmpty() ? Acted.part(after.get(i)[2]) : null;
+                waited = 0;
+                holds = !com.hoard.game.client.Eyes.shut;
+            }
             float many = i < after.size() ? begins[i + 1] - begins[i] : LAST, k = Math.min(1, (t - d - begins[i]) / many);
-            from(s, morning[i], k, 4, .8f);
+            if (one != null) one.look(s, holds ? 0 : step);
+            else from(s, vale, k, 4, .8f);
+            // What is built is known only of the last picture drawn, so one at least is dark.
+            if (holds && (waited == 0 || waited < 2 && !com.hoard.game.client.Eyes.built())) {
+                waited += Math.max(step, .001f);
+                t -= step;
+                s.dark = 1;
+                return;
+            }
+            holds = false;
             float edge = Math.min(k, 1 - k) * many;
             dark = Math.max(0, 1 - edge * 1.6f);
         }

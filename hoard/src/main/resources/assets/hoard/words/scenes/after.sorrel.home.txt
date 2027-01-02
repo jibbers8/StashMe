@@ -1,0 +1,3 @@
+at view oak
+cast b1 as picket at 0 -.6 facing 20 -.6
+cam 8 2 1.2 -> 0 0 1.3 fov 46

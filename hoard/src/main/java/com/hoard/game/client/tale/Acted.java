@@ -11,6 +11,7 @@ import com.hoard.engine.glass.Big;
 import com.hoard.engine.glass.Inks;
 import com.hoard.engine.glass.Letters;
 import com.hoard.engine.land.Places;
+import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Pose;
 import com.hoard.game.Hoard;
 import com.hoard.game.client.Air;
@@ -19,6 +20,7 @@ import com.hoard.game.client.Mine;
 import com.hoard.game.client.Music;
 import com.hoard.game.client.Noises;
 import com.hoard.game.client.Who;
+import com.hoard.game.client.roam.Stuff;
 import com.hoard.game.client.ui.Curtain;
 import com.hoard.game.client.ui.Hold;
 import com.hoard.game.client.ui.Show;
@@ -56,6 +58,15 @@ public final class Acted implements Hold.Scene {
     private float t, skip;
     private int next;
     private boolean told;
+
+    /** One of several pictures in something longer, which says itself when this one is over and how dark it is. */
+    private boolean part;
+
+    static Acted part(String scene) {
+        Acted a = new Acted(Scene.of(scene), 0);
+        a.part = true;
+        return a;
+    }
 
     private Acted(Scene scene, int id) {
         this.scene = scene;
@@ -102,6 +113,9 @@ public final class Acted implements Hold.Scene {
         boolean walks;
         Scene.Where looks;
         Stage.Actor real;
+        /** When he came on, and whether he is getting up again. */
+        float since;
+        boolean rises;
 
         Player(String name) {
             this.name = name;
@@ -124,6 +138,8 @@ public final class Acted implements Hold.Scene {
     }
 
     private static Role role(String kind) {
+        if (kind.equals("us")) return Hero.of(Mine.KIT.armour, "none", "none");
+        if (kind.equals("dragon")) return Roles.of(com.hoard.game.client.Pup.kind());
         if (!kind.equals("me")) return Roles.of(kind.replace('/', ' ').replace('_', ' '));
         Weapon w = Weapons.of(Mine.KIT.hand[Mine.KIT.held] == null ? "squire" : Mine.KIT.hand[Mine.KIT.held]);
         return Hero.of(Mine.KIT.armour, w.family.name().toLowerCase(java.util.Locale.ROOT), w.id);
@@ -134,8 +150,11 @@ public final class Acted implements Hold.Scene {
         Player p = cast.get(who);
         if (p != null) return p;
         p = new Player(who);
-        p.role = role(kind == null ? who : kind);
-        p.actor = new Stage.Actor(new Pose(p.role.model()));
+        p.since = t;
+        // Only a thing: one of those one can touch, or of those that lie about by the road.
+        Model thing = kind == null ? null : kind.startsWith("thing.") ? Props.of(kind.substring(6)) : kind.startsWith("stuff.") ? Stuff.of(kind.substring(6)) : null;
+        p.role = thing != null ? null : role(kind == null ? who : kind);
+        p.actor = new Stage.Actor(thing != null ? new Pose(thing).clear().settle() : new Pose(p.role.model()));
         String foe = (kind == null ? who : kind).replace('_', ' ');
         if (Foe.known(foe)) p.scale = Foe.of(foe).scale;
         p.actor.scale = p.scale;
@@ -180,7 +199,7 @@ public final class Acted implements Hold.Scene {
             }
         }
         p.home = p.yaw;
-        p.role.pose(p.actor.pose, p.m);
+        if (p.role != null) p.role.pose(p.actor.pose, p.m);
         cast.put(who, p);
         return p;
     }
@@ -218,6 +237,7 @@ public final class Acted implements Hold.Scene {
     }
 
     private void act(Player p, String name) {
+        if (p.role == null) return;
         Act a = Roster.act(p.role, name);
         if (a == null) a = Roles.act(p.name, name);
         if (p.m.act != null) {
@@ -231,7 +251,7 @@ public final class Acted implements Hold.Scene {
 
     private static int mood(String s) {
         if (s.equals("chair")) return Motion.CHAIR;
-        String[] all = {"stand", "sit", "sleep", "eat", "talk", "dance", "cower", "dead", "flat", "sing", "lead", "haul", "carry", "table"};
+        String[] all = {"stand", "sit", "sleep", "eat", "talk", "dance", "cower", "dead", "flat", "sing", "lead", "haul", "carry", "table", "yield"};
         for (int i = 0; i < all.length; i++) if (all[i].equals(s)) return i;
         return 0;
     }
@@ -239,6 +259,11 @@ public final class Acted implements Hold.Scene {
     private void frame(Player p, float dt) {
         Motion m = p.m;
         m.time += dt;
+        if (p.rises && (m.moodIn -= dt * 2.5f) <= 0) {
+            p.rises = false;
+            m.mood = Motion.STAND;
+        }
+        m.moodIn = p.rises ? m.moodIn : Math.min(1, m.moodIn + dt * 2.5f);
         if (p.walks) {
             double dx = p.goX - p.x, dz = p.goZ - p.z, far = Math.sqrt(dx * dx + dz * dz), step = Math.min(far, p.pace * dt);
             if (far < .05) {
@@ -279,7 +304,7 @@ public final class Acted implements Hold.Scene {
         m.mouth += (p.mouth - m.mouth) * Math.min(1, dt * 22);
         p.mouth = 0;
         p.actor.at(p.x, p.y, p.z, p.yaw);
-        p.role.pose(p.actor.pose, m);
+        if (p.role != null) p.role.pose(p.actor.pose, m);
         m.felt.clear();
     }
 
@@ -467,8 +492,27 @@ public final class Acted implements Hold.Scene {
             case "act": act(player(w, null), s.word(1)); break;
             case "mood": {
                 Player p = player(w, null);
-                p.m.mood = mood(s.word(1));
-                p.m.moodIn = 0;
+                int mood = mood(s.word(1));
+                p.rises = mood == Motion.STAND && p.m.mood != mood;
+                if (p.rises) break;
+                p.m.mood = mood;
+                // Whoever has only just come on was sitting there already.
+                p.m.moodIn = t - p.since < .05f ? 1 : 0;
+                break;
+            }
+            case "body": {
+                // What each kind has of its own: see Motion.
+                Player p = player(w, null);
+                for (int i = 1; i + 1 < s.head.size(); i += 2) {
+                    float n = Float.parseFloat(s.head.get(i + 1));
+                    switch (s.head.get(i)) {
+                        case "extra": p.m.extra = n; break;
+                        case "lost": p.m.lost = (int) n; break;
+                        case "bare": p.m.bare = n; break;
+                        case "size": p.actor.scale = p.scale = n; break;
+                        default: break;
+                    }
+                }
                 break;
             }
             case "dark":
@@ -557,7 +601,7 @@ public final class Acted implements Hold.Scene {
             oyaw = me().rotationYaw;
         }
         boolean hurried = skip > .4f;
-        skip = Keyboard.isKeyDown(Keyboard.KEY_SPACE) && Minecraft.getMinecraft().currentScreen == null ? skip + step : 0;
+        skip = !part && Keyboard.isKeyDown(Keyboard.KEY_SPACE) && Minecraft.getMinecraft().currentScreen == null ? skip + step : 0;
         float dt = step * (hurried ? 7 : 1);
         if (!holds) t += dt;
         while (next < scene.steps.size() && scene.steps.get(next).at <= t) does(scene.steps.get(next++), hurried);
@@ -572,7 +616,8 @@ public final class Acted implements Hold.Scene {
             Stage.Actor a = real(h);
             if (a != null) s.actors.remove(a);
         }
-        float end = scene.long_ - Scene.BACK, k = t < end ? 1 : 1 - Camera.smooth((t - end) / (Scene.BACK * .9f));
+        if (part || hidden.contains("dragon")) com.hoard.game.client.Pup.away(s);
+        float end = part ? 1e6f : scene.long_ - Scene.BACK, k = t < end ? 1 : 1 - Camera.smooth((t - end) / (Scene.BACK * .9f));
         since += dt;
         if (shot != null) {
             Camera c = eye(shot, since);
@@ -590,7 +635,7 @@ public final class Acted implements Hold.Scene {
             last = c;
             // Into it and out of it over our own eyes, unless that would be a flight across the country.
             double far = Math.hypot(c.x - s.x, c.z - s.z);
-            float in = before == null && t < end ? Camera.smooth(since / .7f) : 1;
+            float in = before == null && t < end && !part ? Camera.smooth(since / .7f) : 1;
             if (far > 24) c.ease(s, t < end ? 1 : k > .5f ? 1 : 0);
             else c.ease(s, Math.min(in, k));
             if (far > 24 && t > end) s.dark = Math.max(s.dark, 1 - Math.abs(k - .5f) * 2);
@@ -598,7 +643,7 @@ public final class Acted implements Hold.Scene {
             boolean jump = Math.hypot(c.x - farX, c.z - farZ) > 40;
             farX = c.x;
             farZ = c.z;
-            if (jump && far > 40 && !Eyes.shut) {
+            if (jump && far > 40 && !Eyes.shut && !part) {
                 holds = true;
                 waited = 0;
             }

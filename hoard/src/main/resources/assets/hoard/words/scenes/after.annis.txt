@@ -1,0 +1,6 @@
+at sight village
+cast annis at 0 -5 facing 3 -5
+act annis work
+cast fence as thing.fence at 1 -6 facing 1 9
+cam 4 -2 1.6 -> 0 -5 1 fov 46
+go 3.4 -3 1.5 -> 0 -5 1.1 for 8

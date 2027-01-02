@@ -1,0 +1,7 @@
+at hearth 2
+cast reeve at 2 0 facing 9 0
+mood reeve chair
+cast book as thing.item.ledger at 2.6 0 .9 facing 9 0
+look reeve to 3 0 .6
+cam 5 1.4 1.7 -> 2 0 1.1 fov 44
+go 4.2 1 1.6 -> 2 0 1.1 for 8

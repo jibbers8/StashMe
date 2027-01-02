@@ -1,0 +1,4 @@
+/ Where he would have come along.
+at door west
+cam -6 1 1.6 -> 20 0 2 fov 50
+go -2 1 1.9 -> 20 0 2.4 for 9

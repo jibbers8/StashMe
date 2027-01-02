@@ -1,0 +1,3 @@
+at door forge 6 0
+cast runa at -6 0 facing 3 0
+cam -12 2 2 -> -5 0 1 fov 50

@@ -1,0 +1,4 @@
+at sight study
+cast pell at 2 0 facing 9 0
+cam 5 1 1.8 -> 2 0 1.4 fov 48
+go 4 .6 1.7 -> 2 0 1.5 for 8

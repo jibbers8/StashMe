@@ -1,0 +1,5 @@
+at door chapel
+cast orla as townswoman/3 at 7 1 facing 20 1
+mood orla flat
+cam 4 -1.4 2 -> 8 1 .8 fov 48
+go 5 -1 1.7 -> 8 1 .7 for 8

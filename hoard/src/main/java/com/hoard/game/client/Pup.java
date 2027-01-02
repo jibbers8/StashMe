@@ -35,6 +35,16 @@ import java.util.List;
  */
 public final class Pup implements Eyes.Prop {
     static final Pup I = new Pup();
+
+    /** What ours is by now, for a scene that wants one like it. */
+    public static String kind() {
+        return KIND[Math.max(1, Math.min(4, Ours.stage))];
+    }
+
+    /** Out of the picture: a scene in which he has no business. */
+    public static void away(Stage s) {
+        s.actors.remove(I.actor);
+    }
     private static final String[] KIND = {"", "hatchling", "hound", "mount", "skyborn"};
     /** By age: how high its back is, how fast it runs, how near it keeps, and how long its big one takes to come back. */
     private static final double[] HIGH = {0, .5, 1.1, 2.05, 4.6}, RUN = {0, 7, 10, 12.5, 14}, KEEPS = {0, 1.6, 2.6, 4.2, 9}, WAITS = {1, 9, 13, 12, 12};

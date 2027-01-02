@@ -1,0 +1,10 @@
+at camp rustwood 1 13 5
+cast nub as goblin.cook at 0 0 facing 5 0
+cast pot as stuff.bowl at 1 0 .1
+cast g1 as goblin/cutter at 2.4 0 facing 0 0
+cast g2 as goblin/shield at 3.9 .2 facing 0 0
+cast g3 as goblin/miner at 5.3 -.1 facing 0 0
+cast g4 as goblin/drummer at 6.8 .2 facing 0 0
+cast g5 as goblin/archer at 8.2 0 facing 0 0
+cam .6 3 1.3 -> 3 0 .8 fov 50
+go 1.6 3.6 1.5 -> 3.4 0 .8 for 8

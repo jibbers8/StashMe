@@ -86,6 +86,7 @@ public final class People {
             case "ghost.queue": return edith();
             case "ghost.wilf": return wilf();
             case "sexton": return sexton();
+            case "annis": return annis();
             case "miner": return miner();
             case "penn": return mab();
             case "keeper": return keeper();
@@ -454,6 +455,26 @@ public final class People {
         p.stand(p.at(5.4, 5.6, -5.4, 0, 88, 0, 0), p.hang(-1), 1);
         p.twoHands("spadeR", 0, 0, 8, 0);
         return p.works(2.8, .5, "chest -20 -10 0 | hip+ 0 -2 -1 | handR@ 4 8 -6 -6 50 0 | #grip 1", .9, "chest -24 -8 0 | hip+ 0 -3 -2 | handR@ 4 6 -7 -6 40 0 | #grip 1", 1.4, "chest 4 -10 0 | hip+ 0 0 1 | handR@ 4 9 -4 0 -20 0 | #grip 1", 1.8, "chest 4 26 0 | handR@ 1 10 -6 50 -30 0 | #grip 1", 2.2, "chest -4 0 0 | handR@ 5 7 -5 0 60 0 | #grip .6");
+    }
+
+    /** The lady on the bank. Good cloth, eleven years old, and his coat over it; a mallet, for the fence. Her mouth is as full of nails as it will go. */
+    private static Role annis() {
+        Person p = new Person("annis", Person.PALE);
+        Coat gown = cloth(ramp(0x4F6A68)), coat = cloth(ramp(0x3A4454)), shawl = cloth(ramp(0xB79A6A));
+        Coat grey = cloth(ramp(0x8C8078)).shade(1);
+        p.restless = .4f;
+        p.shape(12, 8, 10, 5, 3, .6).legs(3, gown, DARK, 4).top(gown, gown).sleeves(coat, false).gown(gown.bottom(2, cloth(ramp(0x6A5F46))), 11).belt(LEATHER, 0x8E959E);
+        // A man's: too wide, and the cuffs turned back.
+        p.chestBone.over(-5, 1, -2.5, 3, 10, 5, .6, coat).over(2, 1, -2.5, 3, 10, 5, .6, coat).over(-5, 1, 1.5, 10, 10, 1, .5, coat).over(-4, 8, -2.5, 8, 3, 5, .8, shawl.torn(1));
+        p.both("fore", b -> b.over(-2, -6, -2, 4, 2, 4, .6, coat.shade(1)));
+        p.face(0x4A5A5E, 0x6E645E, 2, 1, 2);
+        p.hair(grey, 4, "3......3", "3______3", "2______2").headBone.box(-2.5, 4, 3.6, 5, 4, 3, grey).box(-3, 6.5, 5.6, 6, 1, 1, wood(ramp(0x7A5A3E)));
+        p.headBone.box(.4, -.1, -5.2, 2, 1, 1, STEEL);
+        Model.Bone s = p.model.get("handR").bone("mallet", 0, 0, 0);
+        s.box(-.5, -.5, -9, 1, 1, 12, wood(ramp(0x8A6A44))).box(-2, -3.5, -12, 4, 7, 4, wood(ramp(0x6E4A30)));
+        p.stand(p.hang(1), p.hang(-1), -1);
+        // Two for the post, and one look along it. It leans.
+        return p.works(4.4, .5, "chest 4 20 0 | handR@ 7 13 -3 30 60 0 | head -10 -14 0", .8, "chest -12 -8 0 | handR@ 4 8 -9 0 0 0 | head -14 0 0", 1.3, "chest 4 20 0 | handR@ 7 13 -3 30 60 0 | head -10 -14 0", 1.6, "chest -12 -8 0 | handR@ 4 8 -9 0 0 0 | head -14 0 0", 2.5, "chest 2 0 0 | handR@ 7 4 -3 0 20 0 | head -4 0 14", 3.7, "chest 2 4 0 | handR@ 7 4 -3 0 20 0 | head -2 0 -12");
     }
 
     /** Garrick. He was the one who shut the forges, and he has stayed up here with them. Frost in his beard since. */

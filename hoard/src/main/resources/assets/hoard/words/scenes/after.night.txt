@@ -1,0 +1,18 @@
+/ Nine hours of it. Every window in Nettlewick has somebody in it.
+at hearth 2
+cast pim as chandler at 2 -1 facing 0 0
+cast kid as child at -1 2.2 facing 0 0
+cast kid2 as child/2 at 1 2.2 facing 0 0
+cast moll as reeve at -2.2 -1 facing 0 0
+cast smith at 0 -2.6 facing 0 0
+cast osk as ferryman at -2.4 1.2 facing 0 0
+mood kid sit
+mood kid2 sit
+mood osk sit
+look kid to 0 0 14
+look kid2 to 0 0 12
+look moll to 4 0 12
+look pim to 0 0 12
+look smith to 0 0 14
+cam 7 3 1.2 -> 0 0 1.4 fov 50
+go 9.5 4 3.4 -> 0 0 2.6 for 8

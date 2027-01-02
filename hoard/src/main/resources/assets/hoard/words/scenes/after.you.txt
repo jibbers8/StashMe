@@ -1,0 +1,3 @@
+at person groom
+cast us at 0 0 facing 3 0
+cam 4 1 1.6 -> 0 0 1.3 fov 46

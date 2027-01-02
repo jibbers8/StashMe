@@ -1,0 +1,5 @@
+at view kiln
+cast kiln at 30 0 facing 0 0
+mood kiln sleep
+body kiln extra .4 lost 268435456
+cam 0 0 3 -> 30 0 4 fov 44

@@ -96,7 +96,7 @@ public final class Scene {
     public static final List<String> SHOTS = Arrays.asList("face", "full", "low", "over", "two", "wide");
 
     static {
-        Object[] v = {"at", 0, "shot", 2, "cam", 0, "go", 0, "own", 0, "cast", 1, "gone", 1, "hide", 1, "walk", 1, "turn", 1, "look", 1, "act", 2, "mood", 2, "dark", 1, "flames", 1, "lamp", 0, "unlit", 1,
+        Object[] v = {"at", 0, "shot", 2, "cam", 0, "go", 0, "own", 0, "cast", 1, "gone", 1, "hide", 1, "walk", 1, "turn", 1, "look", 1, "act", 2, "mood", 2, "body", 3, "dark", 1, "flames", 1, "lamp", 0, "unlit", 1,
                 "silence", 1, "music", 1, "sound", 1, "say", 1, "title", 0, "word", 0, "shake", 1, "wait", 1, "leave", 0, "grey", 1};
         for (int i = 0; i < v.length; i += 2) VERBS.put((String) v[i], (Integer) v[i + 1]);
     }

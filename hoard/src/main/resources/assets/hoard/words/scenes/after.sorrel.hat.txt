@@ -1,0 +1,6 @@
+at person wat 2 1
+cast davy at 2 0 facing 9 0
+cast sorrel at 4 0 facing davy
+look davy to 2.6 .4 .3
+cam 3.4 3.4 1.5 -> 3 0 1.5 fov 44
+go 3.2 2.6 1.6 -> 3 0 1.6 for 8

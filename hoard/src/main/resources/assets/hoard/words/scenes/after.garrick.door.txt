@@ -1,0 +1,3 @@
+at hearth 9 3 2
+cast miner at 0 0 facing 3 0
+cam 3.6 1.6 1.6 -> 0 0 1.2 fov 44

@@ -1,0 +1,9 @@
+at throne
+hide queen
+cast maud as queen at -1 0 facing 6 0
+mood maud chair
+cast d as dragon at 1.5 0 facing 1.5 9
+mood d sleep
+look maud to d
+cam 7 2 1.4 -> 0 0 1 fov 46
+go 6 1.6 1.3 -> 0 0 1 for 8

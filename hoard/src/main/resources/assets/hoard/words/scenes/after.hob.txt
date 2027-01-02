@@ -1,0 +1,4 @@
+at person tam
+cast hob as keeper at 0 0 facing 3 0
+mood hob sleep
+cam 3 1.4 1.4 -> 0 0 .5 fov 44

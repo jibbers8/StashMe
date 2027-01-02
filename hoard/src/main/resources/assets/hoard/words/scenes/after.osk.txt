@@ -1,0 +1,4 @@
+at door ferry
+cast boat as stuff.boat at 12 0 -2 facing 60 0
+cast ferryman at 12 0 -1.6 facing 60 0
+cam 3 2 1.6 -> 14 0 0 fov 48

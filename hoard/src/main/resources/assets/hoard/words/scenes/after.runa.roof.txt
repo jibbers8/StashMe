@@ -1,0 +1,5 @@
+at lair kiln
+cast runa at 3 2 facing 0 0
+mood runa sleep
+cam 6 4 1.6 -> 3 2 .5 fov 46
+go 7 4.6 3.4 -> 2 1 .9 for 8
