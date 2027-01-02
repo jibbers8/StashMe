@@ -182,6 +182,8 @@ public final class Stage {
         public final float red, green, blue, alpha;
         /** 0 is lit like the land it is over, 1 shines by itself, more than 1 blooms. */
         public final float glow;
+        /** In our own hands: everything else thins out when it is right in our face, this does not. */
+        public boolean held;
 
         public Mote(String picture, double x, double y, double z, float size, float turn, float red, float green, float blue, float alpha, float glow) {
             this.picture = picture;

@@ -575,7 +575,9 @@ public final class Candle implements Eyes.Prop {
     /** What is in our own hands is drawn that much nearer and smaller, which looks the same, so that no wall and no wing gets between us and it. */
     private static void shines(Stage s, boolean hand, String picture, double x, double y, double z, float size, float green, float blue, float alpha, float glow) {
         float k = hand ? .3f : 1;
-        s.motes.add(new Stage.Mote(picture, s.x + (x - s.x) * k, s.y + (y - s.y) * k, s.z + (z - s.z) * k, size * k, 0, 1, green, blue, alpha, glow));
+        Stage.Mote m = new Stage.Mote(picture, s.x + (x - s.x) * k, s.y + (y - s.y) * k, s.z + (z - s.z) * k, size * k, 0, 1, green, blue, alpha, glow);
+        m.held = hand;
+        s.motes.add(m);
     }
 
     /** A bowl of fire as broad as a shield; and from far off, a light. */

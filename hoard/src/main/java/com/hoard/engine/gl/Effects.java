@@ -166,7 +166,7 @@ final class Effects {
             for (int k = 0; k < 4; k++) {
                 boolean left = k < 2, high = k == 0 || k == 3;
                 double a = (left ? -c : c) - (high ? n : -n), b = (left ? -n : n) + (high ? c : -c);
-                corner(at + k * INTS, dx + rx * a + ux * b, dy + uy * b, dz + rz * a + uz * b, left ? p[0] : p[2], high ? p[1] : p[3], colour, light, glow, 0);
+                corner(at + k * INTS, dx + rx * a + ux * b, dy + uy * b, dz + rz * a + uz * b, left ? p[0] : p[2], high ? p[1] : p[3], colour, light, glow, m.held ? 127 << 8 | 127 << 24 : 0);
             }
         }
         for (Stage.Ribbon r : s.ribbons) ribbon(r, fx, fy, fz);
