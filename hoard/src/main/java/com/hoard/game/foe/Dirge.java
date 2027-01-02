@@ -209,7 +209,7 @@ final class Dirge extends Wyrm {
             does("dive");
             return;
         }
-        if (prowls(d, 12.8, 16, 2.8)) return;
+        if (prowls(d, 11.4, 14.4, 2.8)) return;
         double front = Math.abs(side);
         if (front > 115 && d < 11 && ready("tail")) {
             does("tail");
@@ -402,10 +402,10 @@ final class Dirge extends Wyrm {
             air = 0;
             rest = 16;
         } else if (m == null && bursts > 0) {
-            // Down again, and up again; and at the end, when there is most to fear from him, he has to breathe.
+            // Down again, and up again; and at the end of it he has to breathe, with his chin on the water and all that neck in front of us.
             if (--bursts > 0) does("dive");
-            else if (act == 3) {
-                rest("dive", 13);
+            else {
+                rest("dive", act == 2 ? 11 : 13);
                 me.begin("pant");
             }
         } else if (m != null && (was.startsWith("wing") || was.equals("bite")) && r.nextInt(4) < act) {
