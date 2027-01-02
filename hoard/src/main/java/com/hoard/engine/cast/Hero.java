@@ -226,7 +226,7 @@ public final class Hero extends Person {
             case "candle":
                 // Upright before the chest in both hands, and carefully.
                 readyTurn = 0;
-                arms(hand(2.4, 1.2, -6.6, 0, 86, 0), hand(2.4, 1.6, -6.6, 0, 86, 0), hand(2.4, 1, -6.2, 0, 82, 0), hl, hand(-2, 6, -6.6, 0, 60, 60), hand(-2, 5, -6.2, 0, 60, 60));
+                arms(hand(4.6, -1.6, -6, 0, 86, 0), hand(4.6, -1.2, -6.2, 0, 86, 0), hand(4.6, -1.8, -5.6, 0, 82, 0), hand(1.6, 4, -6.2, -40, 20, 60), hand(1.6, 4.4, -6.4, -40, 20, 60), hand(1.6, 3.6, -6, -40, 20, 60));
                 twoHands("heldR", 0, 6, 0, 1);
                 break;
             case "knives":

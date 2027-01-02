@@ -63,9 +63,29 @@ final class Blown implements Eyes.Prop {
             double now = Gale.at(t, p.posX, p.posZ);
             if (now > .5) Feel.nudge((float) (now * .004 * Math.sin(t * 29)), (float) (now * .003 * Math.sin(t * 23)), 0);
         }
+        breath(s, p, t);
         sheets(s, t);
         flakes(s, t);
         for (Places.Place r : Hoard.places().like("long rag ")) rag(s, r, t);
+    }
+
+    /** How cold it is: one sees oneself breathe, and sooner again after a run. */
+    private void breath(Stage s, EntityPlayerSP p, double t) {
+        if (p.posZ > 312 || p.posZ < 166 || mc.gameSettings.thirdPersonView != 0) return;
+        double q = t / 3.7, k = (q - Math.floor(q)) * 3.7, a = Math.toRadians(s.yaw), b = Math.toRadians(s.pitch), fx = -Math.sin(a) * Math.cos(b), fy = -Math.sin(b), fz = Math.cos(a) * Math.cos(b);
+        if (k > 1.5) return;
+        double[] w = Gale.way(p.posX, p.posZ);
+        double wind = w == null ? 0 : Gale.at(t, p.posX, p.posZ);
+        for (int i = 0; i < 5; i++) {
+            double in = k - i * .07;
+            if (in <= 0 || in > 1.3) continue;
+            double out = .42 + .55 * in / (1 + in), x = s.x + fx * out + Math.cos(a) * (hash(Math.floor(q), i, 9) - .5) * .12, z = s.z + fz * out + Math.sin(a) * (hash(Math.floor(q), i, 9) - .5) * .12;
+            if (w != null) {
+                x += w[0] * wind * in * 3;
+                z += w[2] * wind * in * 3;
+            }
+            s.motes.add(new Stage.Mote(i % 2 == 0 ? "smoke_1" : "smoke_2", x, s.y + fy * out - .2 + .1 * in + .02 * i, z, (float) (.07 + .24 * in), 90 * i, 1, 1.02f, 1.08f, (float) (.15 * Math.sin(Math.PI * Math.min(1, in / 1.3))), .05f));
+        }
     }
 
     /** The white wall: wide thin puffs close to the ground, as far up as one can see. */

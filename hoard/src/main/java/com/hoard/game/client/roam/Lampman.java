@@ -17,7 +17,8 @@ final class Lampman extends Aside {
     private static final float THAW = 4.5f;
     private Body him;
     private float warm, white = 1, cold;
-    private boolean walks, outSaid;
+    private float lone;
+    private boolean walks, outSaid, loneSaid;
     private final double[] stands = new double[3];
 
     Lampman() {
@@ -31,12 +32,13 @@ final class Lampman extends Aside {
     @Override
     void set() {
         Candle.BODIES.remove(stands);
-        walks = outSaid = false;
+        walks = outSaid = loneSaid = false;
+        lone = 0;
         warm = 0;
         white = 1;
         him = null;
         // Once it is over up there he has gone home.
-        if (Passing.flag("felled.hald")) return;
+        if (Passing.flag("felled.hald") || Passing.step("fire") > 3 && !done) return;
         Places.Place door = spot("long lamp 5");
         if (done && door != null) {
             him = new Body("lampman", door.x + 1.6, door.y - 2.5, door.z + 1.2, 180);
@@ -67,6 +69,10 @@ final class Lampman extends Aside {
             if (l != null && Math.random() < dt * 5 * white) Passing.mote("drop", him.x + Passing.off(.3), him.y + 1.1, him.z + Passing.off(.3), 0, -.4, 0, .07, 0, 0xCFE6F4, .8, 0, 6, 1, .5);
             switch (beat) {
                 case 0:
+                    if (l == null && him.far(p) < 3.2 && (lone += dt) > 2 && !loneSaid) {
+                        loneSaid = true;
+                        him.say("You haven't got a light on you.");
+                    }
                     if (warm > THAW * .5f) {
                         him.say("Don't move it. Please.");
                         him.watches = true;

@@ -56,7 +56,7 @@ public final class Candle implements Eyes.Prop {
     private float up, shown, lean, smoke, lastHealth = -1, since, bow;
     private double wasX, wasZ, speed;
     private int told, toldMode = -1;
-    private boolean toldLit, asked;
+    private boolean toldLit, asked, setBefore;
     private final Rig rig = new Rig();
     private final Hand low = new Hand(), high = new Hand(), other = new Hand();
 
@@ -180,7 +180,7 @@ public final class Candle implements Eyes.Prop {
         if (mode == STANDS && by < 2.3 && Math.abs(y - p.posY) < 2.4) {
             say = "Take up the candle";
             then = this::take;
-        } else if (hall() && mode == AWAY) {
+        } else if (hall() && mode == AWAY && !carried()) {
             // Whoever let it out of his hands in there finds it where Runa put it.
             Places.Place d = Hoard.places().one("door high");
             if (d != null && p.getDistance(d.x, d.y, d.z) < 4) {
@@ -190,6 +190,10 @@ public final class Candle implements Eyes.Prop {
         } else if (mode == HELD && hall() && before() != null && p.getDistance(before()[0], before()[1], before()[2]) < 5.5) {
             say = "Set it down";
             then = this::stands;
+        } else if (mode == HELD && hall() && !flame.lit && Math.abs(p.posX - 565.5) < 3 && p.posZ < 150) {
+            // All the length of the hall there are coals under the floor.
+            say = "Light it at the coals";
+            then = () -> light(p);
         } else if (!flame.lit && lit != null) {
             say = "Light the Long Candle";
             then = () -> light(p);
@@ -205,10 +209,20 @@ public final class Candle implements Eyes.Prop {
                 burst(dark.x, dark.y + .2, dark.z, 16);
             };
         }
-        if (say == null) return false;
+        if (say == null) {
+            // Nobody would guess it, and it has to be known before the first wolf.
+            if (mode == HELD && flame.lit && !setBefore && since > 3 && since < 12) Glass.hint("{key.attack}  Set it down");
+            return false;
+        }
         Glass.hint("{key.hoard.talk}  " + say);
         if (pressed) then.run();
         return true;
+    }
+
+    /** Whether one of us others has it. */
+    private boolean carried() {
+        for (Theirs o : theirs.values()) if (o.mode != AWAY) return true;
+        return false;
     }
 
     private boolean borrowed(EntityPlayerSP p) {
@@ -258,6 +272,7 @@ public final class Candle implements Eyes.Prop {
             z = p.posZ;
         }
         mode = STANDS;
+        setBefore = true;
         Noises.at("step.snow", x, y, z, 1, .7f);
     }
 

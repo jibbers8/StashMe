@@ -201,6 +201,11 @@ public final class Passing {
         return Ours.TALE.flag(name);
     }
 
+    /** How far a quest has got. */
+    public static int step(String quest) {
+        return com.hoard.game.client.tale.Ours.TALE.step(quest);
+    }
+
     static float turned(float a) {
         return MathHelper.wrapAngleTo180_float(a);
     }
