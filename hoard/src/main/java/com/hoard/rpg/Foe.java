@@ -405,18 +405,18 @@ public final class Foe {
         f.does("three", 51, 56, 10).at(0, 9).often(0, 0).lunge(2).track(130).steady(200).ring(4);
         // ---- Lord Fenn, in what he drowned in
         f = add("fenn", "Lord Edric Fenn", Way.LORD, 3250, 500, 4).body(.9, 2.6, "human", "flesh").pace(1.5, 4.6, 260, 2.8).worth(200, 220).boss(4.5, 60);
-        f.does("lunge", 37, 28, 5).at(2.2, 5.6).often(3, 2).lunge(2.5).track(190).steady(90);
-        f.does("cut", 32, 26, 5).at(0, 3.2).often(3, 0).lunge(1.1).track(190).steady(90).then("backcut", .6);
-        f.does("backcut", 30, 24, 5).at(0, 3.2).often(0, 0).lunge(.9).track(160).steady(90).then("lunge", .35);
-        f.does("glide", 36, 30, 5).at(1.4, 7).often(3, 2.5).lunge(6).past(1.1).track(200).steady(90).then("swirl", .55);
-        f.does("swirl", 35, 32, 8).at(0, 3.4).often(2, 4.5).lunge(.3).about(55, 0).track(170).steady(90).then("lunge", .3);
-        f.does("wells", 34, 40, 9).at(0, 14).often(2, 13).track(200).steady(120).shot("own").red();
-        f.does("bow", 34, 40, 9).at(0, 9).often(1.2, 8).track(60).steady(200).shot("own").red();
-        f.does("haul", 32, 30, 2).at(2.6, 6).often(3, 2.4).lunge(1.2).track(170).steady(90).then("butt", .8);
-        f.does("reap", 40, 44, 9).at(0, 5).often(2, 3).lunge(.7).track(150).steady(200);
-        f.does("butt", 20, 30, 9).at(0, 2.2).often(2, 1).lunge(.8).track(240).steady(60);
-        f.does("up", 38, 46, 11).at(0, 6).often(0, 0).track(0).shot("own");
-        f.does("tide", 42, 56, 13).at(2, 20).often(0, 12).track(60).steady(200).shot("own");
+        f.does("lunge", 40, 28, 5).at(2.2, 5.6).often(3, 2).lunge(2.5).track(190).steady(90);
+        f.does("cut", 35, 26, 5).at(0, 3.2).often(3, 0).lunge(1.1).track(190).steady(90).then("backcut", .6);
+        f.does("backcut", 32, 24, 5).at(0, 3.2).often(0, 0).lunge(.9).track(160).steady(90).then("lunge", .35);
+        f.does("glide", 39, 30, 5).at(1.4, 7).often(3, 2.5).lunge(6).past(1.1).track(200).steady(90).then("swirl", .55);
+        f.does("swirl", 38, 32, 8).at(0, 3.4).often(2, 4.5).lunge(.3).about(55, 0).track(170).steady(90).then("lunge", .3);
+        f.does("wells", 37, 40, 9).at(0, 14).often(2, 13).track(200).steady(120).shot("own").red();
+        f.does("bow", 37, 40, 9).at(0, 9).often(1.2, 8).track(60).steady(200).shot("own").red();
+        f.does("haul", 35, 30, 2).at(2.6, 6).often(3, 2.4).lunge(1.2).track(170).steady(90).then("butt", .8);
+        f.does("reap", 43, 44, 9).at(0, 5).often(2, 3).lunge(.7).track(150).steady(200);
+        f.does("butt", 22, 30, 9).at(0, 2.2).often(2, 1).lunge(.8).track(240).steady(60);
+        f.does("up", 41, 46, 11).at(0, 6).often(0, 0).track(0).shot("own");
+        f.does("tide", 45, 56, 13).at(2, 20).often(0, 12).track(60).steady(200).shot("own");
         // ---- Amaranth, and those who hold the light for him
         f = add("amaranth", "Amaranth", Way.LORD, 4800, 560, 4).body(.9, 2.6, "gilded", "armour").pace(1.4, 5, 280, 3.4).worth(240, 0).boss(4.5, 60);
         f.does("stab", 46, 30, 6).at(2, 6.2).often(3, 1.6).lunge(1.5).track(180).steady(90).then("again", .45);
@@ -499,7 +499,7 @@ public final class Foe {
         f.does("roots", 20, 34, 4).at(8, 30).often(1, 10).track(60).shot("own").red();
         f.does("breath", 14, 20, 4).at(4, 11).often(1, 10).track(60).shot("own").red();
         f.does("gore", 38, 60, 14).at(0, 10).often(0, 0).track(50).red().sure(.3);
-        f = add("dirge", "Dirge, Who Keeps the Dead", Way.DRAGON, 2150, 240, 5).body(2.8, 4, "dirge", "bone").pace(2.2, 8, 110, 7).worth(500, 500).boss(5, 90);
+        f = add("dirge", "Dirge, Who Keeps the Dead", Way.DRAGON, 3000, 290, 5).body(2.8, 4, "dirge", "bone").pace(2.2, 8, 110, 7).worth(500, 500).boss(5, 90);
         f.does("bite", 31, 44, 8).at(4, 12.5).often(3, 0).track(80).keeps(14.4, 0, 0);
         f.does("wingL", 27, 38, 10).at(0, 11).often(3, 0).track(50).keeps(10.5, 1.5, -32);
         f.does("wingR", 27, 38, 10).at(0, 11).often(3, 0).track(50).keeps(10.5, 1.5, 32);
@@ -508,7 +508,7 @@ public final class Foe {
         f.does("wail", 0, 0, 0).at(0, 40).often(1, 22).track(40).shot("own").red();
         f.does("dive", 0, 0, 0).at(0, 60).often(1, 9).track(20).shot("own");
         f.does("burst", 36, 60, 12).at(0, 6).often(0, 0).track(0).shot("own");
-        f = add("kiln", "Kiln, Who Keeps the Fire", Way.DRAGON, 3000, 290, 5).body(3.6, 4.2, "kiln", "stone").pace(1.8, 6, 80, 6).worth(650, 600).boss(6, 90);
+        f = add("kiln", "Kiln, Who Keeps the Fire", Way.DRAGON, 3500, 290, 5).body(3.6, 4.2, "kiln", "stone").pace(1.8, 6, 80, 6).worth(650, 600).boss(6, 90);
         f.does("bite", 33, 46, 10).at(0, 8).often(3, 0).track(60).keeps(10.6, 0, 0);
         f.does("hammer", 40, 60, 10).at(0, 8).often(2, 5).track(50).red().ring(10).keeps(8.6, 2.6, 0).sure(.8);
         f.does("stamp", 26, 40, 9).at(0, 6).often(2, 4).track(30).red().ring(8).keeps(8.6, 2.6, 0);
