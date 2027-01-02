@@ -10,7 +10,7 @@ public class ModelTest {
         for (int fine = 1; fine <= 2; fine++)
             for (int l : new int[]{1, 62, 63, 70, 126, 300}) {
                 Model m = new Model("shaft", 16);
-                m.root("all", 0, 0, 0).box(-.5, -.5, -l / 2., 1, 1, l, (f, x, y, z, u, v, w, h) -> 0xFF000001 + z);
+                m.root("all", 0, 0, 0).box(0, 0, 0, 1, 1, l, (f, x, y, z, u, v, w, h) -> 0xFF000001 + z);
                 m.done();
                 Assert.assertTrue(m.pictureWidth >= l + 2);
                 Assert.assertEquals(m.pictureWidth * m.pictureHeight, m.picture.length);
