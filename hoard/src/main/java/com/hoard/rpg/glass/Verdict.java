@@ -16,6 +16,12 @@ final class Verdict {
     /** Seconds before anything can be answered, and how long an answer has to be held. */
     static final float THINK = 1.3f, BURNS = 1.5f;
     private static final String[] WEIGH = {"+sorrel.", "+kiln.", "+dead.", "+prince.", "+crown."};
+    /** And one among others that cannot be taken back, in the middle of an ordinary talk. */
+    static boolean grave(People.Answer a) {
+        if (a.effects != null) for (String e : a.effects) if (e.startsWith("+sup.")) return true;
+        return false;
+    }
+
     private final Canvas c;
     private final int w, h;
     private final float time, in, asked;
@@ -122,6 +128,20 @@ final class Verdict {
             }
         }
         c.pop();
+    }
+
+    /** Under such a one in an ordinary talk there is a thread, and it burns along it for as long as one holds on. */
+    static void line(Canvas c, float time, float x, float y, float wide, float k, float burnt) {
+        c.fill(x, y, wide, 1, Inks.alpha(0xFF8A7454, .25f + .5f * k));
+        if (burnt <= 0) return;
+        float b = wide * burnt;
+        c.fill(x, y - 1, b, 3, Inks.alpha(Inks.FLAME_RED, .5f));
+        c.fill(x, y, b, 1, Inks.FLAME);
+        c.fill(x + b - 1, y - 1, 3, 3, 0xFFFFF6D8);
+        for (int j = 0; j < 4; j++) {
+            float t = (time * 2.3f + j * .27f) % 1;
+            c.fill(x + b + (float) Math.sin(j * 5 + Math.floor(time * 2.3f + j * .27f) * 3) * 5 * t, y - 10 * t, 1, 1, Inks.alpha(Inks.FLAME, 1 - t));
+        }
     }
 
     void hint(boolean held) {

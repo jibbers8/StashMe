@@ -245,7 +245,7 @@ public final class Folk implements Eyes.Prop {
             }
             if (comes == 1) run(dt, p.worldObj);
             if (placed && who.does.equals("stroll")) stroll(dt, p.worldObj, t != null || far < 3.4 || motion.act != null);
-            if (who.busy()) live(dt, far);
+            if (who.busy() || does != Motion.STAND || motion.mood != Motion.STAND) live(dt, far);
             float to = home;
             if (with != null && !hushed) to = (float) Math.toDegrees(Math.atan2(x - with.x, with.z - z));
             else if ((t != null || far < (hushed ? 6.5 : 3.4)) && !down()) to = (float) Math.toDegrees(Math.atan2(-dx, dz));
@@ -263,8 +263,11 @@ public final class Folk implements Eyes.Prop {
                 up = speaks.eyes();
                 look = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw);
             }
-            if (Math.abs(look) > 75) look = speaks != null ? Math.signum(look) * 62 : 0;
-            float down = far < 9 ? (float) -Math.toDegrees(Math.atan2(up - eyes(), Math.max(.6, far))) : 0;
+            // At Lord Fenn's nobody is stared at. One is looked at, now and then, over a spoon.
+            boolean polite = t == null && speaks == null && at("seat fenn") && !Feast.stares(this);
+            if (polite) look = (float) Math.sin(m.time * .37 + m.seed) * 16;
+            if (Math.abs(look) > 75) look = speaks != null || at("seat fenn") ? Math.signum(look) * 62 : 0;
+            float down = polite ? 13 : far < 9 ? (float) -Math.toDegrees(Math.atan2(up - eyes(), Math.max(.6, far))) : 0;
             m.lookYaw += (look - m.lookYaw) * Math.min(1, dt * 5);
             m.lookPitch += (MathHelper.clamp_float(down, -35, 35) - m.lookPitch) * Math.min(1, dt * 5);
             if (m.act != null && (m.actTime += dt) >= m.act.end) {
@@ -286,6 +289,12 @@ public final class Folk implements Eyes.Prop {
                     next = at ? 2.5f + (float) Math.random() * 2 : 5 + (float) Math.random() * 9;
                     if (pace < .1f && !down() && !hushed && does != Motion.TALK) act(far <= (at ? 2.5 : 4) ? "nod" : !at && Math.random() < .4 && Roster.act(role, "rest") != null ? "rest" : "work");
                 }
+            }
+            if (who.id.startsWith("fenn.") && !at("seat fenn")) {
+                // Up here hair is hair, and whoever can breathe does.
+                m.bare = 1;
+                m.lost = com.hoard.engine.cast.Guest.BLINKS;
+                m.extra = .5f + .5f * (float) Math.sin(m.time * 1.5);
             }
             actor.at(x, y, z, yaw);
             role.pose(pose, m);
@@ -327,6 +336,7 @@ public final class Folk implements Eyes.Prop {
         Ours.listen();
         Acted.listen();
         Muster.register();
+        Feast.register();
         Ridge.register();
         Yard.register();
         Eyes.PROPS.add(f);
@@ -419,9 +429,10 @@ public final class Folk implements Eyes.Prop {
                 one.z = one.hz = one.gz = z;
                 one.y = at.y;
                 one.home = one.yaw = s.dx == 0 && s.dz == 0 ? at.yaw : (float) Math.toDegrees(Math.atan2(s.dx, -s.dz));
-                String[] to = o.with.split(" ");
+                String with = stand.with.isEmpty() ? o.with : stand.with;
+                String[] to = with.split(" ");
                 // "sit 0 -2": looking at what is there, counted from the same mark.
-                if (o.with.matches("-?[0-9.]+ -?[0-9.]+")) one.home = one.yaw = (float) Math.toDegrees(Math.atan2(s.dx - Double.parseDouble(to[0]), Double.parseDouble(to[1]) - s.dz));
+                if (with.matches("-?[0-9.]+ -?[0-9.]+")) one.home = one.yaw = (float) Math.toDegrees(Math.atan2(s.dx - Double.parseDouble(to[0]), Double.parseDouble(to[1]) - s.dz));
                 one.placed = false;
                 Places.Place door = by ? Hoard.places().one("door high") : null;
                 if (door != null) {
@@ -651,6 +662,7 @@ public final class Folk implements Eyes.Prop {
             return;
         }
         push(p);
+        Feast.tick(p);
         if (Yard.tick(p, pressed, !beset(p)) || lord(p, pressed) || Muster.asks(p, pressed)) return;
         if (beset(p)) {
             Lessons.tick(p);
@@ -754,6 +766,7 @@ public final class Folk implements Eyes.Prop {
     /** The great one we are near enough to talk to, and whether he has begun it himself since we came up to him. */
     private static One lord;
     private static int begun = -1;
+    private static boolean ended;
 
     /** One of the great ones, before he fights us or after: what he has to say he says himself when we come up to him, and on his knee he waits to be asked. */
     private static boolean followed(EntityFoe by) {
@@ -787,7 +800,11 @@ public final class Folk implements Eyes.Prop {
             return false;
         }
         if (lord == null || lord.lord.foe() != best) lord = new One(who, l);
-        boolean down = Ours.TALE.flag("down." + best.kind.id), guise = !down && Yard.passes(), first = !down && !guise && begun != best.getEntityId() && near < 5 && p.onGround && p.canEntityBeSeen(best);
+        boolean down = Ours.TALE.flag("down." + best.kind.id), guise = !down && Yard.passes(), sup = com.hoard.rpg.Guests.on(Ours.TALE) && Ours.TALE.flag("sup.asked"), done = Ours.TALE.flag("sup.done");
+        // While we look at his guests he leaves it to us to come and say so. What he has to say then is a new thing.
+        if (done && !ended) begun = -1;
+        ended = done;
+        boolean first = !down && !guise && !(sup && !done) && begun != best.getEntityId() && near < 5 && p.onGround && p.canEntityBeSeen(best);
         if (near > (down ? 3.4 : guise ? 2.6 : 6)) return false;
         // What there is between her and us is nobody else's: first whoever has come in behind us.
         if (best.kind.id.equals("orla") && !down && followed(best)) {
@@ -799,6 +816,13 @@ public final class Folk implements Eyes.Prop {
         begun = best.getEntityId();
         talk(lord);
         return true;
+    }
+
+    /** One of the great ones says something in the middle of everything else, and it stands over his head. */
+    public static void says(EntityFoe f, String words) {
+        People.Person who = People.of("lord." + f.kind.id);
+        Lords l = who == null ? null : Lords.of(f);
+        if (l != null) Mutter.says(lord != null && lord.lord.foe() == f ? lord : new One(who, l), words);
     }
 
     static void talk(One o) {

@@ -19,6 +19,21 @@ Runa Marrow | kiln.loose | sits by the hole in the roof. She sleeps there. She s
 Runa Marrow | | has had the hall floor taken up, and a garden put in. It needs no fire under it.
 Marrow | | made a hinge, and a door for it, and went up to hang them both herself.
 Lord Edric Fenn | | is at the bottom of his lake, and nobody has asked him for anything since.
+Lady Ottoline | sup.is.aunt sup.right | stayed to supper.
+Lady Ottoline | sup.is.aunt sup.friend | has taken a house by the lake. She does not say why. She has one chair put out, by the water.
+Doctor Hobday | sup.is.tides sup.right | stayed to supper.
+Doctor Hobday | sup.is.tides sup.friend | has written to say that high water will be on Thursday. It was on Thursday.
+Miss Loveday Marsh | sup.is.bride sup.right | stayed to supper.
+Miss Loveday Marsh | sup.is.bride sup.friend | has sold the veil. She got a boat for it.
+Mr. Purslow | sup.is.steward sup.right | stayed to supper.
+Mr. Purslow | sup.is.steward sup.friend | has a room over the inn. He lays the table there for one, and then he sits down at it himself.
+Captain Wade | sup.is.captain sup.right | stayed to supper.
+Captain Wade | sup.is.captain sup.friend | saw eleven men off along the planks, by name, and then did not know where to put his hands.
+Mother Corrie | sup.is.pedlar sup.right | stayed to supper.
+Mother Corrie | sup.is.pedlar sup.friend | is two valleys off by now. So are the spoons.
+Jem Tarry | sup.is.fiddler sup.right | stayed to supper.
+Jem Tarry | sup.is.fiddler sup.friend | has made a tune out of it. He says that it is a slow one, and then that it isn't.
+The seventh guest | sup.nobody !sup.friend | got up when Lord Fenn did, and was home before it was light. Nobody has said who it was.
 Annis | | has a new fence. It leans. She will not have it touched.
 Wenna | | got to the end of the tune.
 Ambrose Tull | done:letter | climbed the stairs.

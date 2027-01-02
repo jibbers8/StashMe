@@ -46,7 +46,7 @@ public class WordsTest {
             for (People.Say s : p.says) for (int i = 0; i < s.nodes.size(); i++) {
                 People.Node n = s.nodes.get(i);
                 if (n.effects != null) l.put(s.id + " " + i, n.effects);
-                if (n.answers != null) for (People.Answer a : n.answers) l.put(s.id + " " + a.words, a.effects);
+                if (n.answers != null) for (People.Answer a : n.answers) l.put(s.id + " " + a.words + " " + a.when.words, a.effects);
             }
             for (int i = 0; i < p.small.size(); i++) l.put(p.id + " by the way " + i, p.small.get(i).after);
         }
@@ -109,6 +109,9 @@ public class WordsTest {
         // Done in the captain's yard: game.foe.Inside.
         raised.add("hold.in");
         for (Garrison.Errand e : Garrison.errands()) raised.add(e.flag());
+        // Dealt at Lord Fenn's table.
+        raised.addAll(Arrays.asList("sup.set", "sup.rude"));
+        for (String w : Guests.ALL) raised.addAll(Arrays.asList("sup.is." + w, "sup.knows." + w));
         for (int i = 1; i <= 10; i++) raised.add("hearth." + i);
         for (Map.Entry<String, When> o : whens().entrySet()) for (String[] n : o.getValue().names()) {
             String kind = n[1], name = n[2], who = o.getKey() + ": " + o.getValue().words;

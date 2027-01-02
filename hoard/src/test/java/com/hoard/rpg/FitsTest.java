@@ -333,7 +333,8 @@ public class FitsTest {
 
         @Override
         public boolean flag(String name) {
-            return true;
+            // Nothing anybody does goes both well and badly.
+            return !name.equals("sup.wrong") && !name.equals("sup.nobody");
         }
 
         @Override

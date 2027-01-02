@@ -191,6 +191,7 @@ public final class Foes {
             }
         });
         // Our dragon's teeth, its breath and its feet. It lives with whoever it belongs to, and says what it has got hold of.
+        Wire.onServer("supper", (p, t) -> Fenn.rude(p));
         Wire.onServer("pup", new Wire.ToServer() {
             @Override
             public void got(EntityPlayerMP from, NBTTagCompound t) {

@@ -28,6 +28,11 @@ public final class Heard {
         return new Heard(who, "", says);
     }
 
+    /** Something that is said once, and by nobody else. */
+    public Heard(String words) {
+        this("", "", words);
+    }
+
     public static synchronized List<Heard> all() {
         if (all != null) return all;
         List<Heard> l = new ArrayList<Heard>();

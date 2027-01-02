@@ -362,6 +362,7 @@ public final class Air {
     }
 
     private static void alive(String region, Entity e, boolean roofed) {
+        if (region.equals("feast")) return;
         String name = "life." + (spring && (region.equals("vale") || region.equals("wood")) ? "spring" : region);
         boolean deep = region.equals("cave") || region.equals("cathedral");
         double way = R.nextDouble() * Math.PI * 2, far = 5 + R.nextDouble() * 5;
