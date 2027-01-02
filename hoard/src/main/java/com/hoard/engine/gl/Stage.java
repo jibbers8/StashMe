@@ -30,6 +30,8 @@ public final class Stage {
     public float fires;
     /** How far every flame in the land is held down, 0 to 1: at 1 they lie low and blue and give next to no light. Back to 0 with every frame. */
     public float hush;
+    /** How far the eye is down in water that is not the country's: 0 to 1, and back to 0 with every frame. Green and dim, but one sees across a hall. */
+    public float deep;
     /** What somebody who arranges this evening may do to the light and the air of a place. */
     public final Mood mood = new Mood();
 
@@ -321,6 +323,7 @@ public final class Stage {
 
     public void clear() {
         hush = 0;
+        deep = 0;
         mood.clear();
         actors.clear();
         hands.clear();

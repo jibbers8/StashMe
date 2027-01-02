@@ -127,8 +127,10 @@ public final class Scene {
     public static synchronized Scene of(String s) {
         Scene c = BY.get(s);
         if (c == null) {
-            boolean named = s.matches("[a-z0-9.]+");
-            BY.put(s, c = new Scene(named ? s : "", named ? cut(String.join("\n", Texts.read("scenes/" + s))) : cut(s)));
+            boolean named = s.matches("[a-z0-9]+(\\.[a-z0-9]+)+( [a-z0-9.]+)?|[a-z0-9]+");
+            String[] w = s.split(" ");
+            // "after.guest fenn.aunt": the same scene for several people, who are "somebody" in it.
+            BY.put(s, c = new Scene(named ? s : "", cut(!named ? s : w.length < 2 ? String.join("\n", Texts.read("scenes/" + s)) : String.join("\n", Texts.read("scenes/" + w[0])).replace("somebody", w[1]))));
         }
         return c;
     }

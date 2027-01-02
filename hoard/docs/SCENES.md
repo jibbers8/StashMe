@@ -7,6 +7,7 @@ A scene is a few lines of text: who stands where, what the eye sees, light, sile
 - **On the client** (package `game.client.tale`): `Acted.play("hald.rise")`. Seen by us alone, changes nothing.
 - What is between the quotes is a file, `words/scenes/hald.rise.txt`; or, if there is more than one word, the scene itself: `Scenes.play(p, "shot face hald for 2; say hald \"Sit down.\"; title hald")`. Lines or semicolons, it is all the same.
 - In the driver: `scene hald.rise` (or the words), and `film` before it. Space held hurries any scene, so nothing that matters may happen in one: put that into the Runnable.
+- `after.guest fenn.aunt` is the file `after.guest` with `fenn.aunt` wherever it says `somebody`: one scene for several people.
 - One file to a scene, so that two people never edit the same one. `SceneTest` reads them all.
 
 Each line happens when the one before it is done. `for 2` at its end is how long the next one waits; without it a line takes no time (`say` takes as long as it takes to read, `title` and `word` 4.5 s, unless `for` says otherwise: `title hald for 0` goes on at once and stands there meanwhile). `within 3` in its place takes the three seconds as well, but nobody waits for it: two who walk side by side.

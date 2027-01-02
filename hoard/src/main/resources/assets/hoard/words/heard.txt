@@ -33,6 +33,15 @@ reeve        | freed.dirge      | Four hundred and six. Nobody's *extra*.
 townsman 3   | sorrel.spared siege<2 | There's a captain on that hook again. Nobody knows where to *look*.
 townsman 3   | sorrel.hanged    | There's a hat on the gatepost. Nobody has said to take it down.
 townsman 3   | dead.sworn siege<2 | They relieved me at six. (still) They were very polite. I could see the wall through them.
+innkeep      | sup.right sup.is.aunt felled.fenn | There was a coachman in, asking for a lady with a fan. I said she'd be along.
+townswoman 2 | sup.right sup.is.bride felled.fenn | There's a mother at the gate with a supper kept warm. Her girl was to be back by now.
+townsman 3   | sup.right sup.is.captain felled.fenn | Eleven men at the gate, asking after their captain. I said, wasn't he with you? (still) They went quiet.
+innkeep      | sup.right sup.is.fiddler felled.fenn | Jem's not been in to play since Monday. He's left his *other* hat.
+townswoman 1 | sup.right sup.is.pedlar felled.fenn | That pedlar owes me four candles. It's not like her, not to come back and owe me more.
+townsman 1   | sup.right sup.is.steward felled.fenn | It's Mr. Purslow's evening off. I keep his stool for him. He's not come for it.
+townsman 2   | sup.right sup.is.tides felled.fenn | Old Hobday said he'd be back by Thursday. He's never been out by more than two days.
+innkeep      | sup.wrong felled.fenn !freed.dirge | There's somebody wet at the back table. They say that you were *personal*.
+townsman 3   | sup.nobody !sup.friend felled.fenn | Somebody came in from the Sallows, wet to the hat, and asked me what day it was. I didn't like to guess.
 townsman 3   | done:siege       | I would've shut it, if she had asked me. She told me to go and get warm.
 townswoman 4 | done:siege       | I keep baking one too many. She used to come by for it. I never knew her *name* was Dame.
 townsman 1   | sorrel.spared done:coat | Sorrel's lot had my wheelbarrow, and all. They brought it *back*. It had been mended.

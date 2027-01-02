@@ -51,6 +51,8 @@ public class StuckTest {
             dice = new Random(seed);
             tale.hands = this;
             tale.begin("road");
+            for (String f : Guests.deal(dice)) tale.raise(f);
+            tale.raise("sup.set");
         }
 
         @Override

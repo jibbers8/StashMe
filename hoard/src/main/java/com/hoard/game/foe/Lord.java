@@ -148,7 +148,7 @@ abstract class Lord extends Mind {
     private boolean shown;
 
     /** He gets up with everybody looking, the first time; whoever has seen that is spared it. His scene is words/scenes/<name>.rise. */
-    private void rise(EntityPlayerMP p) {
+    final void rise(EntityPlayerMP p) {
         if (shown) return;
         String seen = "rose." + me.kind.id;
         if (Seats.page(p).getBoolean(seen) || !com.hoard.game.Scenes.has(me.kind.id + ".rise")) {

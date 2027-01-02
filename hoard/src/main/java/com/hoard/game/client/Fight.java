@@ -1633,6 +1633,16 @@ public final class Fight {
         if (aloud) Noises.arm(weapon().id, "draw", 0, .8f, 1);
     }
 
+    /** As if we had thought of it ourselves. */
+    void arms(boolean out) {
+        if (out) drawn(true);
+        else if (!put && move == null && !drawing && !guard && swap < 0) {
+            put = true;
+            inspect = -1;
+            Noises.near("ui.equip", .5f, .8f);
+        }
+    }
+
     void swap(int to) {
         boolean wished = wish >= 0;
         wish = -1;

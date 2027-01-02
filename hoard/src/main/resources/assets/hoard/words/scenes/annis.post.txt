@@ -1,7 +1,7 @@
 / Two blows, and then a look along it.
 at door fenn -4 -6.4
 cast annis at -.7 0 facing 3 .2
-cast me as us at .7 -1.5 facing .6 -.2
+cast me as us at .2 -1.5 facing .6 -.2
 mood me cower
 act annis work
 cam -2.2 -2.9 1.6 -> .2 -.3 1 fov 44
