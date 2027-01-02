@@ -48,6 +48,8 @@ import java.util.Map;
 public final class Feud implements Eyes.Prop {
     /** As far as anybody is drawn; as far as their lamp is. */
     private static final double FAR = 170, LAMP = 260;
+    /** Whoever is as near as this is real, or is not there. */
+    private static final double CLOSE = 52;
     private static final Feud I = new Feud();
     private final Minecraft mc = Minecraft.getMinecraft();
     private final Quarrel q = new Quarrel(0);
@@ -227,7 +229,7 @@ public final class Feud implements Eyes.Prop {
             this.p = p;
             men = new Figure[p.errand.men];
             here = new float[men.length];
-            java.util.Arrays.fill(here, 1);
+            java.util.Arrays.fill(here, -1);
         }
 
         private double target() {
@@ -262,8 +264,9 @@ public final class Feud implements Eyes.Prop {
             for (int i = 0; i < men.length; i++) {
                 p.place(i, b);
                 Entity e = i < real.length && real[i] >= 0 ? world.getEntityByID(real[i]) : null;
-                boolean gap = i < real.length && real[i] < 0 || i >= p.men && real.length == 0;
+                boolean gap = i < real.length && real[i] < 0 || real.length == 0 && (i >= p.men || far < CLOSE);
                 // The one that is drawn goes as the real one comes, and the other way about.
+                if (here[i] < 0) here[i] = e != null || gap ? 0 : 1;
                 here[i] = Math.max(0, Math.min(1, here[i] + (e != null || gap ? -dt : dt) / .8f));
                 p.spot(at, b[0], b[1] + verge, a);
                 if (i == 0) first = e != null ? new double[]{e.posX, e.posY, e.posZ, e.rotationYaw} : gap ? null : a.clone();
@@ -372,7 +375,7 @@ public final class Feud implements Eyes.Prop {
         final Figure fire, men[] = new Figure[3];
         final Banners.Pole pole = new Banners.Pole(6.4f);
         int[] real = {};
-        final float[] here = {1, 1, 1};
+        final float[] here = {-1, -1, -1};
         House up;
         float change, smoke;
         boolean first = true, met;
@@ -415,7 +418,8 @@ public final class Feud implements Eyes.Prop {
             fire.show(s, far, gone(far));
             for (int i = 0; i < 3; i++) {
                 Entity e = i < real.length && real[i] >= 0 ? world.getEntityByID(real[i]) : null;
-                boolean gap = now == null || (real.length > 0 ? i >= real.length || real[i] < 0 : i >= q.guard(h));
+                boolean gap = now == null || (real.length > 0 ? i >= real.length || real[i] < 0 : i >= q.guard(h) || far < CLOSE);
+                if (here[i] < 0) here[i] = e != null || gap ? 0 : 1;
                 here[i] = Math.max(0, Math.min(1, here[i] + (e != null || gap ? -dt : dt) / .8f));
                 if (here[i] <= 0) continue;
                 String kind = Parties.kind(q.has(h), i);

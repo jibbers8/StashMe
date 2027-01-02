@@ -90,6 +90,8 @@ public final class Parties {
     /** Whose party is over, and whose holding is somebody else's: they are taken over by whatever comes next of their house, or go when nobody looks. */
     private final List<Crew> loose = new ArrayList<Crew>();
     private final List<EntityFoe> strays = new ArrayList<EntityFoe>();
+    /** How far off we were from each holding half a second ago: whoever is suddenly there has not been looking. */
+    private final double[] seen = new double[Hold.values().length];
     private int ticks;
     private String sent = "";
 
@@ -97,6 +99,7 @@ public final class Parties {
         this.w = w;
         q = new Quarrel(w.getSeed() ^ 0x51A3D0L);
         q.read(Country.page(p, PAGE).getString("as"));
+        java.util.Arrays.fill(seen, 1e9);
     }
 
     static void register() {
@@ -204,11 +207,10 @@ public final class Parties {
     }
 
     private EntityFoe put(Crew c, int i, double x, double y, double z, double yaw, boolean hostile) {
-        EntityFoe f = Foes.put(w, kind(c.house, i), x, y + 1.5, z, TAG);
+        EntityFoe f = Foes.put(w, kind(c.house, i), x, y + 1.5, z, TAG, !hostile);
         f.rotationYaw = f.rotationYawHead = f.renderYawOffset = (float) yaw;
         f.side(TAG + "." + c.house.name());
         f.among = AMONG;
-        if (!hostile) f.atPeace();
         c.men.add(f);
         return f;
     }
@@ -430,6 +432,8 @@ public final class Parties {
         Crew c = posts.get(h);
         double near = far(h.x(), h.z());
         if (c == null) {
+            double was = seen[h.ordinal()];
+            seen[h.ordinal()] = near;
             if (near > NEAR || q.guard(h) <= 0 || Quarrel.hush(f) || busy() || Holds.fallen(q.has(h), f)) return;
             c = idle(q.has(h), h.x(), h.z());
             if (c == null) c = new Crew(q.has(h));
@@ -438,12 +442,13 @@ public final class Parties {
             if (c.men.isEmpty()) c.foes = q.regard(c.house) <= -2;
             for (int i = c.men.size(); i < q.guard(h); i++) {
                 // Whoever comes to make up their number comes when nobody looks.
-                if (i > 0 && near < 30) break;
+                if (i > 0 && near < 30 && was < NEAR) break;
                 double[] s = stand(h, i);
                 put(c, i, s[0], s[1], s[2], s[3], q.regard(c.house) <= -2);
             }
             posts.put(h, c);
         }
+        seen[h.ordinal()] = near;
         if (near > FAR) {
             q.left(h, c.living());
             away(c);
