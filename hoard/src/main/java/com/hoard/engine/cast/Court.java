@@ -35,7 +35,7 @@ final class Court {
 
     /** Chancellor Pell: long, thin, bald and buttoned to the chin, and every ring of keys there is. One would buy nothing from him. */
     private static Person pell() {
-        Person p = new Person("pell", Person.PALE);
+        Person p = new Person("pell", 0xD2AC8A);
         Coat black = cloth(ramp(0x2A2A34)), blue = cloth(ramp(0x1F2F5E)), ink = Coat.flat(ramp(0x23222A));
         p.poise = -.9f;
         p.restless = .3f;
@@ -48,7 +48,7 @@ final class Court {
         keys.box(-1.5, -2, 0, 3, 3, 1, BRASS.on(NORTH, 1, 1, "_")).box(-2, -6, 0, 1, 4, 1, 0, 0, 8, STEEL).box(-.5, -7, .2, 1, 5, 1, STEEL.shade(-1)).box(1, -6, 0, 1, 4, 1, 0, 0, -10, BRASS);
         p.both("fore", b -> b.over(-1.5, -5, -1.5, 3, 1, 3, .5, LINEN.shade(1)));
         p.model.get("handR").over(-1.5, -2, -1.5, 3, 1, 3, .1, ink);
-        p.face(0x6A7A7E, 0x8A867E, 3, 1, 4).hair(GREY, 3, "........", "3______3").headBone.over(-4, 7, -4, 8, 2, 8, -.3, p.skin.shade(1));
+        p.face(0x6A7A7E, 0x8A867E, Person.DRY, 1, 4).hair(GREY, 3, "........", "3______3").headBone.over(-4, 7, -4, 8, 2, 8, -.3, p.skin.shade(1));
         p.headBone.box(-4.7, 1, -2, 1, 4, 4, GREY).box(3.7, 1, -2, 1, 4, 4, GREY).box(-1, -1.4, -4.6, 2, 3, 1, GREY.shade(1));
         // An account book that is never further off than his elbow, and something to cross out with.
         Model.Bone book = p.model.get("handL").bone("accounts", 0, 0, 0);
@@ -94,7 +94,7 @@ final class Court {
         p.restless = .3f;
         p.shape(12.5, 8, 10, 5, 4, .9).legs(4, hose, DARK, 5).top(mail, hose).sleeves(lining, false).gown(lining.bottom(1, red).torn(1), 9).belt(LEATHER, 0x8E959E);
         p.chestBone.over(-4, 0, -2.5, 8, 11, 5, .5, lining.on(NORTH, 2, 1, "r..r", "r..r", "r..r", "r..r", "r..r").ink("r", 0x7A2F2A)).over(-4, 8, -2.5, 8, 3, 5, .8, cloth(ramp(0xA04A26)));
-        p.face(0x4A4030, 0x8A867E, 3, 2, 2).hair(GREY, 4, "33333333", "3______3").headBone.over(-4, 5.4, -4.5, 8, 3, 8, .5, leather(ramp(0x54402F))).box(-4.6, 2, -3.4, 1, 4, 1, GREY);
+        p.face(0x4A4030, 0x8A867E, Person.STERN, 2, 2).hair(GREY, 4, "33333333", "3______3").headBone.over(-4, 5.4, -4.5, 8, 3, 8, .5, leather(ramp(0x54402F))).box(-4.6, 2, -3.4, 1, 4, 1, GREY);
         p.headBone.box(1.4, .4, -4.72, 1, 4, 1, 0, 0, 18, Coat.flat(ramp(0xB0705C)));
         p.chestBone.box(3, 1, 2.6, 3, 11, 3, 12, 0, 16, LEATHER).box(3.4, 11.6, 4.8, 2, 2, 1, 12, 0, 16, cloth(ramp(0x4A74B8)));
         Model.Bone s = p.model.get("handR").bone("spear", 0, 0, 0);
@@ -168,7 +168,7 @@ final class Court {
         p.legs(3, cream, wine, 3).top(cream, cream).sleeves(man ? wine : cream, false).gown((man ? cream : wine).bottom(1, gold), man ? 10 : 9);
         p.chestBone.over(-p.w / 2.0, 0, -2, p.w, 10, 4, .4, (man ? cream : wine).on(NORTH, p.w / 2 - 1, 0, "gg", "gg", "gg", "gg", "gg", "gg", "gg", "gg").ink("g", GILT)).over(-p.w / 2.0, 9, -2, p.w, 1, 4, .8, gold);
         p.both("fore", b -> b.over(-1.5, -4, -1.5, 3, 1, 3, .5, gold));
-        p.face(n % 2 == 0 ? 0x5E4A34 : 0x46667E, old == 3 ? 0x98948C : 0x3E2E24, old, man ? 2 : 1, 2).set(1, 1, 6);
+        p.face(n % 2 == 0 ? 0x5E4A34 : 0x46667E, old == 3 ? 0x98948C : 0x3E2E24, old < 3 ? old : man ? n % 2 == 0 ? Person.DRY : Person.MERRY : n % 2 == 0 ? Person.FINE : Person.WORN, man ? 2 : 1, 2).set(1, 1, 6);
         if (man) p.hair(hair, 3, old == 3 ? "3______3" : "33333333", "3______3");
         else p.hair(hair, 6, "33333333", "3_3333_3", "2______2").tresses(hair, 6, 5);
         gilt(p, n % 2 == 0 ? 1 : -1);

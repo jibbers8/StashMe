@@ -128,7 +128,7 @@ public final class People {
         q.chestBone.over(-5, -3, -3.5, 10, 9, 7, .3, check.torn(1)).over(-5.5, 3, -4, 11, 5, 8, .2, blue.bottom(1, cloth(ramp(0xD8C27A))).on(NORTH, 5, 0, "3", "3", "3", "3", "3")).over(-4.5, 7, -3.5, 9, 3, 7, .85, fur(ramp(0x6A4A38, .8)));
         // Dark, that collar: under white hair a white one was taken for a beard.
         q.chestBone.over(-4, 9, 0, 8, 3, 4, .5, fur(ramp(0x6A4A38, .8)));
-        q.face(0x3E6A8A, 0xB8B0A6, 3, 1, 2);
+        q.face(0x3E6A8A, 0xA89E92, Person.FINE, 1, 2);
         q.hair(WHITE, 4, "........", ".3____3.", "3______3").headBone.box(-3, 5, 3, 6, 5, 4, WHITE).box(-2, 9, 2.6, 4, 2, 4, WHITE.shade(1));
         crown(q.headBone, 8, 4, BRASS.shade(1), 0xC23A3A);
         q.stand(q.at(1.6, 4.4, -5.4, 60, 10, 0, 0), q.at(-1.6, 3.8, -5, -60, 10, 0, 0), 0);
@@ -156,7 +156,7 @@ public final class People {
         Coat scarf = cloth(ramp(0xA8482E)).band(2, 1, cloth(ramp(0xD8B25A)));
         p.chestBone.over(-3.5, 9.4, -2.5, 7, 3, 5, .7, scarf).box(1, 3, -4, 2, 7, 1, scarf.torn(1));
         p.chestBone.box(-3.4, .2, -3.8, 3, 4, 1, LEATHER).box(-3, 3.4, -3.9, 1, 3, 1, LINEN).box(-1.6, 3.6, -3.9, 1, 2, 1, BRASS);
-        p.face(0x4A7A8A, 0xD6D2C6, 3, 2, 3);
+        p.face(0x4A7A8A, 0xD6D2C6, Person.MERRY, 2, 3);
         p.hair(WHITE, 7, "........", "3______3", "3______3", "3______3").beard(WHITE, 5, 8, true);
         p.headBone.box(-4.7, 4, -5.6, 1, 1, 4, BRASS);
         // The hat: a brim, and then three goes at a cone.
@@ -354,7 +354,7 @@ public final class People {
         p.both("arm", b -> b.over(-2, 0, -2, 4, 2, 4, .6, STEEL).over(-2, -2, -2, 4, 2, 4, .35, STEEL.shade(-1)));
         if (n == 2) p.face(0x4A6A7A, 0xB08A48, 1, 1, 2).set(1, 0, 8).freckles();
         else if (n == 3) p.face(0x2A1A12, 0x2C2523, 2, 3, 2).set(0, 0, -6).beard(BLACK, 6, 2, true);
-        else if (n == 4) p.face(0x5E7A80, 0xC8C2B4, 3, 2, 3).set(-1, -1, 4).beard(WHITE, 4, 4, false);
+        else if (n == 4) p.face(0x5E7A80, 0xC8C2B4, Person.STERN, 2, 3).set(-1, -1, -5).beard(WHITE, 4, 4, false);
         else if (n == 5) p.face(0x46667E, 0x98948C, 2, 2, 3).set(-1, -1, 6);
         else p.face(0x3E3020, 0x6B4028, 2, 2, 2).headBone.box(-3, 1.8, -5.9, 6, 1, 1, CHESTNUT);
         if (n != 2) p.headBone.over(-4, 1, -2, 8, 5, 6, .4, mail);
@@ -374,13 +374,13 @@ public final class People {
 
     /** Dame Orla. She has put her sword down, and it was heavier than it looked. */
     private static Role orla() {
-        Person p = new Person("townswoman 3", Person.PALE);
+        Person p = new Person("townswoman 3", 0xBE8A68);
         Coat blue = cloth(ramp(0x5E6E84)), mail = Coat.mail(ramp(0x7E848C));
         p.restless = .4f;
         p.shape(12.5, 8, 10, 4, 3, 1.8).legs(3, blue, LEATHER, 5).top(blue, blue).sleeves(blue, false).gown(blue.bottom(1, LINEN), 11);
         p.chestBone.over(-4, 6, -2, 8, 4, 4, .5, mail.torn(1)).over(-4.5, 1, -2.5, 9, 9, 5, .45, fur(ramp(0x7A6A54)).on(NORTH, 2, 0, "_____", "_____", "_____", "_____", "_____", "_____", "_____", "_____", "_____").torn(2));
         p.model.get("armR").over(-1.5, -.5, -1.5, 3, 3, 3, .7, STEEL.patches(6, true, Coat.flat(ramp(0x83492C))));
-        p.face(0x46667E, 0x98948C, 3, 1, 3).hair(WHITE, 5, "33333333", "3______3", "3______3").headBone.box(3, 1, -4.72, 1, 5, 1, Coat.flat(ramp(0xB87A66)));
+        p.face(0x8AA0A8, 0x8A8680, Person.KEEN, 1, 3).hair(WHITE, 5, "33333333", "3______3", "3______3").headBone.box(3, 1, -4.72, 1, 5, 1, Coat.flat(ramp(0xB87A66)));
         Model.Bone plait = p.headBone.bone("tress", 0, 4, 4).joined();
         for (int i = 0; i < 4; i++) plait.over(-1, -2 - i * 3, -.5, 2, 3, 2, i % 2 == 0 ? .2 : -.05, WHITE.shade(-i % 2));
         // Her stick was a lance.
@@ -421,7 +421,7 @@ public final class People {
         p.shape(14.5, 7, 12, 5, 3, 1.2).legs(3, DARK, DARK, 6).top(oil.on(NORTH, 3, 0, "0", "b", "0", "0", "b", "0", "0", "b").ink("b", 0xB8A070), oil).sleeves(oil, false).gown(wet.torn(1), 13).belt(Coat.mail(ramp(0x9A8A62)), 0x9A8A62);
         // Two capes and a collar turned up.
         p.chestBone.over(-5, 7, -3, 10, 4, 6, .6, oil.torn(1)).over(-4.5, 9.4, -3, 9, 3, 6, .5, oil.shade(1).on(NORTH, 2, 0, "_____", "_____", ".___."));
-        p.face(0x5E7A80, 0x98948C, 3, 2, 3).beard(GREY, 7, 4, true);
+        p.face(0x5E7A80, 0x98948C, Person.WEATHERED, 2, 3).beard(GREY, 7, 4, true);
         p.headBone.over(-4, 6, -4.5, 8, 3, 8, .5, oil).over(-6, 6, -7, 12, 1, 13, .1, oil.shade(1)).over(-4, 1, 1, 8, 5, 3, .4, GREY);
         p.headBone.box(-6, 5, 4, 12, 1, 4, 24, 0, 0, oil);
         Model.Bone s = p.model.get("handR").bone("pole", 0, 0, 0);
@@ -444,8 +444,8 @@ public final class People {
         p.restless = .35f;
         p.shape(12.5, 8, 10, 5, 3, 1.4).legs(3, black, DARK, 4).top(black, black).sleeves(black, false).gown(black.bottom(3, cloth(ramp(0x4E4A3A))), 11).belt(Coat.mail(ramp(0x9A8A62)), 0xBC8C3A);
         p.chestBone.over(-4.5, 6, -2.5, 9, 4, 5, .5, white.torn(1)).box(-1, 3, -3.6, 2, 3, 1, BRASS).box(-2, 4, -3.6, 4, 1, 1, BRASS);
-        p.face(0x2A1A12, 0x98948C, 3, 2, 2);
-        p.headBone.over(-4, 5.4, -4.5, 8, 3, 8, .35, white).over(-4, 0, -2, 8, 6, 6, .35, white);
+        p.face(0x2A1A12, 0x98948C, Person.WORN, 2, 2);
+        p.headBone.over(-4, 6.4, -4.5, 8, 2, 8, .35, white).over(-4, 0, -2, 8, 6, 6, .35, white);
         Model.Bone v = p.headBone.bone("tress", 0, 8.4, 0).joined();
         v.over(-4.5, -1, -4.5, 9, 1, 9, .3, black).over(-4.5, -13, 3.6, 9, 13, 1, .3, black.torn(1)).over(-5.4, -9, -2, 1, 9, 6, .1, black.torn(1)).over(4.4, -9, -2, 1, 9, 6, .1, black.torn(1));
         Model.Bone s = p.model.get("handR").bone("spade", 0, 0, 0);
@@ -489,7 +489,7 @@ public final class People {
         p.shape(9.5, 8, 9, 5, 3, 2.4).legs(3, skirt, LEATHER, 2).top(LINEN, skirt).sleeves(LINEN, false).gown(skirt.bottom(1, cloth(ramp(0xC48A3A))).torn(1), 8);
         p.chestBone.over(-5, 3, -3, 10, 7, 6, .5, shawl.torn(2)).over(-2, 1, -4, 4, 3, 1, 0, shawl.torn(1));
         p.face(0x3E5A4A, 0xB8B0A6, 3, 2, 3);
-        p.headBone.box(-1, 1.6, -6.6, 1, 1, 1, p.skin.shade(1));
+        p.headBone.box(-.9, 2.4, -6.6, 1, 1, 1, p.skin.shade(1));
         p.headBone.over(-4, 5, -4.5, 8, 4, 8, .5, cloth(ramp(0xB8742E)).on(NORTH, 1, 2, "1.1.1.")).over(-4, 1, -1, 8, 5, 5, .45, cloth(ramp(0xB8742E)).shade(-1)).box(-1, .2, 3.6, 3, 3, 2, 0, 0, 20, cloth(ramp(0xB8742E)));
         p.headBone.box(-4.4, 4, -4.8, 2, 3, 1, WHITE).box(2.4, 4, -4.8, 2, 3, 1, WHITE).box(4.2, .4, -1, 1, 2, 1, BRASS).box(-5.2, .4, -1, 1, 2, 1, BRASS);
         Model.Bone c = p.model.get("handL").bone("cards", 0, 0, 0);
@@ -507,7 +507,7 @@ public final class People {
         p.hunch = 10;
         p.shape(11.5, 8, 10, 5, 3, 2.4).legs(3, cloth(ramp(0x4E4A44)), DARK, 6).top(navy, navy).sleeves(oil, false).gown(oil.bottom(2, oil.shade(-1)), 9);
         p.chestBone.over(-4, 0, -2.5, 8, 10, 5, .5, oil.on(NORTH, 3, 0, "0_0", "0_0", "0_0", "0_0", "0_0", "0b0", "0.0", "0b0", "0.0", "0b0").ink("b", 0xD8C8A0)).over(-4.5, 8.4, -3, 9, 2, 6, .4, oil.shade(1).open());
-        p.face(0x5E92A8, 0xE8E4D8, 3, 2, 3).beard(WHITE, 8, 6, true);
+        p.face(0x5E92A8, 0xE8E4D8, Person.WEATHERED, 2, 3).beard(WHITE, 8, 6, true);
         // A sou'wester, long behind.
         p.headBone.over(-4, 5.8, -4.5, 8, 3, 8, .5, oil).over(-5, 5.8, -6, 10, 1, 10, .15, oil.shade(1)).box(-5, 3.6, 3.4, 10, 1, 6, 28, 0, 0, oil).over(-3, 9, -3.5, 6, 1, 6, .2, oil.shade(1));
         Model.Bone l = p.model.get("handL").bone("lantern", 0, -1, 0);
@@ -610,6 +610,7 @@ public final class People {
     // ---- everybody else
 
     private static final int[] WOOLS = {0x7A4A38, 0x5E6E4A, 0x4E6478, 0x8A6E3E, 0x6E4A5E, 0x7A7468, 0x9A5A34, 0x4A6A66}, FLESHES = {Person.FAIR, Person.TAN, Person.PALE, Person.BROWN, Person.DARK_SKIN, Person.FAIR, Person.BROWN, Person.PALE};
+    private static final int[] OLDS = {Person.WEATHERED, Person.MERRY, Person.WORN, Person.STERN, Person.DRY};
     private static final int[] EYES = {0x4A3A2A, 0x3E5A6A, 0x4A5E3A, 0x2E221A};
     private static final Coat[] HAIRS = {CHESTNUT, MOUSE, GINGER, BLACK, STRAW, GREY};
     private static final int[] BROWS = {0x6B4028, 0x7C6650, 0xA8562A, 0x35302F, 0xB08A48, 0x98948C};
@@ -632,7 +633,7 @@ public final class People {
         p.top(LINEN, hose).sleeves(i % 3 == 1 ? LINEN : coat, i % 3 == 1).belt(DARK, 0xBC8C3A);
         if (fisher) p.chestBone.over(-w / 2.0, 0, -d / 2.0, w, 10, d, .35, Coat.mail(ramp(0x4E6478)).band(8, 1, cloth(ramp(0xD8C8A0))));
         else p.chestBone.over(-w / 2.0, -2, -d / 2.0, w, 12, d, .4, coat.on(NORTH, w / 2 - 1, 0, "__", "__", "__", "__", "b_", "..", "b.", "..", "b.").ink("b", 0xBC8C3A));
-        p.face(EYES[i % 4], BROWS[hair], old ? 3 : i % 3 == 0 ? 2 : 1, 1 + i % 2, 2 + i % 2);
+        p.face(EYES[i % 4], BROWS[hair], old ? OLDS[i / 4 % OLDS.length] : i % 3 == 0 ? 2 : 1, 1 + i % 2, 2 + i % 2);
         Coat h = HAIRS[hair];
         switch (i % 4) {
             case 0:
@@ -743,7 +744,7 @@ public final class People {
                 p.poise = -.4f;
                 p.shape(11, 7, 9, 4, 3, 2).legs(3, hose, LEATHER, 2).top(LINEN, hose).sleeves(cloth(ramp(0x6A4A42)), false).thumbs();
                 p.chestBone.over(-4.5, 1, -2.5, 9, 7, 5, .7, wool.on(NORTH, 3, 0, "...", "._.", "._.", "___", "___", "___", "___").torn(1)).over(-3.5, 7.4, -2, 7, 2, 4, .9, wool.shade(1));
-                p.face(0x3E5A6A, 0xC8C2B4, 3, 3, 2).set(-1, -1, 10);
+                p.face(0x3E5A6A, 0xC8C2B4, Person.WORN, 3, 2).set(-1, -1, 14);
                 p.headBone.over(-4, 2, -1, 8, 4, 5, .4, WHITE).box(-3, 0, -5.8, 1, 2, 1, WHITE).box(2, 0, -5.8, 1, 2, 1, WHITE).box(-2.5, 1.9, -5.7, 5, 1, 1, WHITE.shade(1));
                 p.stand(p.clasped(1), p.clasped(-1), 0);
                 return p.works(3.6, .6, "handR@ 2.2 6 -7.4 20 40 0 | handL@ -2.2 6 -7.4 -20 40 0", 1, "handR@ 1 7.6 -5.6 60 50 0 | handL@ -1 7.6 -5.6 -60 50 0 | head -8 0 0", 1.3, "handR@ .6 8 -5.6 60 50 0 | handL@ -1.4 7.2 -5.6 -60 50 0", 1.6, "handR@ 1.4 7.2 -5.6 60 50 0 | handL@ -.6 8 -5.6 -60 50 0", 1.9, "handR@ .6 8 -5.6 60 50 0 | handL@ -1.4 7.2 -5.6 -60 50 0", 2.7, "handR@ 2.2 6 -7.4 20 40 0 | handL@ -2.2 6 -7.4 -20 40 0 | head 2 0 0");
@@ -853,7 +854,7 @@ public final class People {
                 p.poise = -.6f;
                 p.shape(12.5, 7, 11, 4, 3, 1.8).legs(2, cloth(ramp(0x6A6458)), DARK, 3).top(black, black).sleeves(black, false).thumbs().gown(black.bottom(1, cloth(ramp(0x6E4A30))), 6);
                 p.chestBone.box(-1.5, 7.6, -2.8, 3, 3, 1, LINEN.shade(1)).over(-3.5, 9.6, -2, 7, 1, 4, .5, LINEN.shade(1));
-                p.face(0x5E7A80, 0x98948C, 3, 1, 3).set(-1, 1, 4).hair(GREY, 7, "33333333", "3______3", "3______3", "3______3");
+                p.face(0x5E7A80, 0x98948C, Person.DRY, 1, 3).set(-1, 1, 8).hair(GREY, 7, "33333333", "3______3", "3______3", "3______3");
                 // Half-moon glasses, a flat black cap, and the pen he keeps in it.
                 p.headBone.box(-3.4, 2.4, -5.2, 3, 1, 1, BRASS).box(.4, 2.4, -5.2, 3, 1, 1, BRASS).over(-4.5, 7, -4.5, 9, 2, 9, .4, black.shade(1)).box(4.7, 5, -4, 1, 1, 7, -24, 0, 0, WHITE);
                 p.stand(p.clasped(1), p.at(-1.4, 3.4, -d(p) - 2, -50, 0, 0, 0), 0);

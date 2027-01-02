@@ -32,6 +32,7 @@ final class Wayside extends Home {
         }
         if (700 > x0 && 700 < x1 && 470 > z0 && 470 < z1) start();
         shrines(x0, z0, x1, z1);
+        lamps(x0, z0, x1, z1);
     }
 
     // ---- where it begins
@@ -130,6 +131,55 @@ final class Wayside extends Home {
     // ---- shrines: somebody still puts the candles out
 
     private static final int[][] SHRINES = {{668, 486}, {642, 530}, {720, 578}, {800, 676}, {568, 640}, {548, 780}, {346, 380}, {240, 430}, {590, 380}, {332, 560}, {900, 560}, {760, 470}};
+
+    /** Where the red wood shuts over the road, and somebody has had a reason to put a light: at a climb, at a grave, and where Sorrel's men stand. */
+    private static final int[][] LAMPS = {{829, 414}, {879, 408}, {888, 488}};
+
+    private void lamps(int x0, int z0, int x1, int z1) {
+        for (int i = 0; i < LAMPS.length; i++) {
+            int x = LAMPS[i][0], z = LAMPS[i][1], bx = -1, bz = 0, face = 0;
+            if (x < x0 + 8 || z < z0 + 8 || x > x1 - 8 || z > z1 - 8) continue;
+            for (int r = 0; r < 9 && bx < 0; r++) for (int k = 0; k < 16 && bx < 0; k++) {
+                int a = x + (int) Math.round(Math.cos(k * Math.PI / 8) * r), b = z + (int) Math.round(Math.sin(k * Math.PI / 8) * r), off = c.terrain.off[b * 1024 + a], y = stand(a, b);
+                if (off < 2 || off > 3 || c.terrain.wet(a, b) != 0) continue;
+                boolean free = true;
+                for (int v = -1; v <= 1; v++) for (int u = -1; u <= 1; u++) free &= Math.abs(stand(a + u, b + v) - y) < 2 && empty(a + u, y + 1, b + v) && empty(a + u, y + 3, b + v);
+                if (!free) continue;
+                bx = a;
+                bz = b;
+            }
+            if (bx < 0) continue;
+            for (int s = 1, best = c.terrain.off[(bz + DW[0] * 2) * 1024 + bx + DU[0] * 2]; s < 4; s++) {
+                int off = c.terrain.off[(bz + DW[s] * 2) * 1024 + bx + DU[s] * 2];
+                if (off >= best) continue;
+                best = off;
+                face = s;
+            }
+            // South is towards the road.
+            Home p = new Home(c, bx, bz, face ^ 2);
+            int y = stand(bx, bz);
+            p.grade(-1, -1, 1, 1, y - 1, 1);
+            if (i == 1) {
+                // No name on it. There is oil in the lamp, though, and somebody must bring that.
+                p.set(0, y, -1, Vox.MENHIR_B, Form.THICK);
+                p.set(0, y + 1, -1, Vox.MENHIR_B, Form.LOW);
+                p.set(0, y, 0, Vox.RUBBLE_MOSS, Form.LAYER3);
+                p.set(0, y, 1, Vox.RUBBLE_MOSS, Form.LAYER2);
+                p.set(1, y, -1, Vox.LANTERN, Form.LAMP);
+                continue;
+            }
+            p.lampPost(0, y, 0, S);
+            if (i == 0) {
+                // Wood for the beacon. It is a long way up, and here is where one puts it down.
+                for (int u = -1; u < 2; u += 2) p.set(u, y, -1, Vox.TIMBER_LIE, Form.BEAM_X);
+                p.set(-1, y, 0, Vox.TIMBER_LIE, Form.LOW);
+            } else {
+                p.set(0, y + 2, 0, Vox.CLOTH_RED, Form.THICK);
+                p.set(-1, y, 0, Vox.TIMBER, Form.LOW);
+                p.set(1, y, -1, Vox.CRATE);
+            }
+        }
+    }
 
     private void shrines(int x0, int z0, int x1, int z1) {
         for (int i = 0; i < SHRINES.length; i++) {

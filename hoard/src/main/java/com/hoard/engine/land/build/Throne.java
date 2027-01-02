@@ -219,10 +219,12 @@ final class Throne extends Home {
             set(a + 1, G + i, m + 1, trim, Form.CORNER_NW);
         }
         // the seat, which has run down at the sides the way a candle does
-        Mix wax = Mix.PALE_TRIM;
+        Mix wax = Mix.of(Vox.IVORY);
         int[] tall = {5, 8, 12, 9, 4};
         for (int w = -2; w <= 2; w++) for (int h = 3; h < 3 + tall[w + 2]; h++) set(-23, G + h, MID + w, wax);
-        for (int w = -2; w <= 2; w++) set(-23, G + 3 + tall[w + 2], MID + w, wax, w == 0 ? Form.POT : Form.SLAB);
+        for (int w = -2; w <= 2; w++) candles(-23, G + 3 + tall[w + 2], MID + w);
+        // what one leans against: cloth, as high as a head, in a frame of gilt
+        for (int h = 4; h <= 6; h++) for (int w = -1; w <= 1; w++) set(-23, G + h, MID + w, Mix.of(w == 0 && h < 6 ? Vox.CLOTH_BLUE : Vox.GILT));
         for (int w = -1; w <= 1; w++) set(-22, G + 3, MID + w, w == 0 ? Mix.of(Vox.CLOTH_BLUE) : wax, Form.SLAB);
         for (int s = -2; s <= 2; s += 4) {
             set(-22, G + 3, MID + s, wax);
@@ -230,6 +232,16 @@ final class Throne extends Home {
             set(-21, G + 3, MID + s, wax, Form.LOW);
         }
         mark("throne", -20.5, G + 3, MID + .5, E, 0);
+        // Against such a window she would be nothing but a hole in it. What people have put down before her is light enough to see a face by.
+        for (int s = -1; s <= 1; s += 2) {
+            tree(-19, G + 3, MID + s * 3);
+            candles(-20, G + 3, MID + s * 3);
+            candles(-21, G + 3, MID + s * 3);
+            candles(-17, G + 2, MID + s * 5);
+            candles(-18, G + 2, MID + s * 5);
+            candles(-15, G + 1, MID + s * 4);
+            candles(-15, G + 1, MID + s * 6);
+        }
         // Somebody lay here once with her head beside his. It is worn into the stone.
         for (int w = -5; w <= 4; w++) for (int u = -4; u <= 5; u++) {
             double d = dist(u, w);

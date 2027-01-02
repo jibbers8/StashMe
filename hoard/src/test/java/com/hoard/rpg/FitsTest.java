@@ -569,7 +569,7 @@ public class FitsTest {
                 // Eight is as many as there are on any page.
                 List<Option> some = all.subList(i, Math.min(all.size(), i + 8));
                 List<SettingsBoard.Group> g = new ArrayList<SettingsBoard.Group>();
-                for (String n : new String[]{"Look", "Feel", "Ease", "Sound"}) g.add(new SettingsBoard.Group(n, some));
+                for (String n : new String[]{"Look", "Play", "Comfort", "Sound"}) g.add(new SettingsBoard.Group(n, some));
                 look("settings", new SettingsBoard(g, keys, () -> {
                 }), r);
             }
@@ -695,8 +695,14 @@ public class FitsTest {
             }
             for (Lands.Land l : Lands.all()) {
                 Hud h = hud(r, true);
-                h.place(l.name, l.says);
+                h.place(l.name, l.says, true);
                 told("place", h, r, 2);
+                // And again, which is said small, with what there is to do beside it.
+                h = hud(r, true);
+                h.now.quest = "Ten Good Knights";
+                h.now.questStep = "Find the knights' rings, mostly at shrines, for the Queen";
+                h.place(l.name, l.says, false);
+                told("place, small", h, r, 1.5f);
             }
             for (Foe f : Foe.all()) {
                 if (f.way != Foe.Way.DRAGON && !f.grand()) continue;
