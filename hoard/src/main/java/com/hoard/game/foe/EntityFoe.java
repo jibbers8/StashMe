@@ -598,7 +598,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             return Blow.Outcome.KILLED;
         }
         // In the middle of a blow that this one does not stop it has its feet planted, or it would only be hitting the air it was pushed out of.
-        double give = move != null && broken == 0 && !gives(b) ? .25 : 1;
+        double give = (move != null || kind.way == Foe.Way.LORD && !b.melee) && broken == 0 && !gives(b) ? .25 : 1;
         legs.shove(wx * push * give, wz * push * give);
         if (b.from instanceof EntityPlayerMP && com.hoard.rpg.Bowl.flies(push * give, kind.weight)) legs.thrown((EntityPlayerMP) b.from, com.hoard.rpg.Bowl.lift(push * give, kind.weight, b.heavy));
         if (broken == 0) {
@@ -639,6 +639,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     private boolean gives(Blow b) {
         // Once it is past the half of its swing only something heavy stops it: hammering away is not an answer to everything.
         if (move != null && actTime > act.strike * .2f && actTime < act.spent && (!b.heavy || b.poise < move.steady)) return false;
+        // What comes from across the hall does not hold one of the great ones where he is, or he would never get here.
+        if (kind.way == Foe.Way.LORD && !b.melee && b.from != null && b.from.getDistanceSqToEntity(this) > 4.5 * 4.5) return false;
         if (kind.weight <= 1) return true;
         if (kind.weight <= 3) return b.heavy || act == null && b.poise >= 9;
         return kind.weight == 4 && b.heavy && act == null;
