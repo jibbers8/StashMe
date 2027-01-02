@@ -123,6 +123,8 @@ public class Guest extends Person {
     @Override
     protected void after(Pose p, Motion m, State s) {
         super.after(p, m, s);
+        // A veil with lead in it is for down there. It was left there.
+        if (m.bare == 1 && m.mood == Motion.STAND) for (Strand r : strands) if (r.lead) for (int b : r.bones) p.set[b * 9 + 6] = p.set[b * 9 + 7] = p.set[b * 9 + 8] = .001f;
         // They have stopped doing it, and have not noticed.
         if (lids >= 0) {
             float b = (m.lost & BLINKS) == 0 ? -1 : Ease.sometimes(m.time, m.seed, 2.6f, .2f);

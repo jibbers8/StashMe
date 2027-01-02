@@ -290,6 +290,12 @@ public final class Folk implements Eyes.Prop {
                     if (pace < .1f && !down() && !hushed && does != Motion.TALK) act(far <= (at ? 2.5 : 4) ? "nod" : !at && Math.random() < .4 && Roster.act(role, "rest") != null ? "rest" : "work");
                 }
             }
+            if (who.id.startsWith("fenn.") && !at("seat fenn")) {
+                // Up here hair is hair, and whoever can breathe does.
+                m.bare = 1;
+                m.lost = com.hoard.engine.cast.Guest.BLINKS;
+                m.extra = .5f + .5f * (float) Math.sin(m.time * 1.5);
+            }
             actor.at(x, y, z, yaw);
             role.pose(pose, m);
         }
