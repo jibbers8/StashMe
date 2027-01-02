@@ -40,7 +40,7 @@ final class Ending extends Freed {
         vale = shot("sight vale", Float.NaN, -1, 1.2f);
         int n = after.size();
         begins = new float[n + 1];
-        for (int i = 0; i < n; i++) begins[i + 1] = begins[i] + Math.max(5.2f, 2.9f + .28f * (after.get(i)[0] + " " + after.get(i)[1]).split(" ").length);
+        for (int i = 0; i < n; i++) begins[i + 1] = begins[i] + Math.max(4.8f, 2.6f + .24f * (after.get(i)[0] + " " + after.get(i)[1]).split(" ").length);
         all = NIGHT + DAWN + begins[n] + LAST;
         shots.clear();
     }
@@ -77,6 +77,7 @@ final class Ending extends Freed {
         float dark = 0, n = NIGHT, d = n + DAWN;
         if (t < n) {
             Sky.night = 1;
+            Sky.dawn = 0;
             if (t > 4.4f) {
                 // Until then it is as dark as it can be, and there is time to build a town in.
                 if (night != null) night.look(s, t < 5 ? 0 : step);

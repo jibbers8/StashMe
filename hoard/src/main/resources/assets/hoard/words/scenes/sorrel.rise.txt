@@ -4,5 +4,5 @@ shot over me sorrel for 1.8
 shot low sorrel for 2
 music lord.sorrel
 title sorrel
-shot face sorrel for 2.8
+cam sorrel 4.2 .9 1.9 -> sorrel 1.2 0 1.7 fov 34 for 2.8
 leave to sorrel

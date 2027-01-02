@@ -92,7 +92,8 @@ public final class Ours {
     private static final java.util.List<Object[]> NEXT = new java.util.ArrayList<Object[]>();
 
     static void tick() {
-        if (NEXT.isEmpty() || com.hoard.game.client.ui.Hold.on()) return;
+        com.hoard.game.client.ui.Hold.Scene now = com.hoard.game.client.ui.Hold.now();
+        if (NEXT.isEmpty() || now != null && !(now instanceof Acted && ((Acted) now).shuts())) return;
         Object[] n = NEXT.remove(0);
         freed((String) n[0], (Boolean) n[1]);
     }

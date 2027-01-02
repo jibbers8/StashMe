@@ -680,7 +680,8 @@ public final class Acted implements Hold.Scene {
         flames += MathHelper.clamp_float(flamesTo - flames, -dt * flamesRate, dt * flamesRate);
         grey += MathHelper.clamp_float(greyTo - grey, -dt, dt);
         if (t > end) {
-            dark = Math.min(dark, k);
+            // What ends in the dark leaves it to whatever comes after.
+            if (darkTo < 1) dark = Math.min(dark, k);
             flames = Math.min(flames, k);
             grey = Math.min(grey, k);
         }
@@ -765,6 +766,11 @@ public final class Acted implements Hold.Scene {
                 w.pop();
             }
         }
+    }
+
+    /** Whether there is nothing more to come of it but the dark. */
+    boolean shuts() {
+        return t >= scene.long_ - Scene.BACK && darkTo >= 1 && dark >= 1;
     }
 
     private void done() {
