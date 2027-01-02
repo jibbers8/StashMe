@@ -790,8 +790,8 @@ public final class Hud {
         // As long as it takes to read what of it is shown: of a weapon the first sentence, of anything else all.
         int cut = f.says.indexOf('|'), letters = f.name.length() + (cut < 0 ? f.says.length() : cut + first(f.says.substring(cut + 1)).length());
         float life = Math.max(3.5f, Math.min(7.5f, 2 + letters * .05f));
-        if (now.fight && f.age < life - .3f) {
-            // Cut short before anybody can have read it: once more when the fight is over.
+        if ((now.fight || now.seen < .5f) && f.age < life - .3f) {
+            // Cut short before anybody can have read it: once more when the fight is over, or the talk. It does not hang over anybody's face.
             f.again = f.age < life - 1.5f;
             f.age = life - .3f;
         }
