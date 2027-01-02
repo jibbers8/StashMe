@@ -160,7 +160,7 @@ public final class Title extends Show {
         s.z = p.z + Math.sin(side) * along;
         s.y = Math.max(p.y + 1.9, floor(s.x, s.z, p.y) + 1.7) + .5 * t;
         // What there is to see stands to the right, clear of the words; side by side with itself it stands in the middle.
-        s.yaw = p.yaw + (t - .5f) * 5 - (board instanceof LookBoard || board.halves() ? 0 : 11);
+        s.yaw = p.yaw + (t - .5f) * 5 - (board instanceof LookBoard || board.halves() ? 0 : 13);
         s.pitch = -1.5f + (float) Math.sin(s.time * .13) * .4f;
         s.roll = 0;
         s.fov = 62;
