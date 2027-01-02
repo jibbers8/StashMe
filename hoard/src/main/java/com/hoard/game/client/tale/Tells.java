@@ -140,6 +140,17 @@ final class Tells implements Glass.Teller {
             for (com.hoard.engine.land.Places.Place b : com.hoard.game.Hoard.places().like("beacon ")) if (!Ours.TALE.flag(b.name.replace(' ', '.')) && (best == null || p.getDistanceSq(b.x, b.y, b.z) < p.getDistanceSq(best.x, best.y, best.z))) best = b;
             if (best != null) where = best.name;
         }
+        if (where.equals("who:runa") && Ours.TALE.step("fire") == 3 && !com.hoard.game.client.Candle.burns()) {
+            // It is out, or has never been lit: then the nearest fire it can be lit at. Whoever is nearer to her than to that can knock without.
+            net.minecraft.entity.Entity p = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+            double[] best = null;
+            if (p != null) for (Places.Place l : Hoard.places().like("long lamp ")) if (l.name.endsWith(" 1") || Ours.TALE.flag("lamp." + l.name.substring(10))) {
+                double d = p.getDistanceSq(l.x, l.y, l.z);
+                if (best == null || d < best[3]) best = new double[]{l.x, l.y - 2, l.z, d};
+            }
+            double[] her = Folk.where("runa");
+            if (best != null && (her == null || best[3] < p.getDistanceSq(her[0], her[1], her[2]))) return new double[]{best[0], best[1], best[2]};
+        }
         if (where.startsWith("who:")) {
             // Of several, the first who has something to say to us; or else the first who is there at all.
             double[] any = null;

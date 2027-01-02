@@ -25,7 +25,7 @@
 = fire | The Price of Fire | main
 1 | Ask Marrow, the smith, about Kilnhall | who:smith | | Kilnhall has the only fire there is. Our smith has the same name as the lord, and doesn't say it.
 2 | Ask Tansy Wick for a very large candle | who:chandler | | Whoever brings a light can't be turned away. I have to ask Tansy for something for nothing.
-3 | Carry the Long Candle up to Kilnhall | who:runa | | It's four feet long and I'm not to breathe on it.
+3 | Light the Long Candle at the Giants' Stair, and carry it up to Kilnhall | who:runa | | It's four feet long and I'm not to breathe on it. Somebody still keeps one of the giants' lamps going, at the bottom.
 4 | Answer Lord Hald Marrow | seat hald | felled hald | She made me put my hand on the step. I can still feel it.
 5 | See to what is under the floor | lair kiln | freed kiln | He sent everybody out. He went back for the chain himself.
 6 | Speak to Runa | who:runa | | The fires are lit, all the way down the valley. I could see them go, one after another.

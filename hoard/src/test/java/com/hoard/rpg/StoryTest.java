@@ -198,6 +198,34 @@ public class StoryTest {
         assertEquals(6, tale.step("fire"));
     }
 
+    /** With a light or without one there is a way in to Lord Hald, out of whatever state somebody left the story in; and only who brought one is greeted for it. */
+    @Test
+    public void theLongCandleLitAndUnlit() {
+        for (int lit = 0; lit < 2; lit++) {
+            tale = tale();
+            tale.read("s road -1\ns fire 3\nf felled.sorrel\nf freed.hawthorn");
+            bag.put("longcandle", 1);
+            if (lit == 1) tale.raise("light.here");
+            People.Say s = People.of("runa").news(tale);
+            assertNotNull(s);
+            say(s, 0);
+            assertEquals(4, tale.step("fire"));
+            assertEquals(lit == 1, tale.flag("light.brought"));
+            assertEquals(Integer.valueOf(0), bag.get("longcandle"));
+            String first = People.of("lord.hald").news(tale).nodes.get(0).line;
+            s = People.of("lord.hald").news(tale);
+            say(s, 0);
+            assertTrue(first, tale.flag("met.hald"));
+            tale.heard("felled", "hald");
+            assertTrue(tale.step("fire") > 4);
+        }
+        // Somebody who saved after the door and before there was a light to bring.
+        tale = tale();
+        tale.read("s road -1\ns fire 4\nf felled.sorrel");
+        assertNotNull(People.of("runa").news(tale));
+        assertFalse(tale.flag("light.brought"));
+    }
+
     /** What is decided about somebody is decided once, and the last of two to say so is not asked. */
     @Test
     public void whatIsDecidedStands() {

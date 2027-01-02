@@ -130,6 +130,9 @@ public final class Haunts {
         CAMPS.get(name).until = until;
     }
 
+    /** Those who keep away from a flame that somebody carries. */
+    public static final java.util.Set<String> SHY = new java.util.HashSet<String>(java.util.Arrays.asList("ice wolf", "wolf", "frost imp", "hollow armour", "armour captain"));
+
     private static final int STAND = Motion.STAND, SIT = Motion.SIT, SLEEP = Motion.SLEEP, EAT = Motion.EAT, TALK = Motion.TALK, DANCE = Motion.DANCE, COWER = Motion.COWER, STILL = Motion.DEAD_STILL;
 
     static {
@@ -182,9 +185,11 @@ public final class Haunts {
         wild("wild reeds 2", 570, 852, one("drowned", STILL, 0, 0).hides(5), one("drowned", STILL, 4, -4).hides(5.5));
         wild("wild march", 612, 838, one("bones", STAND, 0, 0).walks(0, 0, 18, 8, 32, 2), one("bones", STAND, -1.5, 1).walks(-1.5, 1, 16, 9, 30, 3), one("bones archer", STAND, -3, 2).walks(-3, 2, 14, 10, 28, 4));
         wild("wild march 2", 440, 806, one("bones", STAND, 0, 0).walks(0, 0, -14, 6), one("drowned", STAND, 3, 3).walks(3, 3, -9, 9));
-        wild("wild imps 1", 534, 276, one("frost imp", DANCE, 0, 0), one("frost imp", TALK, 3, 2).with(2), one("frost imp", TALK, 4.2, 2.6).with(1), one("frost imp", STAND, -3, 3));
+        wild("wild imps 1", 512, 288, one("frost imp", DANCE, 0, 0), one("frost imp", TALK, 3, 2).with(2), one("frost imp", TALK, 4.2, 2.6).with(1), one("frost imp", STAND, -3, 3));
         wild("wild ice wolves 1", 432, 196, one("ice wolf", STAND, 0, 0).walks(0, 0, 14, 5, 4, 15), one("ice wolf", STAND, 2, 1).walks(2, 1, 16, 7, 5, 17), one("ice wolf", STAND, -2, 2).walks(-2, 2, 12, 7, 2, 17));
         wild("wild ice wolves 2", 612, 172, one("ice wolf", SLEEP, 0, 0), one("ice wolf", EAT, 2, 1), one("ice wolf", STAND, -3, -3).walks(-3, -3, 5, -4, 4, 6));
+        // They go round and round on the flat above the giants' stair, where whoever comes up has the wind in his face. Of a light they think twice.
+        post("wild ice wolves 3", 576, 216, "felled.hald", one("ice wolf", STAND, 0, 0).walks(0, 0, -6, 10, 4, 14), one("ice wolf", STAND, 2, 1).walks(2, 1, -4, 11, 6, 15), one("ice wolf", STAND, -2, 2).walks(-2, 2, -8, 12, 2, 16));
         wild("wild scholar", 384, 214, one("hedge mage", SIT, 0, 0), one("hollow armour", STILL, 2.5, 1).hides(6), one("hollow armour", STILL, -2.5, 1).hides(6));
         // There is a boulder beside the way up. It breathes.
         wild("wild troll", 506, 246, one("stone troll", SLEEP, 0, 0).hides(6.5));

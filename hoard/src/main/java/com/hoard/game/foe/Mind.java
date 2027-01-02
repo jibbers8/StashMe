@@ -498,6 +498,10 @@ class Mind {
             notice = Math.max(0, notice - .02f);
             return;
         }
+        if (ambush > 0 && lets(p)) {
+            notice = 0;
+            return;
+        }
         double d = p.getDistanceToEntity(me);
         // Whoever has only just come into the game is let alone until they can see it.
         if (d > me.kind.sight + 8 || p instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) p).unseen()) {
@@ -692,7 +696,8 @@ class Mind {
         if (ambush > 0) {
             EntityPlayer p = nearest();
             me.mood = Motion.SLEEP;
-            if (p != null && p.getDistanceToEntity(me) < ambush) {
+            // What stands at the door of Kilnhall lets a light go by.
+            if (p != null && p.getDistanceToEntity(me) < ambush && !lets(p)) {
                 if (has("rise")) me.begin("rise");
                 rouse(p, 2);
                 pause = 0;
@@ -1183,7 +1188,7 @@ class Mind {
             if (me.kind.way != Foe.Way.SHAMBLE) me.legs.stop();
             return;
         }
-        if (scorched()) return;
+        if (scorched() || shies(g)) return;
         if (stoneRest > 0) stoneRest--;
         // Right above it, out of reach of its hands, is as far away as across a river.
         double up = target.posY - me.posY;
@@ -1205,6 +1210,46 @@ class Mind {
             }
         } else unreachable = unreachable < 0 ? unreachable : Math.max(0, unreachable - 2);
         way(g);
+    }
+
+    /** Whatever has to do with the cold, or hunts in it, does not like a flame that somebody has carried in here. */
+    private boolean minds() {
+        return me.field <= 0 && com.hoard.rpg.Haunts.SHY.contains(me.kind.id);
+    }
+
+    /** What stands at the door of Kilnhall without anybody in it lets a light go by, and whoever has brought one in. */
+    private boolean lets(EntityPlayer p) {
+        if (!minds()) return false;
+        if (com.hoard.game.hero.Light.near(p, 4) != null) return true;
+        if (!(p instanceof net.minecraft.entity.player.EntityPlayerMP)) return false;
+        com.hoard.rpg.story.Tale t = com.hoard.game.hero.Story.of((net.minecraft.entity.player.EntityPlayerMP) p).tale;
+        return t.flag("light.brought") && !t.flag("felled.hald") && me.posZ < 180;
+    }
+
+    /** As far as it keeps off one that burns as well as that. */
+    private static double keeps(double size) {
+        return 3.2 + 5 * size;
+    }
+
+    /** It goes round and round just outside the light, nearer as that grows less, and does nothing else until whoever it is after steps out of it, or it goes out. */
+    private boolean shies(double g) {
+        if (!minds() || charge > 0 || me.acting()) return false;
+        double[] l = com.hoard.game.hero.Light.near(target, 9);
+        if (l == null || l[4] > keeps(l[3]) * .75) return false;
+        double dx = me.posX - l[0], dz = me.posZ - l[2], d = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), keep = keeps(l[3]) + .8 * Math.sin((me.ticksExisted + me.getEntityId() * 31) * .05);
+        double in = MathHelper.clamp_double((keep - d) / 2, -1, 1);
+        if (since % 90 == me.getEntityId() * 17 % 90 && r.nextInt(3) == 0) orbit = -orbit;
+        dx /= d;
+        dz /= d;
+        // Away from it if it is too near, in again if it is too far, and round it all the while.
+        me.legs.drift(dx * in * 1.6 - dz * orbit, dz * in * 1.6 + dx * orbit, d < keep - 1.5 ? me.kind.run * .9 : me.kind.walk * 1.3);
+        if (me.legs.stuck()) orbit = -orbit;
+        if (d < keep - 1.5) faceWalk();
+        else me.turn(me.yawTo(l[0], l[2]), me.kind.turn * .6f);
+        if (since % 70 == me.getEntityId() * 13 % 70) me.sound("idle", .8f);
+        waited = 0;
+        me.guard = false;
+        return true;
     }
 
     private final double[] out = new double[2];

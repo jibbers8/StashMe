@@ -92,6 +92,7 @@ public final class People {
             case "annis": return annis();
             case "miner": return miner();
             case "penn": return mab();
+            case "lampman": return lampman();
             case "keeper": return keeper();
             case "groom": return groom();
             case "townsman 3": return guard(who, 1);
@@ -500,6 +501,31 @@ public final class People {
         p.size = new Size(.85, 1.95, 1.6);
         p.twoHands("pickR", 0, 0, 3, 0);
         return p.works(1.9, .6, "chest 12 -8 0 | handR@ 4 15 -2 0 126 0 | #grip 1", .86, "chest -16 4 0 | hip+ 0 -2 -1 | handR@ 2 4 -9 0 -6 0 | #grip 1", .98, "chest -12 4 0 | handR@ 2 6 -9 0 10 0", 1.4, "chest -2 0 0 | hip+ 0 0 0 | handR@ 4 6 -7 0 60 0 | #grip .4");
+    }
+
+    /** Old Aldous, who kept the giants' lamps. Three coats, a hook to pull a lid down with, and eyebrows that have been on fire. */
+    private static Role lampman() {
+        Person p = new Person("lampman", Person.PALE);
+        Coat coat = cloth(ramp(0x6A4A3A)), lower = coat.bottom(4, coat.shade(-1)), soot = leather(ramp(0x3A3236)), red = cloth(ramp(0xA8442E));
+        p.restless = .2f;
+        p.hunch = 9;
+        p.shape(12.5, 8, 11, 5, 3, 1.3).legs(3, DARK, soot, 5).top(coat, coat).sleeves(coat, false).gown(lower.torn(1), 11).belt(soot, 0xBC8C3A);
+        p.chestBone.over(-4.5, 0, -2.5, 9, 11, 5, .5, coat.on(NORTH, 4, 1, "b", "", "", "b", "", "", "b").ink("b", 0xBC8C3A));
+        // A muffler that somebody knitted for a taller man.
+        p.chestBone.over(-3.5, 9.2, -2.8, 7, 3, 5, .8, red.band(3, 1, cloth(ramp(0xD8B25A)))).box(-3, 1, -4.1, 2, 9, 1, red.torn(1));
+        p.both("fore", b -> b.over(-1.5, -6, -1.5, 3, 3, 3, .6, fur(ramp(0x8A7A68))));
+        p.both("hand", b -> b.over(-1.5, -2, -1.5, 3, 3, 3, .3, soot.shade(1)));
+        p.face(0x6E8E9E, 0xD6D2C6, 3, 2, 3).beard(WHITE, 7, 5, true);
+        p.headBone.over(-4, 0, 1, 8, 5, 3, .3, WHITE).over(-4, 5.6, -4.5, 8, 4, 8, .5, soot).over(-4.4, 5.4, -6.6, 9, 1, 3, .1, soot.shade(1)).box(-1, 9.6, -1, 2, 1, 2, BRASS);
+        Model.Bone s = p.hipBone.bone("hook", 4.8, 2, 2).turned(18, 0, -6);
+        s.box(-.5, -15, -.5, 1, 22, 1, Coat.shaft(ramp(0x7A5A3E))).box(-.5, 7, -.5, 1, 3, 1, STEEL).box(-.5, 9, -2.5, 1, 1, 2, STEEL);
+        // What falls on whoever sits still.
+        Coat rime = HollowArmour.RIME;
+        p.headBone.bone("snow0", 0, 9.4, -.5).joined().box(-4.4, -.6, -4.4, 9, 2, 9, rime).box(-3, 1.2, -3, 6, 1, 6, rime).box(-4.2, -3.4, -6.4, 8, 1, 3, rime);
+        p.chestBone.bone("snow1", 0, 10.4, 0).joined().box(-6.4, -1, -3, 4, 2, 6, rime).box(2.4, -1, -3, 4, 2, 6, rime).box(-3, -8, -4.6, 6, 7, 1, rime.torn(2));
+        p.hipBone.bone("snow2", 0, 1, -5).joined().box(-4, -.6, -5, 8, 2, 8, rime);
+        p.stand(p.hang(1), p.hang(-1), 1);
+        return p.works(3.2, .6, "chest 4 0 0 | head 8 0 0 | handR@ 3 8 -7 20 40 0 | handL@ -2 8 -7 -20 40 0", 1.6, "handR@ 2 9 -7 30 50 0 | handL@ -3 9 -7 -30 50 0", 2.4, "chest 0 0 0 | head 0 0 0");
     }
 
     /** Mab, who reads the cards, and they read her back. */

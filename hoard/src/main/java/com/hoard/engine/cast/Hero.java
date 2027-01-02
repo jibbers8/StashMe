@@ -213,6 +213,10 @@ public final class Hero extends Person {
             model.mark("tip", model.get("arrowR"), 0, 0, -19);
             return;
         }
+        if (family.equals("candle")) {
+            held("handR", "held", com.hoard.engine.arms.LongCandle.model());
+            return;
+        }
         Model m = Arsenal.of(weapon);
         held("handR", "held", m);
         if (family.equals("knives")) held("handL", "other", m);
@@ -230,6 +234,12 @@ public final class Hero extends Person {
             case "great":
                 arms(hand(6.6, .6, -3, 8, -34, 0), hand(5, 3.6, -6.4, 16, 50, 0), hand(6, 5, -3.6, 20, 74, 0), hl, hand(-5, 3, -7, 0, 20, 0), hand(-6, 2, -4, 0, 0, 0));
                 twoHands("heldR", 0, -4, 0, 1);
+                break;
+            case "candle":
+                // Upright before the chest in both hands, and carefully.
+                readyTurn = 0;
+                arms(hand(4.6, -1.6, -6, 0, 86, 0), hand(4.6, -1.2, -6.2, 0, 86, 0), hand(4.6, -1.8, -5.6, 0, 82, 0), hand(1.6, 4, -6.2, -40, 20, 60), hand(1.6, 4.4, -6.4, -40, 20, 60), hand(1.6, 3.6, -6, -40, 20, 60));
+                twoHands("heldR", 0, 6, 0, 1);
                 break;
             case "knives":
                 readyTurn = 0;
