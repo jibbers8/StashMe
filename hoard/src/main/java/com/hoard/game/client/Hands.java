@@ -202,6 +202,7 @@ public final class Hands {
         sway(right, 1, loose, f);
         sway(left, -1, loose, f);
 
+        if (Minecraft.getMinecraft().gameSettings.thirdPersonView == 0 && f.dying < 0 && (f.down >= 1 || Mine.KIT.bare())) load(s, dt);
         if (Minecraft.getMinecraft().gameSettings.thirdPersonView != 0 || f.dying >= 0 || Mine.KIT.bare() && f.shown.isEmpty() || f.down >= 1) return;
         arms.time = breath;
         if (family == Family.BOW) {
@@ -240,6 +241,20 @@ public final class Hands {
             double[] at = family == Family.BOW ? Flights.tip() : Fight.turn(s, (right.x + d[0] * .9) * wide(s), (right.y + d[1] * .9) * wide(s), right.z + d[2] * .9, new double[3]);
             s.motes.add(new Stage.Mote("star", at[0], at[1], at[2], .5f * (1 - glint / .22f) + .1f, glint * 300, 1, .95f, .8f, 1, 2.6f));
         }
+    }
+
+    private String hauls = "";
+    private float hauled;
+
+    /** Something in our arms that is no weapon. */
+    private void load(Stage s, float dt) {
+        float k = com.hoard.game.client.tale.Yard.carried(), stride = (float) (Feel.stride * Math.PI * 2), pace = Feel.pace * (.35f + .65f * Feel.bob);
+        // What somebody has asked us to carry comes before what we have helped ourselves to.
+        String haul = k > 0 ? "" : com.hoard.game.client.roam.Feud.haul();
+        hauled = k > 0 ? 0 : Math.max(0, Math.min(1, hauled + (haul.isEmpty() ? -dt * 4 : dt * 3)));
+        if (!haul.isEmpty()) hauls = haul;
+        if (k > 0) Loads.hold(s, com.hoard.game.client.tale.Yard.load(), Mine.KIT.armour, smooth(k), stride, pace, breath);
+        else if (hauled > 0) Loads.hold(s, com.hoard.engine.cast.Wain.armful(hauls), Mine.KIT.armour, smooth(hauled), stride, pace, breath);
     }
 
     /** Breathing, walking, turning, landing and being hit: whatever moves a hand that is not doing anything. */

@@ -57,7 +57,7 @@ public final class Post {
             double dx = s.x - to.posX, dz = s.z - to.posZ, far = all.get(i).boss() ? DRAGONS : SIGHT;
             if (dx * dx + dz * dz > far * far) continue;
             b.writeInt(n.who[i]);
-            write(b, all.get(i).kind.id, s);
+            write(b, all.get(i).look(), s);
             many++;
         }
         b.setShort(at, many);

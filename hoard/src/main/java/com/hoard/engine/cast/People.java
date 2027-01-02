@@ -59,6 +59,7 @@ public final class People {
     private static Role make(String who) {
         Role seen = Folk.seen(who);
         if (seen == null) seen = Court.of(who);
+        if (who.startsWith("hold.")) return Leavings.of(who);
         if (seen == null) seen = Seven.of(who);
         if (seen == null) seen = Affronted.of(who);
         if (seen != null) return seen;

@@ -37,7 +37,9 @@ public final class Foes {
         Camps.register();
         Lairs.register();
         Seats.register();
+        Inside.register();
         Siege.register();
+        Parties.register();
     }
 
     /**
@@ -46,6 +48,11 @@ public final class Foes {
      * @param tag for whoever wants to know when this very one is killed: {@link Deeds#KILLED} then says "kind/tag". May be null.
      */
     public static EntityFoe put(World w, String kind, double x, double y, double z, String tag) {
+        return put(w, kind, x, y, z, tag, false);
+    }
+
+    /** The same; with peace he is at peace from the first moment on, and everybody's picture of him knows it. */
+    static EntityFoe put(World w, String kind, double x, double y, double z, String tag, boolean peace) {
         EntityFoe e = new EntityFoe(w);
         double at = Ways.floor(w, x, y, z, 12);
         // First there and then himself: some of them want to know where they are.
@@ -55,6 +62,7 @@ public final class Foes {
         e.setLocationAndAngles(x, at, z, yaw, 0);
         e.home(x, at, z, yaw);
         if (tag != null) e.tag = tag;
+        if (peace) e.atPeace();
         w.spawnEntityInWorld(e);
         return e;
     }
@@ -83,7 +91,9 @@ public final class Foes {
             Camps.tick(e.world);
             Lairs.tick(e.world);
             Seats.tick(e.world);
+            Inside.tick(e.world);
             Siege.tick((WorldServer) e.world);
+            Parties.tick((WorldServer) e.world);
             Band.tick(e.world);
         } else {
             Shots.tick((WorldServer) e.world);
@@ -101,8 +111,10 @@ public final class Foes {
         Camps.clear();
         Lairs.clear();
         Seats.clear();
+        Inside.clear();
         com.hoard.game.Scenes.clear();
         Siege.clear();
+        Parties.clear();
         Told.NEWS.clear();
     }
 

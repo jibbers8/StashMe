@@ -116,6 +116,43 @@ public final class Banners implements Eyes.Prop {
         }
     }
 
+    /** A pole that the land knows nothing of: beside a fire somebody has lit there, or in the hand of somebody on his way. */
+    public static final class Pole {
+        private final One o = new One();
+        private final float size;
+        private double last = -1;
+
+        public Pole(float size) {
+            this.size = size;
+            o.how = "pole";
+        }
+
+        /** There, this way round, with this house's cloth on it. Lowered: 0 it is up, 1 it is down and gone. */
+        public void show(Stage s, House h, double x, double y, double z, float yaw, float lowered) {
+            double dx = x - s.x, dz = z - s.z, far = dx * dx + dz * dz;
+            if (far > FAR * FAR || Eyes.behind(s, x, z)) return;
+            o.at = new Places.Place("", x, y, z, yaw, size);
+            if (o.actor == null || o.house != h) {
+                o.house = h;
+                o.actor = new Stage.Actor(new Pose(model(o)));
+                last = -1;
+            }
+            o.actor.at(x, y, z, yaw);
+            if (last < 0 || far < 40 * 40 || s.time - last > .12) {
+                hang(o, s.time + (float) (x + z));
+                if (lowered > 0 && h != null) {
+                    // Down the pole it comes, and is rolled up at the foot of it.
+                    Pose p = o.actor.pose;
+                    for (int j = 0; j <= ROWS; j++) for (int i = 0; i < 3; i++) p.move("c" + j + "." + i, 0, (j * size * .62 * 16 / ROWS) * lowered - size * 12 * lowered, 0);
+                    p.settle();
+                }
+                last = s.time;
+            }
+            o.actor.gone = (float) Math.max(0, Math.min(1, (Math.sqrt(far) - FAR + 24) / 22));
+            s.actors.add(o.actor);
+        }
+    }
+
     private static boolean roofed(Places.Place p) {
         for (int y = (int) p.y + 1; y < p.y + 40 && y < 255; y++) if (Vox.of(Hoard.land().cell((int) Math.floor(p.x), y, (int) Math.floor(p.z))).solid) return true;
         return false;

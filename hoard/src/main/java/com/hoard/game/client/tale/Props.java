@@ -154,8 +154,88 @@ final class Props {
         } else if (look.equals("item.oil")) {
             Coat wood = Coat.wood(OAK), hoop = Coat.plate(IRON);
             r.box(-4, 0, -4, 8, 11, 8, wood).over(-4, 2, -4, 8, 1, 8, .5, hoop).over(-4, 8, -4, 8, 1, 8, .5, hoop);
-        } else r.box(-2, 0, -2, 4, 4, 4, Coat.flat(PAGE));
+        } else if (!hold(look, r)) r.box(-2, 0, -2, 4, 4, 4, Coat.flat(PAGE));
         return m;
+    }
+
+    private static final Coat HEMP = Coat.cloth(ramp(0xA48C60)).patches(6, true, Coat.cloth(ramp(0x8A744C))), LINING = Coat.cloth(ramp(0xAE9870, .95)).patches(7, true, Coat.cloth(ramp(0x8C7A5A))), RED = Coat.cloth(ramp(0x8A3A28));
+
+    /** What lies about in the captain's hold, and what is carried through it. */
+    private static boolean hold(String look, Model.Bone r) {
+        Coat wood = Coat.wood(OAK), old = Coat.wood(ramp(0x7A6A52)), iron = Coat.plate(IRON);
+        switch (look) {
+            case "bucket": {
+                // Staves and two hoops, and the kettle's water up to a hand below the rim.
+                r.box(-3.5, 0, -3.5, 7, 1, 7, old).box(-4, 0, -4.5, 8, 8, 1, old).box(-4, 0, 3.5, 8, 8, 1, old).box(-4.5, 0, -4, 1, 8, 8, old).box(3.5, 0, -4, 1, 8, 8, old);
+                r.over(-4, 1, -4.5, 8, 1, 9, .25, iron).over(-4, 6, -4.5, 8, 1, 9, .25, iron);
+                r.box(-3.5, 6, -3.5, 7, 0, 7, (f, x, y, z, u, v, w, h) -> Coat.pick(x, z, 1, 6) == 0 ? 0xFF8FB0B4 : Coat.pick(x, z, 2, 3) == 0 ? 0xFF4E6E78 : 0xFF3E5A66);
+                r.box(-4.6, 8, -.5, 1, 4, 1, iron).box(3.6, 8, -.5, 1, 4, 1, iron).box(-4.6, 12, -.5, 9, 1, 1, iron);
+                return true;
+            }
+            case "sandbag": case "sandbag wet": {
+                boolean wet = look.endsWith("wet");
+                Coat bag = wet ? Coat.cloth(ramp(0x6A5638)).patches(4, true, Coat.cloth(ramp(0x54442C))) : HEMP, sand = Coat.fur(ramp(wet ? 0x5E4A30 : 0xD6BC86));
+                r.box(-5, 0, -4, 10, 5, 8, bag).box(-4, 5, -3.5, 8, 2, 7, bag.shade(1)).box(-3, 6.4, -2.5, 6, 1, 5, sand).box(-5, 6, -3, 2, 3, 6, 0, 0, 24, bag).box(3, 6, -3, 2, 2, 6, 0, 0, -30, bag);
+                // Some has run out of the corner. Or it has all run out.
+                r.box(3, 0, -5, 5, 1, 4, 0, 20, 0, sand).box(5, 0, -4, 2, 2, 2, sand);
+                if (wet) r.box(-9, .1, -8, 18, 0, 15, (f, x, y, z, u, v, w, h) -> Math.hypot(u - w / 2.0, (v - h / 2.0) * 1.2) > 8 + Coat.pick(u, v, 3, 3) ? 0 : Coat.pick(u, v, 1, 7) == 0 ? 0xFF7A8E90 : 0xFF3A3228);
+                return true;
+            }
+            case "strings": case "strings bare": {
+                r.box(-6, 0, -4, 12, 1, 8, wood).box(-6, 1, -4, 12, 4, 1, wood).box(-6, 1, 3, 12, 4, 1, wood).box(-6, 1, -3, 1, 4, 6, wood).box(5, 1, -3, 1, 4, 6, wood);
+                r.box(-6, 1, 4, 12, 9, 1, -24, 0, 0, wood).box(-6.3, 0, -4.3, 1, 5, 1, iron).box(5.3, 0, -4.3, 1, 5, 1, iron);
+                if (look.endsWith("bare")) return true;
+                Coat cord = Coat.fur(ramp(0xDCCB9E, 1.05)), wax = Coat.fur(ramp(0xB98A3A));
+                for (int i = 0; i < 4; i++) r.box(-4.6 + i * 2.5, 1, -2.6, 2, 3, 5, i * 9 - 12, 0, 0, i % 2 == 0 ? cord : wax).box(-4.8 + i * 2.5, 2, -.6, 2, 3, 1, Coat.flat(ramp(0xA82C26)));
+                return true;
+            }
+            case "sack":
+                r.box(-6, 0, -4, 12, 6, 8, HEMP).box(-5, 5.6, -3.4, 10, 2, 7, HEMP.shade(1)).box(5.5, 1.4, -1.6, 3, 3, 3, 0, 0, 14, HEMP.shade(-1)).over(5.6, 1.8, -1.1, 1, 2, 2, .5, Coat.flat(SOOT));
+                return true;
+            case "sacks":
+                r.box(-9, 0, -5, 12, 6, 8, HEMP).box(3.6, 0, -4, 8, 6, 11, 0, 8, 0, HEMP.shade(-1)).box(-7, 6, -4, 12, 5, 8, 0, 14, 0, HEMP.shade(1)).box(-10, 0, 4, 10, 5, 7, 0, -12, 0, HEMP).box(4, 5.6, -1, 7, 4, 7, 6, 30, 0, HEMP);
+                return true;
+            case "hatch": {
+                // A frame let into the mud, and a lid on two straps that somebody has thrown straw over, and not very well.
+                Coat frame = old.shade(-1);
+                r.box(-9, 0, -9, 18, 1, 2, frame).box(-9, 0, 7, 18, 1, 2, frame).box(-9, 0, -7, 2, 1, 14, frame).box(7, 0, -7, 2, 1, 14, frame).box(-7, .1, -7, 14, 0, 14, Coat.flat(ramp(0x0E0B10)));
+                Model.Bone lid = r.bone("lid", 0, .6, 7);
+                for (int i = 0; i < 4; i++) lid.box(-7 + i * 3.5, 0, -14, i == 3 ? 4 : 3, 1, 14, old.shade(i % 2));
+                lid.box(-6.5, .8, -11, 13, 1, 2, iron).box(-6.5, .8, -4, 13, 1, 2, iron).box(-1.5, 1, -13, 3, 1, 1, iron);
+                Coat straw = Coat.fur(ramp(0xB0924A));
+                lid.box(-5, 1, -9, 5, 1, 4, 0, 20, 0, straw).box(1, 1, -13, 5, 1, 3, 0, -30, 0, straw).box(-7, 1, -3, 4, 1, 3, straw);
+                return true;
+            }
+            case "hung coat":
+                // His other one: brushed, and never worn. It hangs from two pegs, and the red of it is inside.
+                coat(r, 28, LINING, true);
+                return true;
+            case "post coat":
+                post(r, wood);
+                coat(r, 23, LINING, false);
+                return true;
+            case "post bare":
+                post(r, wood);
+                return true;
+            case "folded coat":
+                r.box(-6, 0, -4, 12, 2, 8, LINING).box(-6.2, 2, -4.2, 12, 2, 8, LINING.shade(1)).box(-6, 1.6, -4.4, 12, 1, 1, RED).box(-3, 4, -3, 6, 1, 6, RED.shade(1)).box(3, 3.6, -5, 3, 1, 9, 0, 10, 0, LINING.shade(-1));
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static void post(Model.Bone r, Coat wood) {
+        r.box(-1.5, 0, 1, 3, 27, 3, wood).box(-.5, 23, -1.6, 1, 1, 3, 30, 0, 0, Coat.plate(IRON)).box(-2, 27, .5, 4, 1, 4, wood.shade(-1));
+    }
+
+    /** A long coat with nobody in it, and its collar so far up. */
+    private static void coat(Model.Bone r, double top, Coat cloth, boolean good) {
+        Coat skirt = good ? cloth.bottom(1, RED) : cloth.bottom(2, RED).torn(2);
+        r.box(-4.5, top - 9, -1, 9, 9, 2, cloth).box(-5, top - 21, -1.5, 5, 12, 2, 0, 0, -2, skirt).box(0, top - 21, -1.2, 5, 12, 2, 0, 0, 2, skirt).box(-3, top - 1, -1.4, 6, 2, 3, RED).box(-.5, top - 9, -1.3, 1, 9, 1, RED.shade(-1));
+        for (int i = -1; i <= 1; i += 2) r.box(i * 5.4 - 1.5, top - 12, -1, 3, 12, 2, 0, 0, i * 5, cloth.shade(-1)).over(i * 6.2 - 1.5, top - 13, -1, 3, 2, 2, .3, 0, 0, i * 5, RED);
+        for (int i = 0; i < 4; i++) r.box(-1.6, top - 2.5 - i * 2, -1.5, 1, 1, 1, Coat.plate(BRASS));
+        if (!good) r.box(1.5, top - 15, -1.7, 3, 3, 1, Coat.cloth(ramp(0x6E5E44)));
     }
 
     /** What it came in, and where it was. */
