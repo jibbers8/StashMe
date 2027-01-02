@@ -386,7 +386,7 @@ public final class Shots {
         double was = r.at;
         r.at += RING_SPEED / 20;
         for (EntityPlayer p : w.playerEntities) {
-            if (!(p instanceof EntityPlayerMP) || r.had.contains(p) || r.from.ours()) continue;
+            if (!(p instanceof EntityPlayerMP) || r.had.contains(p) || r.from.ours() || r.from.elsewhere()) continue;
             double dx = p.posX - r.x, dz = p.posZ - r.z, d = Math.sqrt(dx * dx + dz * dz);
             if (d > r.at + .3 || d < was - .9 || Math.abs(p.posY - r.y) > 2.2) continue;
             // Off the ground is out of its way.
@@ -488,7 +488,7 @@ public final class Shots {
                 f.take(s.blow);
                 return end(w, s, "hit");
             }
-            if (s.from.ours()) continue;
+            if (s.from.ours() || s.from.elsewhere()) continue;
             for (EntityPlayer p : w.playerEntities) {
                 if (!(p instanceof EntityPlayerMP) || p.isSpectator() || !p.isEntityAlive()) continue;
                 // The ones out at the sun are as big as a cart, and so is what we sit on.

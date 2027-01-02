@@ -19,7 +19,7 @@
 1 | Stand among the stones on the wood road | stones 2 | learned stones 2 | It wasn't goblins who wanted Sir Osric late. It was somebody who can write.
 2 | Clear the goblins off the wood road | camp rustwood 1 | cleared camp rustwood 1 | I listened. Now my hands smell of matches.
 3 | Find the old soldier before Sorrel's hold | who:picket | | There's a hold, out past the caravan. Sixty soldiers. They walked off our own wall.
-4 | Answer Captain Sorrel | seat sorrel | felled sorrel | She said she was looking at a tree. I walked past her and she went on looking at it.
+4 | Answer Captain Sorrel | seat sorrel | felled sorrel | She said she was looking at a tree. There's a coat on the post. It was made for somebody taller.
 5 | Tell the Queen what he said | who:queen | | Somebody at that table paid him. I've had soup with all of them. | give:item.eel give:item.token
 
 = fire | The Price of Fire | main

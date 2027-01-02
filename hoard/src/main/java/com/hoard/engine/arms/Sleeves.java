@@ -56,6 +56,11 @@ public final class Sleeves {
                 finger = Coat.leather(ramp(0x3A4440));
                 sleeve = Coat.mail(TEAL);
                 break;
+            case "coat":
+                hand = Coat.leather(GLOVE);
+                finger = Coat.skin(SKIN);
+                sleeve = Coat.cloth(ramp(0xB59C72, .95));
+                break;
             case "slag":
                 hand = Coat.rock(SLAG);
                 finger = Coat.rock(SLAG);
@@ -107,6 +112,16 @@ public final class Sleeves {
                 arm.box(-3, -3, 12, 6, 6, 8, sleeve.shade(-1));
                 arm.box(-1, 2.5, 9, 3, 1, 5, Coat.skin(WEED).torn(2)).box(2.4, -4, 11, 1, 5, 2, Coat.skin(WEED).torn(3));
                 break;
+            case "coat": {
+                // The lining outwards, a seam down it that was never meant to be seen, and the cuff folded back to what it used to be.
+                Coat red = Coat.cloth(ramp(0x8E3F24)), thread = Coat.flat(ramp(0x5A4630));
+                arm.box(-2, -2, 4.5, 4, 4, 2, Coat.leather(GLOVE));
+                arm.over(-2.5, -2.5, 6, 5, 5, 4, .45, red).over(-2.5, -2.5, 9.4, 5, 5, 1, .5, red.shade(-2));
+                arm.box(-2.5, -2.5, 10, 5, 5, 10, sleeve);
+                for (int i = 0; i < 5; i++) arm.box(side * .6 - .5, 2.1, 10.6 + i * 2, 1, 1, 1, thread);
+                arm.over(-2.5, -2.5, 15, 3, 5, 3, .15, Coat.cloth(ramp(0x8C7A5C)).torn(1));
+                break;
+            }
             case "slag": {
                 Paint hot = Coat.glow(0xFF6A20, 200);
                 arm.over(-2.5, -2.5, 4.5, 5, 5, 4, .4, sleeve.ink("h", 0xB8FF6A20).on(UP, 1, 0, "h..", ".h.", ".hh").on(EAST, 1, 1, ".h", "h."));

@@ -15,7 +15,11 @@ final class Duels {
 
     static boolean hears(Seen s, String what, NBTTagCompound t) {
         if (what.equals("sand")) {
-            sand(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), t.getDouble("wx"), t.getDouble("wz"));
+            sand(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), t.getDouble("wx"), t.getDouble("wz"), t.getBoolean("wet"));
+            return true;
+        }
+        if (what.equals("lid")) {
+            com.hoard.game.client.tale.Yard.lid(t.getInteger("which"), t.getBoolean("open"), t.getFloat("for"));
             return true;
         }
         if (what.equals("trickle")) {
@@ -44,8 +48,14 @@ final class Duels {
     }
 
     /** Out of the floor in a fan: the heavy of it drops short, and the light of it hangs there. */
-    private static void sand(double x, double y, double z, double wx, double wz) {
+    private static void sand(double x, double y, double z, double wx, double wz, boolean wet) {
         int c = Dust.ground(x, y + .1, z);
+        if (wet) {
+            // All of it in one piece, and not very far.
+            Noises.at("step.water", x, y + .2, z, 1.2f, .7f);
+            for (int i = 0; i < 26; i++) Dust.chip(x + Dust.off(.15), y + .1, z + Dust.off(.15), wx * (2 + Dust.R.nextDouble() * 1.4), 1.5 + Dust.R.nextDouble(), wz * (2 + Dust.R.nextDouble() * 1.4), .07 + Dust.R.nextDouble() * .09, i % 2 == 0 ? 0x5E4A30 : 0x6E5838, 0, 1.6);
+            return;
+        }
         Noises.at("sand", x, y + .3, z, 1.4f, 1);
         for (int i = 0; i < 130; i++) {
             double a = Dust.off(.42), ca = Math.cos(a), sa = Math.sin(a), ux = wx * ca - wz * sa, uz = wz * ca + wx * sa, v = 5 + Dust.R.nextDouble() * 8, up = 2 + Dust.R.nextDouble() * 4.6;

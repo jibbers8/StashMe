@@ -338,6 +338,7 @@ public final class Folk implements Eyes.Prop {
         Muster.register();
         Feast.register();
         Ridge.register();
+        Yard.register();
         Eyes.PROPS.add(f);
         Glass.TELLERS.add(new Tells());
         MinecraftForge.EVENT_BUS.register(f);
@@ -508,6 +509,7 @@ public final class Folk implements Eyes.Prop {
             THINGS.clear();
             RISEN.clear();
             Mutter.clear();
+            Yard.clear();
         }
         if (turn != Ours.turn || later && beat % 30 == 0) {
             turn = Ours.turn;
@@ -655,10 +657,13 @@ public final class Folk implements Eyes.Prop {
         touch = null;
         boolean pressed = false;
         while (Controls.TALK.isPressed()) pressed = true;
-        if (mc.currentScreen != null || Hold.on() || com.hoard.game.client.Mine.busy() || com.hoard.game.client.ui.Curtain.down()) return;
+        if (mc.currentScreen != null || Hold.on() || com.hoard.game.client.Mine.busy() || com.hoard.game.client.ui.Curtain.down()) {
+            Yard.tick(p, false, false);
+            return;
+        }
         push(p);
         Feast.tick(p);
-        if (lord(p, pressed) || Muster.asks(p, pressed)) return;
+        if (Yard.tick(p, pressed, !beset(p)) || lord(p, pressed) || Muster.asks(p, pressed)) return;
         if (beset(p)) {
             Lessons.tick(p);
             return;
@@ -723,7 +728,7 @@ public final class Folk implements Eyes.Prop {
         return false;
     }
 
-    private static double score(EntityPlayerSP p, double x, double y, double z, double lx, double lz, double reach) {
+    static double score(EntityPlayerSP p, double x, double y, double z, double lx, double lz, double reach) {
         double dx = x - p.posX, dz = z - p.posZ, far = Math.sqrt(dx * dx + dz * dz);
         if (far > reach || Math.abs(y - p.posY) > 2.6) return 99;
         double off = far < .01 ? 0 : 1 - (dx * lx + dz * lz) / far;
@@ -795,12 +800,12 @@ public final class Folk implements Eyes.Prop {
             return false;
         }
         if (lord == null || lord.lord.foe() != best) lord = new One(who, l);
-        boolean down = Ours.TALE.flag("down." + best.kind.id), sup = com.hoard.rpg.Guests.on(Ours.TALE) && Ours.TALE.flag("sup.asked"), done = Ours.TALE.flag("sup.done");
+        boolean down = Ours.TALE.flag("down." + best.kind.id), guise = !down && Yard.passes(), sup = com.hoard.rpg.Guests.on(Ours.TALE) && Ours.TALE.flag("sup.asked"), done = Ours.TALE.flag("sup.done");
         // While we look at his guests he leaves it to us to come and say so. What he has to say then is a new thing.
         if (done && !ended) begun = -1;
         ended = done;
-        boolean first = !down && !(sup && !done) && begun != best.getEntityId() && near < 5 && p.onGround && p.canEntityBeSeen(best);
-        if (near > (down ? 3.4 : 6)) return false;
+        boolean first = !down && !guise && !(sup && !done) && begun != best.getEntityId() && near < 5 && p.onGround && p.canEntityBeSeen(best);
+        if (near > (down ? 3.4 : guise ? 2.6 : 6)) return false;
         // What there is between her and us is nobody else's: first whoever has come in behind us.
         if (best.kind.id.equals("orla") && !down && followed(best)) {
             Glass.hint("Not with the Gilded at your back");
@@ -821,7 +826,15 @@ public final class Folk implements Eyes.Prop {
     }
 
     static void talk(One o) {
-        People.Say s = o.who.news(Ours.TALE);
+        talk(o, o.who.news(Ours.TALE));
+    }
+
+    /** Only a word in passing, whatever else there would be to say. */
+    static void chat(One o) {
+        talk(o, null);
+    }
+
+    private static void talk(One o, People.Say s) {
         List<People.Node> l;
         String id = "small";
         if (s != null) {

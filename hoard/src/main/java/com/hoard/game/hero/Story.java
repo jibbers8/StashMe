@@ -487,8 +487,9 @@ public final class Story implements Tale.Hands {
     private void buy(String shop, String id) {
         Shops.Ware w = Shops.of(shop, id);
         Kit k = kit();
-        if (w == null || k.ends < w.cost || !w.when.holds(tale) || Shops.had(w, k.weapons.keySet(), k.charms, k.armours) || tale.flag("bought." + shop + "." + id)) return;
-        k.ends -= w.cost;
+        int cost = w == null ? 0 : com.hoard.game.foe.Parties.price(p, shop, w.cost);
+        if (w == null || k.ends < cost || !w.when.holds(tale) || Shops.had(w, k.weapons.keySet(), k.charms, k.armours) || tale.flag("bought." + shop + "." + id)) return;
+        k.ends -= cost;
         if (w.once()) tale.raise("bought." + shop + "." + id);
         if (id.equals("rest")) Fighter.of(p).rest(p.posX, p.posY, p.posZ, p.rotationYaw);
         else given(id, 1);
@@ -708,6 +709,12 @@ public final class Story implements Tale.Hands {
                 o.ending = true;
                 o.show("dawn");
             }
+        }
+        if (which.equals("hold.good") || which.equals("hold.bad")) com.hoard.game.foe.Inside.answered(p, which.equals("hold.good"));
+        if (which.equals("wear.coat")) {
+            kit().wear("coat");
+            kit = true;
+            com.hoard.game.foe.Inside.wear(p);
         }
         if (which.equals("organ")) Deeds.tell(p, Deeds.OPENED, "lair dirge");
         if (which.equals("west")) Deeds.tell(p, Deeds.OPENED, "lair vesper");

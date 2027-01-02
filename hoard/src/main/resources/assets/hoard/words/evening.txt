@@ -1,0 +1,125 @@
+/ The captain's hold of an evening: what they say by the fires when they think that nobody is there but themselves.
+/ = scene | when          then a line at a time: who | what. It breaks off when one of them has an eye on us.
+/ ! what makes them | who, or * for anybody | what they call out
+/ Whoever listens knows the right answers afterwards: see "hold." in people.txt.
+
+= word | !felled.sorrel
+hold.coyle | Word?
+hold.dob   | It's me, sergeant.
+hold.coyle | *Word*, Dob. No pay.
+hold.dob   | No boots.
+hold.coyle | (nod) There. That's all it is. One says the one, and the other says the other.
+
+= trees | !felled.sorrel
+hold.dob   | Anything?
+hold.ned   | Trees.
+hold.dob   | Same ones?
+hold.ned   | (still) There's one I'm not sure of.
+
+= supper | !felled.sorrel
+hold.marl  | What is it, then?
+hold.hobb  | It's mutton.
+hold.marl  | (still) It's turnip.
+hold.hobb  | Captain says it's mutton.
+hold.jem   | He had his sent over to Davy. *Then* he said it was mutton.
+
+= sand | !felled.sorrel !hold.sand
+hold.hobb  | Who's had my bucket by that chair?
+hold.marl  | Nobody. You want to keep it off his sandbag. He likes it dry.
+hold.hobb  | What does anybody want with dry sand?
+hold.jem   | (shrug) You try kicking it in somebody's eyes when it's wet.
+
+= sacks | !felled.sorrel !hold.hatch
+hold.hobb  | Put it by the stores. Not on the lid.
+hold.sim   | What lid?
+hold.hobb  | Captain's lid. Down the one, up the other, and there he is behind you.
+hold.sim   | (still) I put a sack on it once.
+hold.hobb  | I know you did. He was down there till Sunday.
+
+= lot | !felled.sorrel
+hold.hobb  | Who's carrying tonight?
+hold.sim   | Sim's lot.
+hold.hobb  | And who's in Sim's lot?
+hold.sim   | (sigh) Sim.
+
+= strings | !felled.sorrel !hold.strings
+hold.pim   | These strings are damp.
+hold.nell  | There's the good ones. In the box, behind you.
+hold.pim   | Those are for the lofts. For when he whistles.
+hold.nell  | He's not whistled in two years.
+hold.pim   | (shrug) He'd want them there, though.
+
+= shots | !felled.sorrel
+hold.nell  | That's mine. That's three more than you.
+hold.pim   | You moved your feet.
+hold.nell  | Three more, with my feet moved.
+
+= spare | !felled.sorrel !hold.coat
+hold.ada   | That's his other one on the end. I've washed it three winters. Never seen it on him.
+hold.sim   | What's he want two for?
+hold.ada   | The one gets thrown at people. That's what the other one's for.
+hold.sim   | (still) Davy's not got any.
+hold.ada   | (still) No. I've noticed that.
+
+= davy | !felled.sorrel !hold.coat
+hold.marl  | Davy's not touched his.
+hold.jem   | Let him lie.
+hold.marl  | That's four days.
+hold.jem   | He's cold, that's all. He's nineteen, and he's cold.
+
+= covered | !felled.sorrel hold.coat
+hold.marl  | Who put that on Davy?
+hold.jem   | Somebody did.
+hold.marl  | That's the *captain's*.
+hold.jem   | (nod) Then it was the captain.
+
+= feet | !felled.sorrel
+hold.jem   | My feet itch.
+hold.marl  | (still) You've not got any, Jem.
+hold.jem   | I know. You'd think they'd have been told.
+
+= owed | !felled.sorrel
+hold.marl  | What would you do? If they paid it. All of it.
+hold.jem   | Count it.
+hold.marl  | And then?
+hold.jem   | (shrug) Count it again. I've nowhere to walk to.
+
+/ He has stopped chewing.
+! looks | *          | (still) Hm.
+! looks | *          | Who's that?
+! looks | *          | Is that one of ours?
+! looks | hold.coyle | That's not how we walk.
+! looks | hold.nell  | Do I know that coat?
+! looks | hold.ned   | Who's that, down there?
+! looks | hold.hobb  | That one's not had a bowl.
+/ Before the gate, in the wrong coat.
+! gate  | hold.dob   | You there! Nobody comes in who isn't us!
+! gate  | hold.dob   | Not in *that* coat, you don't!
+/ He gets up, and comes over.
+! comes | *          | Oi. You.
+! comes | *          | Hang on. You there.
+! comes | hold.coyle | You. Stand still.
+! comes | hold.ada   | A word, you.
+! comes | hold.sim   | Er. Excuse me?
+/ Spoken to, and gone.
+! again | *          | I was *talking* to you!
+! again | *          | Where's that one off to?
+/ He knows now.
+! out   | *          | That's not one of ours!
+! out   | hold.coyle | Up! Everybody up! In the yard!
+! out   | hold.ada   | That's nobody's washing *I* do!
+/ Jem knows his own coat.
+! coat  | hold.jem   | (still) Suits you, that. Mind the left pocket. There's a hole.
+! pocket | hold.jem  | (still) Suits you, that. (still) Your left pocket's *breathing*.
+! knows | hold.jem   | Leave off, that's only Sim's cousin.
+/ Somebody has been covered up.
+! warm  | hold.davy  | (still) ...Thanks, Jem.
+/ The captain, when it is his business.
+! leave | lord.sorrel | Leave it! All of you. This one came to see *me*.
+! clod  | lord.sorrel | (still) Who's *watered* my sand?
+! loose | hold.lad   | They've got no strings, captain!
+! nobow | lord.sorrel | (sigh) Eight years. One thing, I asked them to keep dry.
+! lid   | lord.sorrel | Who's put a *sack* on my-
+! below | lord.sorrel | Excuse me.
+! spare | lord.sorrel | And this is the other one.
+! given | lord.sorrel | Where's my... (still) Has Davy got it? Good.
