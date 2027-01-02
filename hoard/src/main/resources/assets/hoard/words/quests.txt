@@ -19,15 +19,15 @@
 1 | Stand among the stones on the wood road | stones 2 | learned stones 2 | It wasn't goblins who wanted Sir Osric stopped. It was somebody who can write.
 2 | Clear the goblins off the wood road | camp rustwood 1 | cleared camp rustwood 1 | I listened. Now my hands smell of matches.
 3 | Find the old soldier before Sorrel's hold | who:picket | | There's a hold, out past the caravan. Sixty soldiers. They walked off our own wall.
-4 | Answer Captain Sorrel | seat sorrel | felled sorrel | She said she was looking at a tree. There's a coat on the post. It was made for somebody taller.
+4 | Answer Captain Sorrel ~ down.sorrel ~ Hear what Captain Sorrel has to say | seat sorrel | felled sorrel | She said she was looking at a tree. There's a coat on the post. It was made for somebody taller.
 5 | Tell the Queen what he said | who:queen | | Somebody at that table paid him. I've had soup with all of them. | give:item.eel give:item.token
 
 = fire | The Price of Fire | main
 1 | Ask Marrow, the smith, about Kilnhall | who:smith | | Kilnhall has the only fire there is. Our smith has the same name as the lord, and doesn't say it.
 2 | Ask Tansy Wick for a very large candle | who:chandler | | Whoever brings a light can't be turned away. I have to ask Tansy for something for nothing.
 3 | Light the Long Candle at the Giants' Stair, and carry it up to Kilnhall | who:runa | | It's four feet long and I'm not to breathe on it. Somebody still keeps one of the giants' lamps going, at the bottom.
-4 | Answer Lord Hald Marrow | seat hald | felled hald | She made me put my hand on the step. I can still feel it.
-5 | See to what is under the floor | lair kiln | freed kiln | He sent everybody out. He went back for the chain himself.
+4 | Answer Lord Hald Marrow ~ down.hald ~ Hear what Lord Marrow has to say | seat hald | felled hald | She made me put my hand on the step. I can still feel it.
+5 | See to what is under the floor ~ down.kiln ~ Speak to Runa, beside it | lair kiln | freed kiln | He sent everybody out. He went back for the chain himself.
 6 | Speak to Runa | who:runa | | The fires are lit, all the way down the valley. I could see them go, one after another.
 7 | Tell Marrow, the smith | who:smith | | I've to tell somebody that her brother is dead. I said I'd do it. I don't know why I said that.
 8 | Tell the Queen | who:queen | | She didn't say anything for a bit. Then she put the kettle on. Then she gave me armour.
@@ -38,7 +38,7 @@
 3 | Find the sexton, on the barrows | who:sexton | | He knows who it was. He won't say. He said it was bad manners. | give:armour.plate
 4 | Ask Lord Fenn for the organ pipe ~ sup.asked !sup.done ~ Find out who is alive at Lord Fenn's table | seat fenn | felled fenn | There's a lord under the lake, and he's very polite. Everybody has told me that, and nobody smiled.
 5 | Put the pipe back at Saint Orrin's | organ | opened lair dirge | He was polite all the way down. Somebody has to go and tell Annis. It shouldn't be a letter. | give:item.pipe
-6 | Lay Dirge to rest | lair dirge | freed dirge | I played it. One note. It's the only one I know.
+6 | Lay Dirge to rest ~ down.dirge ~ Hear the report | lair dirge | freed dirge | I played it. One note. It's the only one I know.
 7 | Tell the sexton | who:sexton | | They went up. All at once, like somebody had opened a window.
 8 | Tell the Queen | who:queen | | They found the Prince. He wouldn't come. I've got to say that to her, in that hall.
 
@@ -47,14 +47,14 @@
 2 | Hold them off | siege way 1 | held causeway | There wasn't a monster. There was a boy who was late for his tea, and his mother.
 3 | Hold the gate | siege way 2 | held gate | They don't shout. They don't bleed much, either. One of them said "excuse me".
 4 | Hold the court | siege way 3 | held court | The gate didn't break. I was looking at it. Somebody opened it.
-5 | Go into the great hall | seat orla | felled orla | There's only one person it can be. I've known for a bit. I've been not looking at it.
+5 | Go into the great hall ~ down.orla ~ Hear what Dame Orla has to say | seat orla | felled orla | There's only one person it can be. I've known for a bit. I've been not looking at it.
 6 | Go to the Queen | who:queen | | I raised it late. She said that was good.
 
 = sun | As Far West As There Is | main
 1 | Find Hob, at the lighthouse | who:keeper | | There's only the sun left. I've never been told to go and get the sun before.
 2 | Take the last beach | camp westering 1 | cleared camp westering 1 | Hob says there's a statue on the beach. He says it wasn't there yesterday. He says there's only been the one yesterday.
 3 | Climb to the Evenhall | door evenhall | reached door evenhall | You can hear a fiddle from the beach. It keeps going wrong in the same place. | give:charm.cuckoo
-4 | Answer Amaranth | seat amaranth | felled amaranth | They all looked round when I came in. They weren't angry. They budged up.
+4 | Answer Amaranth ~ down.amaranth ~ Hear what he has to say | seat amaranth | felled amaranth | They all looked round when I came in. They weren't angry. They budged up.
 5 | Fly from the last beach | door west | opened lair vesper | She got to the end of the tune. Then it was quiet, and I went out.
 6 | Bring down the evening | lair vesper | freed vesper | We looked at it for a while, the two of us. Then we went.
 7 | Go home, and tell the Queen | who:queen | | It's dark. I've never seen it before. I kept walking into things.

@@ -162,6 +162,14 @@ final class Tells implements Glass.Teller {
             }
             return any;
         }
+        if (where.startsWith("seat ") || where.startsWith("lair ")) {
+            // Once it is over, it is no longer the place that matters but whoever is waiting there to be spoken to, wherever that has come to.
+            String id = where.substring(5);
+            if (Ours.TALE.flag("down." + id)) {
+                double[] them = id.equals("dirge") && Muster.stands() ? Muster.front() : Folk.where("lord." + id);
+                if (them != null) return them;
+            }
+        }
         Spot at = Spot.of(where);
         Places.Place m = Hoard.places().one(at.mark);
         return m == null ? null : new double[]{m.x + at.dx, m.y, m.z + at.dz};
