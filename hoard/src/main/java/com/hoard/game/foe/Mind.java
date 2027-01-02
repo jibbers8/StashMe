@@ -498,7 +498,8 @@ class Mind {
             notice = Math.max(0, notice - .02f);
             return;
         }
-        if (ambush > 0 && lets(p)) {
+        // Whoever lies in wait neither looks nor listens: he counts on us coming near enough, and whoever goes round him has gone round him.
+        if (ambush > 0) {
             notice = 0;
             return;
         }
