@@ -726,7 +726,7 @@ public final class Hud {
         if (placeAge > 5 || place.isEmpty()) return;
         if (!grand) {
             if (placeAge > 3.4f) return;
-            Letters.QUILL.rimmed(c, place, (w - Letters.QUILL.width(place)) / 2f, 12, Inks.alpha(Inks.PALE, .85f * Math.min(1, Math.min(placeAge * 2, (3.4f - placeAge) * 1.5f))));
+            Letters.QUILL.rimmed(c, place, (w - Letters.QUILL.width(place)) / 2f, Math.max(50, h / 7), Inks.alpha(Inks.PALE, .85f * Math.min(1, Math.min(placeAge * 2, (3.4f - placeAge) * 1.5f))));
             return;
         }
         sinceGrand = 0;

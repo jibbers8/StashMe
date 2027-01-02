@@ -696,6 +696,12 @@ public class FitsTest {
                 Hud h = hud(r, true);
                 h.place(l.name, l.says, true);
                 told("place", h, r, 2);
+                // And again, which is said small, with what there is to do beside it.
+                h = hud(r, true);
+                h.now.quest = "Ten Good Knights";
+                h.now.questStep = "Find the knights' rings, mostly at shrines, for the Queen";
+                h.place(l.name, l.says, false);
+                told("place, small", h, r, 1.5f);
             }
             for (Foe f : Foe.all()) {
                 if (f.way != Foe.Way.DRAGON && !f.grand()) continue;
