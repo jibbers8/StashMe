@@ -495,6 +495,10 @@ class Mind {
             notice = Math.max(0, notice - .02f);
             return;
         }
+        if (ambush > 0 && lets(p)) {
+            notice = 0;
+            return;
+        }
         double d = p.getDistanceToEntity(me);
         // Whoever has only just come into the game is let alone until they can see it.
         if (d > me.kind.sight + 8 || p instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) p).unseen()) {
@@ -685,7 +689,7 @@ class Mind {
             EntityPlayer p = nearest();
             me.mood = Motion.SLEEP;
             // What stands at the door of Kilnhall lets a light go by.
-            if (p != null && p.getDistanceToEntity(me) < ambush && !(minds() && com.hoard.game.hero.Light.near(p, 3) != null)) {
+            if (p != null && p.getDistanceToEntity(me) < ambush && !lets(p)) {
                 if (has("rise")) me.begin("rise");
                 rouse(p, 2);
                 pause = 0;
@@ -1175,6 +1179,15 @@ class Mind {
     /** Whatever has to do with the cold, or hunts in it, does not like a flame that somebody has carried in here. */
     private boolean minds() {
         return me.field <= 0 && com.hoard.rpg.Haunts.SHY.contains(me.kind.id);
+    }
+
+    /** What stands at the door of Kilnhall without anybody in it lets a light go by, and whoever has brought one in. */
+    private boolean lets(EntityPlayer p) {
+        if (!minds()) return false;
+        if (com.hoard.game.hero.Light.near(p, 4) != null) return true;
+        if (!(p instanceof net.minecraft.entity.player.EntityPlayerMP)) return false;
+        com.hoard.rpg.story.Tale t = com.hoard.game.hero.Story.of((net.minecraft.entity.player.EntityPlayerMP) p).tale;
+        return t.flag("light.brought") && !t.flag("felled.hald") && me.posZ < 180;
     }
 
     /** As far as it keeps off one that burns as well as that. */

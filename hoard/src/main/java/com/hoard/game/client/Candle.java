@@ -51,6 +51,8 @@ public final class Candle implements Eyes.Prop {
     /** Where it stands, if it stands: the floor under it. */
     private double x, y, z;
     private World world;
+    private static final double FOOT = 308;
+    private float dusk;
     private float up, shown, lean, smoke, lastHealth = -1, since, bow;
     private double wasX, wasZ, speed;
     private int told, toldMode = -1;
@@ -152,7 +154,7 @@ public final class Candle implements Eyes.Prop {
 
     private static Places.Place lamp(EntityPlayerSP p, boolean lit) {
         Places.Place best = null;
-        double near = 2.7;
+        double near = 3.1;
         for (Places.Place l : lamps()) {
             double d = Math.hypot(l.x - p.posX, l.z - p.posZ);
             if (burning(l) != lit || d > near || Math.abs(l.y - 2 - p.posY) > 2.6) continue;
@@ -423,6 +425,10 @@ public final class Candle implements Eyes.Prop {
         smoke = Math.max(0, smoke - dt);
         bow = Math.max(0, bow - dt * 1.6f);
         double t = seconds(mc.theWorld) + partial / 20.0;
+        // The evening gets on while one climbs with it. Down at the foot it is still gold.
+        float late = ours() && mode != AWAY && p.posZ > 120 ? .6f * (float) MathHelper.clamp_double((FOOT - p.posZ) / 40, 0, 1) : 0;
+        dusk += MathHelper.clamp_float(late - dusk, -dt * .2f, dt * .12f);
+        if (dusk > .01f) s.mood.night(dusk);
         if (up > 0 && mc.gameSettings.thirdPersonView == 0) inHand(s, p, dt, t);
         if (mode == STANDS) {
             model(s, x, y, z);
@@ -538,11 +544,11 @@ public final class Candle implements Eyes.Prop {
             double wave = Math.sin(s.time * 13 - k * 4 + z) * .018 * k * big;
             float wide = (.15f + .10f * size) * big * (float) (Math.pow(1 - k, .7) * (.55 + 1.5 * k) + .12);
             s.motes.add(new Stage.Mote("dot", x + dx * high * (k * .8 + q * .6) + wave, y + high * k * (1 - .45 * Math.min(1, flat) * k), z + dz * high * (k * .8 + q * .6), wide * still, 0,
-                    1, .46f + .42f * (1 - k), .10f + .42f * (1 - k) * (1 - k), .95f, 1.3f + 1.1f * (1 - k)));
+                    1, .40f + .44f * (1 - k), .06f + .36f * (1 - k) * (1 - k), .9f, .95f + .75f * (1 - k)));
         }
         s.motes.add(new Stage.Mote("glow", x, y + high * .35, z, (.9f + 1.5f * size) * big * still, 0, 1, .62f, .24f, .34f * (.4f + .6f * size), 1.1f));
         float l = (.35f + .95f * size) * still;
-        s.lamps.add(new Stage.Lamp(x, y + .25, z, 1.55f * l, .86f * l, .36f * l, 6 + 8 * size));
+        s.lamps.add(new Stage.Lamp(x, y + .25, z, .84f * l, .45f * l, .18f * l, 6 + 9 * size));
     }
 
     /** A bowl of fire as broad as a shield; and from far off, a light. */

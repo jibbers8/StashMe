@@ -39,10 +39,10 @@ final class Lampman extends Aside {
         if (Passing.flag("felled.hald")) return;
         Places.Place door = spot("long lamp 5");
         if (done && door != null) {
-            him = new Body("townsman 31", door.x + 1.6, door.y - 2.5, door.z + 1.2, 180);
+            him = new Body("lampman", door.x + 1.6, door.y - 2.5, door.z + 1.2, 180);
             white = 0;
         } else {
-            him = new Body("townsman 31", x, y, z, yaw).mood(Motion.SIT);
+            him = new Body("lampman", x, y, z, yaw).mood(Motion.SIT);
             him.held = true;
         }
         him.carries = 18;
@@ -60,9 +60,9 @@ final class Lampman extends Aside {
             him.watches = him.far(p) < 8;
             return;
         }
-        double[] l = Candle.near(him.x, him.y + 1, him.z, 3.4);
+        double[] l = Candle.near(him.x, him.y + 1, him.z, 4.4);
         if (!walks) {
-            warm = Math.max(0, Math.min(THAW + 20, warm + (l == null ? -dt * .3f : dt)));
+            warm = Math.max(0, Math.min(THAW + 20, warm + (l != null ? dt : beat == 0 ? -dt * .3f : 0)));
             white = Math.max(0, Math.min(1, 1 - warm / THAW));
             if (l != null && Math.random() < dt * 5 * white) Passing.mote("drop", him.x + Passing.off(.3), him.y + 1.1, him.z + Passing.off(.3), 0, -.4, 0, .07, 0, 0xCFE6F4, .8, 0, 6, 1, .5);
             switch (beat) {
@@ -157,8 +157,15 @@ final class Lampman extends Aside {
     @Override
     void show(Stage s, float dt) {
         if (him == null) return;
-        // Snow on his shoulders and in his lap, and it goes.
-        him.actor.flash = .55f * white;
+        // Snow on his hat, on his shoulders and in his lap; it goes from the top down.
+        for (int i = 0; i < 3; i++) {
+            float k = Math.max(0, Math.min(1, white * 1.8f - (2 - i) * .4f));
+            him.pose.grow("snow" + i, .7 + .3 * k, Math.max(.001, k), .7 + .3 * k);
+            int bone = him.pose.model.get("snow" + i).index;
+            if (k < .03f) him.pose.hide(bone);
+            else him.pose.settle(bone);
+        }
+        him.actor.flash = .16f * white;
         him.actor.flashRed = .72f;
         him.actor.flashGreen = .84f;
         him.actor.flashBlue = 1;

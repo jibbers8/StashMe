@@ -20,7 +20,7 @@ final class LongStair extends Home {
         foot();
         head();
         cutting();
-        bowl(1, 551, 312);
+        bowl(1, 550, 311);
         bowl(2, 552, 286);
         bowl(3, 549, 262);
         stone(555, 219, 5);
@@ -32,15 +32,22 @@ final class LongStair extends Home {
         for (int i = 0; i < poles.length; i++) rag(i + 1, poles[i][0], poles[i][1]);
     }
 
-    /** The ground runs on level to the lowest notch, and does not stand before it in a heap. */
+    /** A few broad steps up from the road to a floor before the lowest notch, and the first lamp on it. */
     private void foot() {
-        for (int z = 309; z <= 316; z++) for (int x = 548; x <= 560; x++) {
-            int want = (z <= 313 ? 108 : z == 314 ? 107 : 106) + Math.max(0, x - 556), g = ground(x, z);
-            if (g < want) continue;
-            for (int y = want; y <= g + 4; y++) set(x, y, z, AIR);
-            set(x, want - 1, z, x > 556 ? Mix.of(Vox.GRANITE) : Mix.of(Vox.SNOW));
-            if (x < 556 && luck(x, want, z) < .5) set(x, want, z, Vox.SNOW, Form.layer(1));
+        for (int z = 309; z <= 318; z++) for (int x = 548; x <= 560; x++) {
+            boolean paved = x >= 549 && x <= 556;
+            int top = (z <= 313 ? 107 : 107 - (z - 313)) + (paved ? 0 : x < 549 ? 1 : x - 556), g = ground(x, z);
+            if (!paved && g <= top) continue;
+            for (int y = top + 1; y <= Math.max(g, top) + 5; y++) set(x, y, z, AIR);
+            for (int y = Math.min(g, top) - 2; y < top; y++) set(x, y, z, paved ? Mix.FORGE : Mix.of(Vox.GRANITE));
+            if (!paved) set(x, top, z, Mix.of(Vox.GRANITE));
+            else if (z > 313) set(x, top, z, Vox.FORGE_TRIM, Form.STAIR_N);
+            else {
+                set(x, top, z, Mix.FORGE);
+                if (luck(x, top, z) < .3) set(x, top + 1, z, Vox.SNOW, Form.layer(1));
+            }
         }
+        claim(548, 309, 560, 318);
     }
 
     /** The last three notches, up to the landing. */
@@ -90,8 +97,8 @@ final class LongStair extends Home {
         claim(x - 1, z - 1, x + 1, z + 1);
         set(x, y, z, Vox.FORGE_TRIM, Form.THICK);
         set(x, y + 1, z, Vox.FORGE, Form.PILLAR);
-        set(x, y + 2, z, Vox.IRON, Form.CAULDRON);
-        mark("long lamp " + n, x + .5, y + 2.5, z + .5, S, 0);
+        set(x, y + 2, z, Vox.IRON, Form.LOW);
+        mark("long lamp " + n, x + .5, y + 2.6, z + .5, S, 0);
     }
 
     /** One of the giants' way-stones, as long as a cart and broadside to the west. */
