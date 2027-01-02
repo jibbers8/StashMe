@@ -152,9 +152,9 @@ public final class Seats {
         }
     }
 
-    /** Whether one of them is having it out with somebody here. */
+    /** Whether one of them is having it out with somebody here, or is on his knees and waiting to be spoken to. */
     static boolean busy(net.minecraft.entity.Entity e) {
-        for (EntityFoe f : HERE.values()) if (f.mind instanceof Lord && ((Lord) f.mind).act > 0 && ((Lord) f.mind).act < Lord.YIELDED && f.getDistanceToEntity(e) < 40) return true;
+        for (EntityFoe f : HERE.values()) if (f.mind instanceof Lord && ((Lord) f.mind).act > 0 && ((Lord) f.mind).act <= Lord.YIELDED && f.getDistanceToEntity(e) < 40) return true;
         return false;
     }
 }
