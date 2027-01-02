@@ -317,11 +317,12 @@ public final class Model {
             for (int f = 0; f < 6; f++) faces.add(new int[]{i, f, r * (f < 4 ? b.w : b.d), r * (f < 2 ? b.d : b.h), 0, 0});
         }
         for (int i = 0; i < sheets.size(); i++) faces.add(new int[]{i, 6, r * sheets.get(i).w, r * sheets.get(i).h, 0, 0});
+        // Something long and thin has a small skin and wants a wide picture all the same.
+        for (int[] f : faces) while (f[2] + 2 * r > width) width *= 2;
         List<int[]> order = new ArrayList<int[]>(faces);
         order.sort((p, o) -> o[3] - p[3]);
         int px = 0, py = 0, row = 0;
         for (int[] f : order) {
-            if (f[2] + 2 * r > width) throw new IllegalStateException(name + " has a face " + f[2] + " wide");
             if (px + f[2] + 2 * r > width) {
                 px = 0;
                 py += row + 2 * r;
