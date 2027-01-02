@@ -219,10 +219,12 @@ final class Throne extends Home {
             set(a + 1, G + i, m + 1, trim, Form.CORNER_NW);
         }
         // the seat, which has run down at the sides the way a candle does
-        Mix wax = Mix.PALE_TRIM;
+        Mix wax = Mix.of(Vox.IVORY);
         int[] tall = {5, 8, 12, 9, 4};
         for (int w = -2; w <= 2; w++) for (int h = 3; h < 3 + tall[w + 2]; h++) set(-23, G + h, MID + w, wax);
-        for (int w = -2; w <= 2; w++) set(-23, G + 3 + tall[w + 2], MID + w, wax, w == 0 ? Form.POT : Form.SLAB);
+        for (int w = -2; w <= 2; w++) candles(-23, G + 3 + tall[w + 2], MID + w);
+        // what one leans against: cloth, as high as a head, in a frame of gilt
+        for (int h = 4; h <= 6; h++) for (int w = -1; w <= 1; w++) set(-23, G + h, MID + w, Mix.of(w == 0 && h < 6 ? Vox.CLOTH_BLUE : Vox.GILT));
         for (int w = -1; w <= 1; w++) set(-22, G + 3, MID + w, w == 0 ? Mix.of(Vox.CLOTH_BLUE) : wax, Form.SLAB);
         for (int s = -2; s <= 2; s += 4) {
             set(-22, G + 3, MID + s, wax);
