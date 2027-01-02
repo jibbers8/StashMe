@@ -44,6 +44,11 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         now = this;
     }
 
+    /** Whether anybody at all is talking to us. */
+    static boolean any() {
+        return now != null && Hold.now() == now && now.out < 0;
+    }
+
     /** The talk that somebody is in, or null. */
     static Talk with(Folk.One o) {
         return now != null && now.who == o && Hold.now() == now && now.out < 0 ? now : null;

@@ -51,7 +51,7 @@ final class Tells implements Glass.Teller {
         // Whoever has something to say has a light over their head.
         for (Folk.One o : Folk.here()) {
             double far = p.getDistance(o.x, o.y, o.z);
-            if (far > 40 || far < 2.4 || o.who.news(Ours.TALE) == null) continue;
+            if (far > 40 || far < 2.4 || o.at("seat fenn") || o.who.news(Ours.TALE) == null) continue;
             float[] at = Glass.see(o.x, o.eyes() + .75, o.z);
             if (at[2] < 1 || Camera.clear(p.posX, p.posY + p.getEyeHeight(), p.posZ, o.x, o.eyes() + .5, o.z) < far - 1.2) continue;
             n.tips.add(new float[]{at[0], at[1], (float) Math.min(1, (40 - far) / 10)});
@@ -103,7 +103,7 @@ final class Tells implements Glass.Teller {
         }
         Quests.Step s = q.step(Ours.TALE.step(q.id));
         n.quest = q.name;
-        n.questStep = s.words + (s.many > 1 && s.many > Ours.TALE.count(q.id) && !s.deed.equals("killed") ? "  (" + Ours.TALE.count(q.id) + " of " + s.many + ")" : "");
+        n.questStep = s.words(Ours.TALE) + (s.many > 1 && s.many > Ours.TALE.count(q.id) && !s.deed.equals("killed") ? "  (" + Ours.TALE.count(q.id) + " of " + s.many + ")" : "");
         n.questIcon = Ours.icon(q);
         // Out by the sun it follows her: eighty blocks of dragon, and one loses her.
         double[] her = com.hoard.game.client.Sunward.face(), at = her != null ? her : where(s.where);

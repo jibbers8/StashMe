@@ -511,7 +511,7 @@ public final class PackBoard extends Board {
         ry += Parts.title(c, q.name, rx, ry, rw - 20, Inks.INK);
         c.pic(Icons.of("quest." + q.id), rx + rw - 17, y - 2);
         int s = bag.tale.step(q.id);
-        if (s > 0) ry += Parts.words(c, q.step(s).words + ".", rx, ry, rw, Inks.WAX) + 4;
+        if (s > 0) ry += Parts.words(c, q.step(s).words(bag.tale) + ".", rx, ry, rw, Inks.WAX) + 4;
         else ry += Parts.words(c, "Done with.", rx, ry, rw, Inks.INK_FAINT) + 4;
         // What the squire wrote, the newest first, for as far as the leaf goes.
         if (!q.id.equals(olderOf)) {

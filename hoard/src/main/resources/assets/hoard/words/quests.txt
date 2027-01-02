@@ -1,5 +1,6 @@
 / = quest | title | main or side | when it can be offered at all, for the test
 / step | what to do, on the glass | where: a mark, or who:somebody | what moves it on: a deed and what it is done to, and how many | what we write in the journal when it is begun | what it does then
+/ "one thing ~ when ~ another": what to do, and what it is while that holds
 / Steps can be jumped over: whoever beats the lord first is past the camps before him. What a step gives in its last column one is given all the same.
 / What people say moves it on as well: "step:road=7" in people.txt.
 
@@ -35,7 +36,7 @@
 1 | Find Osk, the ferryman, in the Sallows | who:ferryman | | The dead can't leave. The Queen says it as if they were late for something.
 2 | Find the knight in the queue | who:ghost.knight | | There's a queue. Of course there's a queue.
 3 | Find the sexton, on the barrows | who:sexton | | He knows who it was. He won't say. He said it was bad manners. | give:armour.plate
-4 | Ask Lord Fenn for the organ pipe | seat fenn | felled fenn | There's a lord under the lake, and he's very polite. Everybody has told me that, and nobody smiled.
+4 | Ask Lord Fenn for the organ pipe ~ sup.asked !sup.done ~ Find out who is alive at Lord Fenn's table | seat fenn | felled fenn | There's a lord under the lake, and he's very polite. Everybody has told me that, and nobody smiled.
 5 | Put the pipe back at Saint Orrin's | organ | opened lair dirge | I told Annis. She asked who'd mend the fence now. I said I would. I don't know how to mend a fence. | give:item.pipe
 6 | Lay Dirge to rest | lair dirge | freed dirge | I played it. One note. It's the only one I know.
 7 | Tell the sexton | who:sexton | | They went up. All at once, like somebody had opened a window.

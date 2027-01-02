@@ -327,6 +327,7 @@ public final class Folk implements Eyes.Prop {
         Ours.listen();
         Acted.listen();
         Muster.register();
+        Feast.register();
         Ridge.register();
         Eyes.PROPS.add(f);
         Glass.TELLERS.add(new Tells());
@@ -646,6 +647,7 @@ public final class Folk implements Eyes.Prop {
         while (Controls.TALK.isPressed()) pressed = true;
         if (mc.currentScreen != null || Hold.on() || com.hoard.game.client.Mine.busy() || com.hoard.game.client.ui.Curtain.down()) return;
         push(p);
+        Feast.tick(p);
         if (lord(p, pressed) || Muster.asks(p, pressed)) return;
         if (beset(p)) {
             Lessons.tick(p);
@@ -749,6 +751,7 @@ public final class Folk implements Eyes.Prop {
     /** The great one we are near enough to talk to, and whether he has begun it himself since we came up to him. */
     private static One lord;
     private static int begun = -1;
+    private static boolean ended;
 
     /** One of the great ones, before he fights us or after: what he has to say he says himself when we come up to him, and on his knee he waits to be asked. */
     private static boolean followed(EntityFoe by) {
@@ -782,7 +785,11 @@ public final class Folk implements Eyes.Prop {
             return false;
         }
         if (lord == null || lord.lord.foe() != best) lord = new One(who, l);
-        boolean down = Ours.TALE.flag("down." + best.kind.id), first = !down && begun != best.getEntityId() && near < 5 && p.onGround && p.canEntityBeSeen(best);
+        boolean down = Ours.TALE.flag("down." + best.kind.id), sup = com.hoard.rpg.Guests.on(Ours.TALE) && Ours.TALE.flag("sup.asked"), done = Ours.TALE.flag("sup.done");
+        // While we look at his guests he leaves it to us to come and say so. What he has to say then is a new thing.
+        if (done && !ended) begun = -1;
+        ended = done;
+        boolean first = !down && !(sup && !done) && begun != best.getEntityId() && near < 5 && p.onGround && p.canEntityBeSeen(best);
         if (near > (down ? 3.4 : 6)) return false;
         // What there is between her and us is nobody else's: first whoever has come in behind us.
         if (best.kind.id.equals("orla") && !down && followed(best)) {
@@ -794,6 +801,13 @@ public final class Folk implements Eyes.Prop {
         begun = best.getEntityId();
         talk(lord);
         return true;
+    }
+
+    /** One of the great ones says something in the middle of everything else, and it stands over his head. */
+    public static void says(EntityFoe f, String words) {
+        People.Person who = People.of("lord." + f.kind.id);
+        Lords l = who == null ? null : Lords.of(f);
+        if (l != null) Mutter.says(lord != null && lord.lord.foe() == f ? lord : new One(who, l), words);
     }
 
     static void talk(One o) {
