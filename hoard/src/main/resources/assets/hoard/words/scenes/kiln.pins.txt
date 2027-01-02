@@ -14,5 +14,5 @@ act me sword.heavy
 wait 1.4
 sound hit.armour at me vol 1.4 pitch .7
 cam kiln 11 1.6 1.2 -> kiln 4 0 2.4 fov 46
-walk me to kiln 8 4.4 over 2
+walk me to kiln 8 4.4 within 2
 wait 3

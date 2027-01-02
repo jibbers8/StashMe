@@ -9,7 +9,7 @@ A scene is a few lines of text: who stands where, what the eye sees, light, sile
 - In the driver: `scene hald.rise` (or the words), and `film` before it. Space held hurries any scene, so nothing that matters may happen in one: put that into the Runnable.
 - One file to a scene, so that two people never edit the same one. `SceneTest` reads them all.
 
-Each line happens when the one before it is done. `for 2` at its end is how long the next one waits; without it a line takes no time (`say` takes as long as it takes to read, `title` and `word` 4.5 s, unless `for` says otherwise: `title hald for 0` goes on at once and stands there meanwhile). `over 3` in its place takes the three seconds as well, but nobody waits for it: two who walk side by side.
+Each line happens when the one before it is done. `for 2` at its end is how long the next one waits; without it a line takes no time (`say` takes as long as it takes to read, `title` and `word` 4.5 s, unless `for` says otherwise: `title hald for 0` goes on at once and stands there meanwhile). `within 3` in its place takes the three seconds as well, but nobody waits for it: two who walk side by side.
 
 ## Places
 A place is `[who] [ahead] [right] [up]`, in blocks. `who` is a person's id from people.txt, the kind of a foe (`hald`, `goblin_cutter`), somebody the scene has put there, `me`, or nobody: then it counts from the mark the scene is `at`. Ahead is the way that one faces (the way the mark looks). Without an up, whoever is cast stands on whatever there is to stand on. Up is from his feet, `~.2` from his eyes. `-> hald` alone looks at his eyes.

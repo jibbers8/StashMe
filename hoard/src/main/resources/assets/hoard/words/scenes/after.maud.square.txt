@@ -19,4 +19,4 @@ look a2 to queen
 look a4 to queen
 act queen nod
 cam 8.4 3.2 2.1 -> 2 3.4 1.2 fov 38
-go 6.8 3.3 1.9 -> 2 3.4 1.2 over 9
+go 6.8 3.3 1.9 -> 2 3.4 1.2 within 9

@@ -455,7 +455,7 @@ public final class Renderer {
     }
 
     private Shader land(Shader s, Stage t, float[] see) {
-        return light(s, t).set("uThin", thin(t), thin(t) * .6f).matrix("uSee", see).sampler("uTiles", 0).set("uSpring", (float) (t.springX - t.x), (float) (t.springZ - t.z), t.springFar).set("uTurned", t.spring).set("uFires", t.fires).set("uHush", t.hush).sampler("uCountry", 3)
+        return light(s, t).set("uThin", thin(t), thin(t) * .6f).matrix("uSee", see).sampler("uTiles", 0).set("uSpring", (float) (t.springX - t.x), (float) (t.springZ - t.z), t.springFar).set("uTurned", t.spring).set("uFires", t.fires).set("uHush", t.hush).set("uEmbers", tiles.layer(Vox.EMBERS.ordinal(), 2, false, 0, 0, 0) & 4095).sampler("uCountry", 3)
                 .set("uEye", (float) (t.x % 4096), (float) t.y, (float) (t.z % 4096));
     }
 

@@ -2,4 +2,4 @@ at person pim
 cast chandler at 0 0 facing 2 0
 act chandler work
 cam .6 2.3 2 -> -.2 -.1 1.45 fov 52
-go .4 2 1.9 -> -.2 -.1 1.45 over 9
+go .4 2 1.9 -> -.2 -.1 1.45 within 9

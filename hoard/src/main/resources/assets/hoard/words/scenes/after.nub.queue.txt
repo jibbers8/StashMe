@@ -7,4 +7,4 @@ cast g3 as goblin/miner at 4.2 -.1 facing 0 0
 cast g4 as goblin/cutter/2 at 5.2 .2 facing 0 0
 cast g5 as goblin/archer at 6.3 0 facing 0 0
 cam -1.5 -1.6 1.5 -> 2.2 .1 .7 fov 46
-go -1.9 -1.9 1.8 -> 3 .1 .7 over 9
+go -1.9 -1.9 1.8 -> 3 .1 .7 within 9

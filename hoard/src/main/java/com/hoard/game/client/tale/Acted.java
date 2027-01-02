@@ -426,7 +426,7 @@ public final class Acted implements Hold.Scene {
 
     private void does(Scene.Step s, boolean hurried) {
         String w = s.word(0);
-        float in = Math.max(.05f, s.number("over", s.number("for", .6f)));
+        float in = Math.max(.05f, s.number("within", s.number("for", .6f)));
         switch (s.verb) {
             case "at": {
                 // The last three may be numbers; the rest is the name of the mark.
@@ -458,7 +458,7 @@ public final class Acted implements Hold.Scene {
                 shot = s;
                 since = 0;
                 side = 0;
-                moves = s.verb.equals("go") && last != null ? Math.max(.05f, s.number("over", s.lasts)) : 0;
+                moves = s.verb.equals("go") && last != null ? Math.max(.05f, s.number("within", s.lasts)) : 0;
                 break;
             case "own": shot = null; since = 0; break;
             case "cast": {
@@ -488,7 +488,7 @@ public final class Acted implements Hold.Scene {
                 p.goX = to[0];
                 p.goZ = to[2];
                 double far = Math.hypot(p.goX - p.x, p.goZ - p.z);
-                p.pace = (float) (s.has("for") || s.has("over") ? far / in : 1.25 * p.scale);
+                p.pace = (float) (s.has("for") || s.has("within") ? far / in : 1.25 * p.scale);
                 p.walks = true;
                 // Whoever carries something goes on carrying it.
                 if (p.m.mood != Motion.CARRY && p.m.mood != Motion.HAUL && p.m.mood != Motion.LEAD) p.m.mood = Motion.STAND;

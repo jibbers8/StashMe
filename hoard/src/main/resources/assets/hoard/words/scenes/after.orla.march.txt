@@ -1,123 +1,123 @@
 / Thirty-nine, two and two, down the ramp into the morning; and one more, running.
 at door gate
 cast orla as townswoman/3 at -1 -.2 facing 30 -.2
-walk orla to 16 -.1 over 9
+walk orla to 16 -.1 within 9
 cast f0 as forty/0 at 5.0 -0.85 facing 60 -0.85
 body f0 extra 1 lost 1
-walk f0 to 13.0 -0.85 over 9
+walk f0 to 13.0 -0.85 within 9
 cast f1 as forty/1 at 5.0 0.85 facing 60 0.85
 body f1 extra 1 lost 1
-walk f1 to 13.0 0.85 over 9
+walk f1 to 13.0 0.85 within 9
 cast f2 as forty/2 at 6.5 -0.85 facing 60 -0.85
 body f2 extra 1 lost 1
-walk f2 to 14.5 -0.85 over 9
+walk f2 to 14.5 -0.85 within 9
 cast f3 as forty/3 at 6.5 0.85 facing 60 0.85
 body f3 extra 1 lost 1
-walk f3 to 14.5 0.85 over 9
+walk f3 to 14.5 0.85 within 9
 cast f4 as forty/4 at 8.0 -0.85 facing 60 -0.85
 body f4 extra 1 lost 1
-walk f4 to 16.0 -0.85 over 9
+walk f4 to 16.0 -0.85 within 9
 cast f5 as forty/5 at 8.0 0.85 facing 60 0.85
 body f5 extra 1 lost 1
-walk f5 to 16.0 0.85 over 9
+walk f5 to 16.0 0.85 within 9
 cast f6 as forty/6 at 9.5 -0.85 facing 60 -0.85
 body f6 extra 1 lost 1
-walk f6 to 17.5 -0.85 over 9
+walk f6 to 17.5 -0.85 within 9
 cast f7 as forty/7 at 9.5 0.85 facing 60 0.85
 body f7 extra 1 lost 1
-walk f7 to 17.5 0.85 over 9
+walk f7 to 17.5 0.85 within 9
 cast f8 as forty/8 at 11.0 -0.85 facing 60 -0.85
 body f8 extra 1 lost 1
-walk f8 to 19.0 -0.85 over 9
+walk f8 to 19.0 -0.85 within 9
 cast f9 as forty/9 at 11.0 0.85 facing 60 0.85
 body f9 extra 1 lost 1
-walk f9 to 19.0 0.85 over 9
+walk f9 to 19.0 0.85 within 9
 cast f10 as forty/10 at 12.5 -0.85 facing 60 -0.85
 body f10 extra 1 lost 1
-walk f10 to 20.5 -0.85 over 9
+walk f10 to 20.5 -0.85 within 9
 cast f11 as forty/11 at 12.5 0.85 facing 60 0.85
 body f11 extra 1 lost 1
-walk f11 to 20.5 0.85 over 9
+walk f11 to 20.5 0.85 within 9
 cast f12 as forty/12 at 14.0 -0.85 facing 60 -0.85
 body f12 extra 1 lost 1
-walk f12 to 22.0 -0.85 over 9
+walk f12 to 22.0 -0.85 within 9
 cast f13 as forty/13 at 14.0 0.85 facing 60 0.85
 body f13 extra 1 lost 1
-walk f13 to 22.0 0.85 over 9
+walk f13 to 22.0 0.85 within 9
 cast f14 as forty/14 at 15.5 -0.85 facing 60 -0.85
 body f14 extra 1 lost 1
-walk f14 to 23.5 -0.85 over 9
+walk f14 to 23.5 -0.85 within 9
 cast f15 as forty/15 at 15.5 0.85 facing 60 0.85
 body f15 extra 1 lost 1
-walk f15 to 23.5 0.85 over 9
+walk f15 to 23.5 0.85 within 9
 cast f16 as forty/16 at 17.0 -0.85 facing 60 -0.85
 body f16 extra 1 lost 1
-walk f16 to 25.0 -0.85 over 9
+walk f16 to 25.0 -0.85 within 9
 cast f17 as forty/17 at 17.0 0.85 facing 60 0.85
 body f17 extra 1 lost 1
-walk f17 to 25.0 0.85 over 9
+walk f17 to 25.0 0.85 within 9
 cast f18 as forty/18 at 18.5 -0.85 facing 60 -0.85
 body f18 extra 1 lost 1
-walk f18 to 26.5 -0.85 over 9
+walk f18 to 26.5 -0.85 within 9
 cast f19 as forty/19 at 18.5 0.85 facing 60 0.85
 body f19 extra 1 lost 1
-walk f19 to 26.5 0.85 over 9
+walk f19 to 26.5 0.85 within 9
 cast f20 as forty/20 at 20.0 -0.85 facing 60 -0.85
 body f20 extra 1 lost 1
-walk f20 to 28.0 -0.85 over 9
+walk f20 to 28.0 -0.85 within 9
 cast f21 as forty/21 at 20.0 0.85 facing 60 0.85
 body f21 extra 1 lost 1
-walk f21 to 28.0 0.85 over 9
+walk f21 to 28.0 0.85 within 9
 cast f22 as forty/22 at 21.5 -0.85 facing 60 -0.85
 body f22 extra 1 lost 1
-walk f22 to 29.5 -0.85 over 9
+walk f22 to 29.5 -0.85 within 9
 cast f23 as forty/23 at 21.5 0.85 facing 60 0.85
 body f23 extra 1 lost 1
-walk f23 to 29.5 0.85 over 9
+walk f23 to 29.5 0.85 within 9
 cast f24 as forty/24 at 23.0 -0.85 facing 60 -0.85
 body f24 extra 1 lost 1
-walk f24 to 31.0 -0.85 over 9
+walk f24 to 31.0 -0.85 within 9
 cast f25 as forty/25 at 23.0 0.85 facing 60 0.85
 body f25 extra 1 lost 1
-walk f25 to 31.0 0.85 over 9
+walk f25 to 31.0 0.85 within 9
 cast f26 as forty/26 at 24.5 -0.85 facing 60 -0.85
 body f26 extra 1 lost 1
-walk f26 to 32.5 -0.85 over 9
+walk f26 to 32.5 -0.85 within 9
 cast f27 as forty/27 at 24.5 0.85 facing 60 0.85
 body f27 extra 1 lost 1
-walk f27 to 32.5 0.85 over 9
+walk f27 to 32.5 0.85 within 9
 cast f28 as forty/28 at 26.0 -0.85 facing 60 -0.85
 body f28 extra 1 lost 1
-walk f28 to 34.0 -0.85 over 9
+walk f28 to 34.0 -0.85 within 9
 cast f29 as forty/29 at 26.0 0.85 facing 60 0.85
 body f29 extra 1 lost 1
-walk f29 to 34.0 0.85 over 9
+walk f29 to 34.0 0.85 within 9
 cast f30 as forty/30 at 27.5 -0.85 facing 60 -0.85
 body f30 extra 1 lost 1
-walk f30 to 35.5 -0.85 over 9
+walk f30 to 35.5 -0.85 within 9
 cast f31 as forty/31 at 27.5 0.85 facing 60 0.85
 body f31 extra 1 lost 1
-walk f31 to 35.5 0.85 over 9
+walk f31 to 35.5 0.85 within 9
 cast f32 as forty/32 at 29.0 -0.85 facing 60 -0.85
 body f32 extra 1 lost 1
-walk f32 to 37.0 -0.85 over 9
+walk f32 to 37.0 -0.85 within 9
 cast f33 as forty/33 at 29.0 0.85 facing 60 0.85
 body f33 extra 1 lost 1
-walk f33 to 37.0 0.85 over 9
+walk f33 to 37.0 0.85 within 9
 cast f34 as forty/34 at 30.5 -0.85 facing 60 -0.85
 body f34 extra 1 lost 1
-walk f34 to 38.5 -0.85 over 9
+walk f34 to 38.5 -0.85 within 9
 cast f35 as forty/35 at 30.5 0.85 facing 60 0.85
 body f35 extra 1 lost 1
-walk f35 to 38.5 0.85 over 9
+walk f35 to 38.5 0.85 within 9
 cast f36 as forty/36 at 32.0 -0.85 facing 60 -0.85
 body f36 extra 1 lost 1
-walk f36 to 40.0 -0.85 over 9
+walk f36 to 40.0 -0.85 within 9
 cast f37 as forty/37 at 32.0 0.85 facing 60 0.85
 body f37 extra 1 lost 1
-walk f37 to 40.0 0.85 over 9
+walk f37 to 40.0 0.85 within 9
 cast f38 as forty/38 at 33.5 -0.85 facing 60 -0.85
 body f38 extra 1 lost 1
-walk f38 to 41.5 -0.85 over 9
+walk f38 to 41.5 -0.85 within 9
 cam .5 2.4 2.6 -> 14 -.4 .4 fov 46
-go 3 2 2.9 -> 16 -.4 .2 over 9
+go 3 2 2.9 -> 16 -.4 .2 within 9

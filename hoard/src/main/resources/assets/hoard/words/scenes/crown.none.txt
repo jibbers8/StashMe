@@ -17,9 +17,9 @@ wait 1.6
 look queen to me
 look me to queen
 wait 1.6
-walk queen to 12 -3 over 5.5
-walk me to 12 2.8 over 5.5
-go 10 0 1.5 -> -1 0 2.4 over 5
+walk queen to 12 -3 within 5.5
+walk me to 12 2.8 within 5.5
+go 10 0 1.5 -> -1 0 2.4 within 5
 wait 4.4
 dark 1 for .5
 wait .6
@@ -41,7 +41,7 @@ dark 0 for .6
 wait 3.2
 look queen to pell
 cam -1.6 0 2.8 -> 4 0 .9 fov 64
-go -3.6 0 3.5 -> 4 0 .7 over 6
+go -3.6 0 3.5 -> 4 0 .7 within 6
 wait 4.4
 dark 1 for 1.6
 wait 1.7

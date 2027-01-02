@@ -3,4 +3,4 @@ hide fenn
 cast lord as fenn at 0 0 facing 9 0
 mood lord sit
 cam 7 1.4 1.8 -> 0 0 2 fov 44
-go 11 1.8 2.8 -> 0 0 2.4 over 9
+go 11 1.8 2.8 -> 0 0 2.4 within 9

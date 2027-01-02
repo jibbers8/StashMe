@@ -92,7 +92,7 @@ public final class Scene {
 
     /** What there is, and how many words each needs at the least. */
     private static final Map<String, Integer> VERBS = new HashMap<String, Integer>();
-    private static final Set<String> LITTLE = new HashSet<String>(Arrays.asList("at", "as", "to", "->", "facing", "fov", "vol", "pitch", "for", "over", "much", "reach", "colour"));
+    private static final Set<String> LITTLE = new HashSet<String>(Arrays.asList("at", "as", "to", "->", "facing", "fov", "vol", "pitch", "for", "within", "much", "reach", "colour"));
     public static final List<String> SHOTS = Arrays.asList("face", "full", "low", "over", "two", "wide");
 
     static {
@@ -171,7 +171,7 @@ public final class Scene {
             // Whatever is wrong with it is to be found now, and not when somebody stands before a lord.
             if (s.verb.equals("cam") || s.verb.equals("go")) new Where(s.head);
             for (String k : new String[]{"at", "to", "facing"}) if (s.has(k)) s.where(k);
-            for (String k : new String[]{"fov", "vol", "pitch", "for", "over", "much", "reach"}) if (s.has(k)) Float.parseFloat(s.with.get(k).get(0));
+            for (String k : new String[]{"fov", "vol", "pitch", "for", "within", "much", "reach"}) if (s.has(k)) Float.parseFloat(s.with.get(k).get(0));
             if (s.has("colour")) Integer.parseInt(s.after("colour", ""), 16);
             if (Arrays.asList("dark", "flames", "silence", "shake", "wait", "grey").contains(s.verb)) Float.parseFloat(s.word(0));
         } catch (RuntimeException e) {

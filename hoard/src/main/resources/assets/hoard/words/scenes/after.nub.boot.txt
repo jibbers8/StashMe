@@ -4,4 +4,4 @@ cast g1 as goblin/cutter at 1.7 .1 facing 0 0
 look nub to 1.1 0 .6
 act nub sigh
 cam .9 3 1.5 -> .9 0 1 fov 44
-go .9 2.5 1.4 -> .9 0 1 over 9
+go .9 2.5 1.4 -> .9 0 1 within 9

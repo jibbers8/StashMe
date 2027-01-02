@@ -4,4 +4,4 @@ cast alder as amaranth at 5 0 1 facing 20 0
 body alder lost 4 extra 0
 mood alder yield
 cam 1 1.6 2.6 -> 6 0 2.3 fov 46
-go -.2 2 3 -> 6 0 2.4 over 9
+go -.2 2 3 -> 6 0 2.4 within 9

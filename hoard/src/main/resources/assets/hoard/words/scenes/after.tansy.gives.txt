@@ -11,4 +11,4 @@ look kid2 to chandler
 look kid3 to chandler
 act chandler point
 cam 4.2 1 1.3 -> 2.9 3.8 1 fov 46
-go 4.4 1.5 1.3 -> 2.9 3.8 1.05 over 9
+go 4.4 1.5 1.3 -> 2.9 3.8 1.05 within 9
