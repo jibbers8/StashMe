@@ -1,6 +1,7 @@
 package com.hoard.game.foe;
 
 import com.hoard.engine.cast.Motion;
+import com.hoard.game.fight.Fighter;
 import com.hoard.rpg.Garrison;
 import com.hoard.rpg.Guise;
 
@@ -16,8 +17,8 @@ import java.util.Map;
  * long: then he leaves off what he was doing, and follows him with his eyes, and at last he comes over and asks. See {@link Guise}.
  */
 final class Mate extends Mind {
-    /** What he is about: his own evening; looking; on his way over; standing there waiting for an answer. */
-    static final int HOME = 0, LOOKS = 1, COMES = 2, ASKS = 3;
+    /** What he is about: his own evening; looking; on his way over; standing there waiting for an answer; and now he knows. */
+    static final int HOME = 0, LOOKS = 1, COMES = 2, ASKS = 3, FINDS = 4;
     final Garrison.Soul soul;
     private final Map<String, Guise> thinks = new HashMap<String, Guise>();
     private final Map<String, Boolean> sees = new HashMap<String, Boolean>();
@@ -27,6 +28,8 @@ final class Mate extends Mind {
     /** Somebody before the gate who is none of them: he is looked at, and told. */
     private EntityPlayerMP stranger;
     private int tells;
+    /** It has been called out already. */
+    boolean told;
     private final Guise.Sight s = new Guise.Sight();
     final double cx, cy, cz;
 
@@ -117,7 +120,7 @@ final class Mate extends Mind {
             // Whoever has turned his head has turned his eyes.
             s.his = Math.cos(Math.toRadians(net.minecraft.util.MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw - me.lookYaw * .7f)));
             s.ours = (Math.sin(a) * dx - Math.cos(a) * dz) / l;
-            s.runs = p.isSprinting() && speed > 4;
+            s.runs = Fighter.of(p).runs && speed > 2;
             s.sneaks = p.isSneaking();
             s.armed = !in.away;
             s.laden = !in.load.isEmpty();
@@ -128,7 +131,7 @@ final class Mate extends Mind {
                 worst = g.doubt;
                 most = p;
             }
-            if (g.doubt >= 1 && s.armed && s.sees) {
+            if (g.doubt >= 1 && s.armed && s.sees && stage != FINDS) {
                 Inside.found(p, this);
                 return;
             }
@@ -184,6 +187,36 @@ final class Mate extends Mind {
         turnTo(HOME, null);
     }
 
+    /** He has seen through one of us. He hears him out, he calls it across the yard, he makes room for his arm, and then it begins. */
+    void finds(EntityPlayerMP p) {
+        if (at == At.IDLE && stage != FINDS) turnTo(FINDS, p);
+    }
+
+    private void finds() {
+        me.mood = Motion.STAND;
+        me.turn(me.yawTo(whom.posX, whom.posZ), 260);
+        if (Inside.of(whom).talking && !whom.isDead) {
+            me.legs.stop();
+            stageFor = 0;
+            return;
+        }
+        if (stageFor == 1) {
+            me.drop();
+            me.sound("alert", 1);
+            Inside.says(me, "out");
+        }
+        double d = Math.max(.1, whom.getDistanceToEntity(me));
+        if (stageFor < 24 && d < 3.6) me.legs.go(me.posX - (whom.posX - me.posX) / d * 2, me.posY, me.posZ - (whom.posZ - me.posZ) / d * 2, me.kind.walk * 1.5, .1);
+        else me.legs.stop();
+        if (stageFor < 30) return;
+        EntityPlayerMP p = whom;
+        turnTo(HOME, null);
+        Inside.known(p);
+        told = true;
+        rouse(p, 2);
+        told = false;
+    }
+
     void caught(EntityPlayerMP p, float much) {
         double d = p.getDistanceToEntity(me);
         if (at != At.IDLE || me.mood == Motion.SLEEP || d > 9 || me.facing(p.posX - me.posX, p.posZ - me.posZ) < .25 || !canSee(p)) return;
@@ -229,6 +262,10 @@ final class Mate extends Mind {
                 if (target != null) me.turn(me.yawTo(target.posX, target.posZ), 200);
             }
             if (scared == 0) target = null;
+            return;
+        }
+        if (stage == FINDS) {
+            finds();
             return;
         }
         if (stage == COMES || stage == ASKS) {

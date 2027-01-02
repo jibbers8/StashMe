@@ -133,7 +133,12 @@ final class Mutter {
     static void tell(Hud.Now n, float partial) {
         if (who == null) return;
         float[] at = Glass.see(who.x, who.eyes() + .55, who.z);
-        if (at[2] < .5f) return;
+        n.cried = loud && who.lord != null;
+        // Behind us: then it is only heard, unless it is shouted.
+        if (at[2] < .5f) {
+            if (!n.cried) return;
+            at[0] = -99;
+        }
         float t = age + partial;
         n.heard = what.words;
         n.heardX = at[0];

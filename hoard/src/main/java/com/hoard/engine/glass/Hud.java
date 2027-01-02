@@ -72,6 +72,8 @@ public final class Hud {
         /** What somebody is saying as we go by, over their head, and how much of it there is to see. */
         public String heard;
         public float heardX, heardY, heardSeen;
+        /** Shouted across a fight: that is not read over a head that is never still, but in one place. */
+        public boolean cried;
         /** How large the glass is, for whoever fills this in. */
         public int wide, high;
         public String hint, hintKey;
@@ -141,6 +143,13 @@ public final class Hud {
             if (bossSeen < .05f || y > 42) for (int i = 0; i < l.size(); i++, y += 11) {
                 float x = Math.round(Math.max(4, Math.min(w - 4 - Letters.PLAIN.width(l.get(i)), n.heardX - Letters.PLAIN.width(l.get(i)) / 2f)));
                 Letters.PLAIN.draw(c, l.get(i), x, Math.round(Math.max(4, y)), Inks.alpha(Inks.PALE, n.heardSeen), Inks.alpha(Inks.FLAME, n.heardSeen), Inks.alpha(0xFF120D16, n.heardSeen * .85f));
+            }
+        }
+        if (n.heard != null && n.cried && n.heardSeen > .03f && named < .3f && (n.fight || bossSeen >= .05f)) {
+            float y = bossSeen >= .05f ? 44 : 30;
+            for (String l : Letters.PLAIN.wrap(n.heard, 210)) {
+                Letters.PLAIN.draw(c, l, Math.round((w - Letters.PLAIN.width(l)) / 2f), y, Inks.alpha(Inks.PALE, n.heardSeen), Inks.alpha(Inks.FLAME, n.heardSeen), Inks.alpha(0xFF120D16, n.heardSeen * .85f));
+                y += 11;
             }
         }
         for (Word d : n.words) word(c, d);
@@ -713,7 +722,8 @@ public final class Hud {
             return;
         }
         boolean busy = now.fight;
-        if (placeAge == 0 && busy) return;
+        // Nor beside what has just been found: that was first.
+        if (placeAge == 0 && (busy || !finds.isEmpty() && finds.get(0).age > 0)) return;
         // It gets out of the way of whoever is coming.
         if (busy && placeAge < 4.3f) placeAge = 4.3f;
         placeAge += step;

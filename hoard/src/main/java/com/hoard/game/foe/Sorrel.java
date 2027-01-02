@@ -64,7 +64,7 @@ final class Sorrel extends Lord {
         bare = 0;
         rest("sand", 5);
         rest("lantern", 3);
-        rest("hatch", 12);
+        rest("hatch", gone("hatch") ? 7 : 12);
     }
 
     /** Whether somebody has been at his things: see {@link Inside}. */
@@ -130,7 +130,7 @@ final class Sorrel extends Lord {
                 step = 2;
                 Foes.noise(me.worldObj, "whistle", me.posX, me.posY + 1.8, me.posZ, 3, 1);
                 friends();
-                arrow = 50;
+                arrow = gone("strings") ? 24 : 50;
             }
             if (step == 2 && time >= 2.6f) {
                 step = 3;
@@ -266,7 +266,7 @@ final class Sorrel extends Lord {
             // Four of them, up there, with a stick each.
             if (!lads.get(0).peace) Inside.says(lads.get(0), "loose");
             for (EntityFoe f : lads) f.peace = true;
-            arrow = 60;
+            arrow = 44;
             if (++bare > 1) {
                 Inside.says(me, "nobow");
                 gapes = 50;
@@ -359,7 +359,7 @@ final class Sorrel extends Lord {
             me.begin("pick");
             return;
         }
-        if (act >= 2 && hatch < 0 && shut == 0 && !reaches && next == null && ready("hatch") && gap > 2.6 && (me.lost & IN_HAND) == 0) {
+        if ((act >= 2 || act == 1 && gone("hatch")) && hatch < 0 && shut == 0 && !reaches && next == null && ready("hatch") && (gap > 2.6 || gone("hatch")) && (me.lost & IN_HAND) == 0) {
             double[] a = com.hoard.rpg.Garrison.HATCHES[0], b = com.hoard.rpg.Garrison.HATCHES[1];
             // To whichever is nearer, but for the one that will not open: that one he has to find out about.
             hatch = gone("hatch") || Legs.sq(cx + a[0] - me.posX, cz + a[1] - me.posZ) < Legs.sq(cx + b[0] - me.posX, cz + b[1] - me.posZ) ? 0 : 1;
@@ -398,6 +398,8 @@ final class Sorrel extends Lord {
             steps(me.kind.run, 0);
             return;
         }
+        // Whoever has been at his sand is to see what it was good for, and not to wait for it.
+        if (!wet && ready("sand") && gap < 4.4 && Math.abs(side) < 45 && canSee(target) && gone("sand") && does("sand")) return;
         if (rest > 0 || Math.abs(side) > 45) {
             moves(gap);
             return;
@@ -409,7 +411,7 @@ final class Sorrel extends Lord {
                 return;
             }
         }
-        if ((me.lost & IN_HAND) != 0 && ready("coat") && gap > 1.8 && gap < 7.5 && canSee(target) && does("coat")) return;
+        if ((me.lost & IN_HAND) != 0 && ready("coat") && gap > (spare ? .9 : 1.8) && gap < 7.5 && canSee(target) && does("coat")) return;
         if (ready("sand") && gap > .8 && gap < 4.4 && canSee(target) && does("sand")) return;
         Foe.Move m = any(gap);
         if (m != null) does(m.act);

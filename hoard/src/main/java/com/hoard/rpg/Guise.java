@@ -23,15 +23,15 @@ public final class Guise {
     /** What a twentieth of a second of that does to it. */
     public static float more(Sight s, double sharp, boolean known) {
         if (sharp <= 0) return -.01f;
-        // Two paces behind his back, somebody running is heard.
-        boolean heard = s.runs && s.far < 3.5;
+        // A few paces behind his back, somebody running is heard.
+        boolean heard = s.runs && s.far < 6;
         if (!s.sees && !heard || s.far > 15 || s.his < .15 && !heard) return -.0035f;
         double near = Math.pow(Math.max(0, 1 - s.far / 7.5), 1.4), wide = Math.max(0, 1 - s.far / 15);
         // Somebody walking by is somebody walking by. Nose to nose is another matter.
         double a = .017 * near * (s.ours > .7 ? 1.5 : .7);
         // Who sneaks at home?
         if (s.sneaks) a += .016 * wide;
-        if (s.runs) a += .013 * wide;
+        if (s.runs) a += .026 * wide;
         if (s.odd) a += .007 * wide;
         // Somebody with a sack has been sent by somebody.
         if (s.laden) a *= s.sneaks || s.runs ? .6 : .045;

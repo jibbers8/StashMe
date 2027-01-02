@@ -62,6 +62,8 @@ public final class Pup implements Eyes.Prop {
     private double toX, toY, toZ;
     private boolean landing;
     private float choosing;
+    /** Out of sight, while we go about as somebody else. */
+    private boolean hides;
 
     private Pup() {
     }
@@ -75,7 +77,7 @@ public final class Pup implements Eyes.Prop {
     public static String does() {
         Pup d = I;
         EntityPlayerSP p = d.mc.thePlayer;
-        if (d.age == 0 || d.pose == null || p == null) return "";
+        if (d.age == 0 || d.pose == null || p == null || d.hides) return "";
         if (d.way == Way.RIDDEN) return "Get down";
         if (d.age > 2 && d.drops(p) && !d.kin(p)) return "Catch me";
         EntityFoe f = d.meant(p);
@@ -88,7 +90,7 @@ public final class Pup implements Eyes.Prop {
 
     /** How far off our dragon is for whoever is afraid of such things: the bigger it is, the nearer it seems. Nobody is afraid of the one on our shoulder. */
     public static double dread(double x, double y, double z) {
-        if (I.pose == null || !I.here || I.age < 2 || Math.abs(I.y - y) > 14) return 1e9;
+        if (I.pose == null || !I.here || I.hides || I.age < 2 || Math.abs(I.y - y) > 14) return 1e9;
         return Math.hypot(I.x - x, I.z - z) / (I.age == 2 ? 1 : I.age == 3 ? 1.35 : 1.8);
     }
 
@@ -124,6 +126,7 @@ public final class Pup implements Eyes.Prop {
 
     void clear() {
         fresh = true;
+        hides = false;
         here = false;
         prey = null;
         way = Way.GROUND;
@@ -161,6 +164,16 @@ public final class Pup implements Eyes.Prop {
         if (age == 0) return;
         World w = mc.theWorld;
         if (fresh) left(p);
+        // No sixty soldiers would take anybody for one of them who has that with him. It knows: it goes into the pocket, or somewhere behind the trees.
+        boolean was = hides;
+        hides = way != Way.RIDDEN && com.hoard.game.client.tale.Yard.hushed();
+        if (hides) {
+            prey = null;
+            calling = false;
+            motion.act = null;
+            return;
+        }
+        if (was && here) arrive(p);
         if (!here || far(p) > 90 * 90 && way != Way.RIDDEN) arrive(p);
         spent += dt;
         big += dt;
@@ -1329,9 +1342,9 @@ public final class Pup implements Eyes.Prop {
         actor.at(x, y, z, yaw + shiver);
         actor.scale = age == 1 && way == Way.SHOULDER ? .62f : 1;
         // Not round our eyes, for as long as we have only just got down from it.
-        actor.gone = way == Way.GROUND && age > 2 ? (float) MathHelper.clamp_double(1.6 - Math.sqrt(sq(p.posX - x, p.posZ - z)) / (HIGH[age] * .5), 0, 1) : 0;
+        actor.gone = way == Way.GROUND && age > 1 ? (float) MathHelper.clamp_double(1.6 - Math.sqrt(sq(p.posX - x, p.posZ - z)) / (HIGH[age] * .5), 0, 1) : 0;
         // In a fight, what of it is right before our eyes thins out, and no more than that.
-        float by = way == Way.GROUND && age > 2 && (prey != null || Music.danger() > 0) ? 2 + (float) HIGH[age] : 0;
+        float by = way == Way.GROUND && age > 1 && (prey != null || Music.danger() > 0) ? 2 + (float) HIGH[age] : 0;
         actor.near += (by - actor.near) * Math.min(1, dt * 4);
         if (actor.near < .05f) actor.near = 0;
         role.pose(pose, m);

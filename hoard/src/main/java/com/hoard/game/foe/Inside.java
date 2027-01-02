@@ -139,16 +139,20 @@ public final class Inside {
 
     /** One of them has seen through one of us, and says so. */
     static void found(EntityPlayerMP p, Mate m) {
+        of(p).asker = null;
+        m.finds(p);
+    }
+
+    static void known(EntityPlayerMP p) {
         blow(p);
-        m.rouse(p, 2);
     }
 
     /** Somebody has gone for one of us: whoever is near enough to hear it gets up as well. */
     static void out(EntityPlayerMP p, Mate by) {
         blow(p);
         for (Mate m : mates()) if (m.roused() && m != by) return;
-        says(by.me, "out");
-        for (Mate m : mates()) if (m != by) m.hearOf(p, 6 + (int) (m.me.getDistanceToEntity(by.me) * 1.2));
+        if (!by.told) says(by.me, "out");
+        for (Mate m : mates()) if (m != by) m.hearOf(p, 12 + (int) (m.me.getDistanceToEntity(by.me) * 4));
     }
 
     private static void blow(EntityPlayerMP p) {
@@ -234,6 +238,9 @@ public final class Inside {
             else g.load = e.load;
             caught(p, e.taken);
             Foes.noise(p.worldObj, e.load.equals("water") ? "splash" : "cloth", p.posX, p.posY + .8, p.posZ, .5f, 1.1f);
+        } else if (what.equals("back")) {
+            if (!g.load.isEmpty()) Foes.noise(p.worldObj, g.load.equals("water") ? "splash" : "land", p.posX, p.posY + .3, p.posZ, .5f, 1);
+            g.load = "";
         } else if (what.equals("give") && !e.load.isEmpty() && g.load.equals(e.load)) {
             double[] to = to(e);
             if (Math.hypot(p.posX - to[0], p.posZ - to[1]) > 4) return;
@@ -301,11 +308,11 @@ public final class Inside {
             }
             if (!g.load.isEmpty() && (d > 30 || !coat(p) || Fighter.of(p).isDying())) drop(p, g);
             // A full bucket does not run.
-            if (g.load.equals("water") && p.isSprinting() && Legs.sq(Shots.goingX(p), Shots.goingZ(p)) > 16) {
+            if (g.load.equals("water") && Fighter.of(p).runs && Legs.sq(Shots.goingX(p), Shots.goingZ(p)) > 4) {
                 if ((g.spilt += 4) > 14) drop(p, g);
             } else g.spilt = 0;
             if (captain != null && !busy && !stood && d < 8.5 && !passes(p)) stand(captain);
-            if (passes(p) && d < 3 && !Story.of(p).tale.flag("hold.in")) Story.of(p).tale.raise("hold.in");
+            if (passes(p) && d < 9 && !Story.of(p).tale.flag("hold.in")) Story.of(p).tale.raise("hold.in");
             tell(p, g);
         }
     }
