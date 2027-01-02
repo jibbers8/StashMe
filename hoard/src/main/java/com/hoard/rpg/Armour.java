@@ -7,7 +7,8 @@ public enum Armour {
     RUSTLEAF("Rustleaf Leathers", "You sprint faster than anybody should.", .1f),
     CHANDLER("Chandler's Coat", "Stand still a moment and Focus fills by itself.", .06f),
     DROWNED("Drowned Mail", "Water does not slow you, and your first blow out of it chills.", .18f),
-    SLAG("Slagplate", "Whoever hits you from close enough catches fire.", .26f);
+    SLAG("Slagplate", "Whoever hits you from close enough catches fire.", .26f),
+    COAT("Somebody Else's Coat", "Worn inside out, the way the Leavings wear it. Put your weapon away and you could be anybody.", .06f);
 
     public final String id, name, says;
     /** How much of a blow it keeps out. */

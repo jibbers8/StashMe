@@ -9,17 +9,23 @@ public final class LeavingBowman extends Soldier {
     private final Archery archery;
 
     public LeavingBowman() {
-        super("leaving bowman");
+        this("leaving bowman", 0xC79A78, 0x4A6A5A, 0x7A5230, false, 0, false);
+    }
+
+    /** See {@link LeavingBillman}: one of them by name. */
+    LeavingBowman(String name, int flesh, int eye, int hair, boolean old, int beard, boolean home) {
+        super(name);
         restless = 1.5f;
         hunch = 8;
         readyHunch = 9;
         runHunch = 24;
         runSpeed = 5.4f;
         LeavingBillman.wears(this, 8);
-        face(0xC79A78, 0x4A6A5A, 0x7A5230, false, 0);
-        LeavingBillman.scarf(this, LeavingBillman.RED);
+        face(flesh, eye, hair, old, beard);
+        if (home) LeavingBillman.lowered(this, LeavingBillman.RED, hair, true);
+        else LeavingBillman.scarf(this, LeavingBillman.RED);
         Coat hood = Coat.cloth(Coat.ramp(0x5C5636));
-        headBone.over(-4, 1, -4, 8, 7, 8, .6, hood.on(Paint.NORTH, 0, 0, "11111111", "1______1", "1______1", "0______0", "0______0", "________", "________").side(Paint.DOWN, NOTHING).torn(1)).box(-3, 8.2, -2.6, 6, 2, 6, -10, 0, 0, hood).box(-1.5, 8, 3, 3, 3, 4, -40, 0, 0, hood.shade(-1));
+        if (!home) headBone.over(-4, 1, -4, 8, 7, 8, .6, hood.on(Paint.NORTH, 0, 0, "11111111", "1______1", "1______1", "0______0", "0______0", "________", "________").side(Paint.DOWN, NOTHING).torn(1)).box(-3, 8.2, -2.6, 6, 2, 6, -10, 0, 0, hood).box(-1.5, 8, 3, 3, 3, 4, -40, 0, 0, hood.shade(-1));
         chestBone.over(-5, 7, -3, 10, 4, 6, .8, hood.torn(2));
         quiver(Coat.leather(DARK), Coat.cloth(Coat.ramp(0xC8BFA0)));
         archery = new Archery(Coat.wood(Coat.ramp(0x6E5234)), Coat.cloth(LeavingBillman.RED), Coat.cloth(Coat.ramp(0xC8BFA0)), 14, .85);

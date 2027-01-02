@@ -1036,10 +1036,14 @@ Captain read out what we were owed. All sixty of us, by name. Took an hour. Then
   (still) One of ours. He's nineteen. Osric saw him, and said his name. Out loud, like he was *glad*. And the lad let go.
 > Osric wouldn't have hurt you.
   (still) No. He saw one of ours, and said his name. Out loud, like he was *glad*. And the lad's nineteen, and he let go.
+(point) That's Jem Tanner's, on that post. He's not the height for it now. Put your sword away, and it'd fit *anybody*.
+Dob's on the gate. He's not clever. He'll say "no pay" at you. You heard what there wasn't after that.
 (still) I'm looking at that tree. It's a good tree. I'll be looking at it for a while.
 ! step:coat=4
+? !felled.sorrel !coat.jem
+(still) Still looking at the tree. (point) Jem's coat's on that post. You'd want it on, in there. And *nothing* in your hands.
 ? !felled.sorrel
-(still) Still looking at the tree.
+(still) Still looking at the tree. I've not seen one of ours go by in a long coat.
 ? once sorrel.hanged
 (still) He asked for his hat. They let him have it. I'll give them that.
 > I'm sorry.
@@ -1106,6 +1110,20 @@ I'd had the bow up such a long time. And he looked round, and he said, "*Davy!*"
 (still) I've got an eye on the road. I'm no good for much else.
 
 # lord.sorrel | Captain Sorrel | Captain Sorrel
+? !met.sorrel hold.in
+(still) You came in here in Jem Tanner's coat. I was there when they cut it. Sit down, if you like. No? No.
+> You knew?
+  (shrug) Jem's been six foot two in his time. Never from the floor up, since.
+> Nobody stopped me.
+  (still) No. I'm rather proud of them. It's a terrible thing to be proud of.
+> You killed Sir Osric.
+  (still) I gave the order that got him killed. I've looked for the gap between those two. It's not a wide one.
+I brought sixty-one of them out here. Third winter, no pay, no boots. You'll have heard about it.
+(still) I wrote to the castle about it. It came back, with the spelling corrected.
+So I take wagons. I've fed sixty people for eight years, and I've not lost another one to the cold.
+(still) They sleep at night, in here, because nobody has ever walked in and walked out.
+I can't have you be the first. (sigh) Not in Jem's coat. Come on, then.
+! +met.sorrel
 ? !met.sorrel
 (wave) You'll be the one who minded the horses. Come in, mind the rope, it's all that's holding up the roof.
 > You killed Sir Osric.
@@ -1132,11 +1150,132 @@ One wagon, on the Downs road, to be late. Nobody hurt. It was most particular ab
   Late. That was the word. In a plain hand, with no loops. Somebody taught to write by a soldier.
 There's a box under that chair. An eel ring, and a hammer token. Two lords let me through. They'll let you.
 (still) So. It's her law you've got in your hand there, and it says rope.
-They're all stood outside that wall, listening. What's it to be?
+They're listening, the whole sixty of them. What's it to be?
 > The Queen's rope. | | +sorrel.hanged do:felled.sorrel
   (still) That's fair. (still) The lad who shot him is called Davy. Let it have been me. Would you do that? Let it be me.
 > The Queen's pay. All of it. | | +sorrel.spared do:felled.sorrel
   (still) Say that again. Louder. (still) They can't see your face, you understand. They'll want to have *heard* it.
+
+/ The captain's people, in their own yard. What they ask is asked of whoever has their coat on; the right answer is what they say themselves, by the fire.
+# hold.dob | Dob | the one on the gate
+? !felled.sorrel
+(cross) No pay.
+> No boots. | | do:hold.good
+  (nod) In you come, then. Mind the mud. It's ours.
+> That's a shame. | | do:hold.bad
+  (still) That's not it. It *is* a shame. But that's not it.
+> What? | | do:hold.bad
+  (still) You're meant to say the other thing.
+~
+I've to stop anybody who isn't us. Nobody's ever come who isn't us.
+~
+I say the one, and you say the other. I'm not to say which.
+
+# hold.coyle | Sergeant Coyle | the sergeant
+? !felled.sorrel
+(cross) I don't know that walk. Whose lot are you?
+> Sim's lot. | | do:hold.good
+  (still) Is Sim getting *help*? About time. Carry on.
+> Yours, sergeant. | | do:hold.bad
+  (still) I've a lot of four. I've counted them.
+> The captain's. | | do:hold.bad
+  We're *all* the captain's. Try again.
+~
+Eleven rounds of this yard a night. I've worn a path. They drill on it.
+
+# hold.marl | Marl | the one at his supper
+? !felled.sorrel
+Here. Settle something. What did we have tonight?
+> Turnip. He says it's mutton. | | do:hold.good
+  (laugh) *Thank* you. Sit down. Don't, there's no room.
+> Mutton. | | do:hold.bad
+  (still) Who told you to say that?
+> I've not eaten. | | do:hold.bad
+  (still) Everybody's eaten. We do it all at once.
+~
+(sigh) If you stir it, it's worse. You can see it's all the one thing.
+
+# hold.hobb | Hobb | the cook
+? !felled.sorrel
+You've not had a bowl. I know every face that's had a bowl. Why's that, then?
+> Davy can have mine. | | do:hold.good
+  (still) Aye. All right. He'll not touch it. But I'll tell him.
+> I don't like turnip. | | do:hold.bad
+  It's *mutton*. Who've you been talking to?
+> I had one before. | | do:hold.bad
+  Before *what*?
+~
+Sixty bowls. Sixty-one. I always do the one over. It's habit.
+
+# hold.sim | Little Sim | the one with the sacks
+? !felled.sorrel
+Sorry. Are you meant to be carrying something?
+> Aren't you? | | do:hold.good
+  (still) Oh. (sigh) Yes.
+> No. | | do:hold.bad
+  Everybody's meant to be carrying something. It's only me that does.
+> I'm on my rest. | | do:hold.bad
+  (still) We get a *rest*?
+~
+They go over there, and then they come back here. I've never liked to ask.
+
+# hold.pim | Pim | the bowman
+? !felled.sorrel
+You've been watching. Who's the better shot, me or her?
+> Nell. By three. | | do:hold.good
+  (sigh) You could have said it quieter.
+> You are. | | do:hold.bad
+  (still) Nobody who'd been watching would say that.
+> What's the target? | | do:hold.bad
+  (still) It's the thing with the *arrows* in.
+~
+It's the left foot. Everybody's got an opinion about my left foot.
+
+# hold.nell | Nell | the archer
+? !felled.sorrel
+If it's strings he's sent you for, which ones?
+> The good ones. They're for the lofts. | | do:hold.good
+  (shrug) In the box. Don't drop them, they're the only dry thing we own.
+> All of them. | | do:hold.bad
+  (still) All of them. With *us* stood here.
+> What strings? | | do:hold.bad
+  The ones on the *bows*.
+~
+Three more than him. I'd not mention it, but he'd want it kept straight.
+
+# hold.ada | Ada | the washerwoman
+? !felled.sorrel
+I know that stitching, that's mine. Whose coat is that?
+> Jem Tanner's. | | do:hold.good
+  (still) So it is. Well. Somebody ought to have the good of it.
+> Mine. | | do:hold.bad
+  I've washed every coat in this yard. There's no *yours*.
+> The Queen's. | | do:hold.bad
+  (still) That's not as funny as you think it is.
+~
+Sixty coats, inside out. You wash the side that shows. Nobody's got a side that doesn't.
+
+# hold.tam | Tam | the one asleep
+~
+(still) ...wasn't asleep. Nobody puts anything on the lid. It's only for the captain... mind your fingers, sir...
+~
+(sigh) ...he goes down here and he comes up over there. It's a *secret*...
+
+# hold.davy | Davy | the one lying down
+~ !hold.coat
+(still) I didn't mean it to go. It just went. He'd said my *name*.
+~ hold.coat
+(still) It's warm. Whose is it? (still) Don't say.
+
+# hold.jem | Jem Tanner | the old one by the fire
+~
+(still) I was six foot two. It's a good coat. You have to *stand* in it.
+~
+He reads us the names, every winter. What we're owed. I like hearing mine.
+
+# hold.lad | One of them | the bowman
+~
+(shrug) He whistles, and I get up a ladder. That's all I know about it.
 
 # ghost.knight | Sir Osric Vane | Sir Osric
 @ door orrin 3 -2 | !freed.dirge

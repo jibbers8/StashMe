@@ -35,6 +35,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** The camp it belongs to, if any, and which of them it is there. */
     String camp;
     int seat;
+    /** Somebody in particular, who has a name and a body of his own, or "". */
+    public String face = "";
     Mind mind;
     Legs legs;
     Band band;
@@ -309,7 +311,13 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     }
 
     public String title() {
-        return kind.name;
+        com.hoard.rpg.story.People.Person p = face.isEmpty() ? null : com.hoard.rpg.story.People.of(face);
+        return p == null ? kind.name : p.name;
+    }
+
+    /** Whose body it has: its kind's, or its own. */
+    public String look() {
+        return face.isEmpty() ? kind.id : face;
     }
 
     public boolean boss() {
@@ -758,7 +766,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** Starts one of its moves. What it is aimed at is wherever the one it is fighting is. */
     void begin(Foe.Move m) {
         begin(m.act);
-        act = Roles.act(kind.id, m.act, m.lunge);
+        act = Roles.act(look(), m.act, m.lunge);
         move = m;
         goesOn = mind.runs() && m.then != null && mind.likely(m);
         if (m.red) Foes.tell(this, "glint", null);
@@ -767,7 +775,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     /** Starts something that hurts nobody: a taunt, a roar. */
     void begin(String name) {
-        act = Roles.act(kind.id, name);
+        act = Roles.act(look(), name);
         move = null;
         goesOn = false;
         actTime = 0;
@@ -1127,6 +1135,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         ByteBufUtils.writeUTF8String(b, kind.id);
         b.writeBoolean(peace);
         b.writeBoolean(ours);
+        ByteBufUtils.writeUTF8String(b, face);
     }
 
     @Override
@@ -1134,6 +1143,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         become(ByteBufUtils.readUTF8String(b));
         mild = b.readBoolean();
         ours = b.readBoolean();
+        face = ByteBufUtils.readUTF8String(b);
     }
 
     @Override

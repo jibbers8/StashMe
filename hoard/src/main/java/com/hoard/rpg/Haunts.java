@@ -27,6 +27,8 @@ public final class Haunts {
         public double[] bait;
         /** Whom it stands with, if it has a quarrel with others than us. */
         public String side;
+        /** Somebody in particular, with a name and a face: see {@link Garrison}. */
+        public String who;
 
         One(String kind, int job, double dx, double dz) {
             this.kind = kind;
@@ -193,6 +195,16 @@ public final class Haunts {
                 one("gilded archer", STAND, 4.6, 0).walks(4.6, 0, -15.4, 6));
         // ---- and those who stand about for a lord
         // Sorrel's: they stop whoever comes along, and have never yet agreed on what to ask for.
+        // And those at home, in the captain's own hold. They are about his seat, wherever that is.
+        Camp hold = new Camp(Garrison.CAMP, false);
+        for (Garrison.Soul s : Garrison.souls()) {
+            One o = one(s.kind, s.job, s.dx, s.dz).by(Garrison.MARK);
+            o.who = s.who;
+            o.walks = s.walks;
+            hold.all.add(o);
+        }
+        hold.until = "felled.sorrel";
+        CAMPS.put(hold.name, hold);
         post("wild leavings 1", 872, 540, "felled.sorrel", one("leaving billman", TALK, 0, 0).with(1), one("leaving bowman", TALK, 1.5, .7).with(0), one("leaving billman", STAND, -3, 2).walks(-3, 2, 5, 5, 6, -3));
         post("wild leavings 2", 840, 560, "felled.sorrel", one("leaving bowman", SIT, 0, 0), one("leaving billman", SLEEP, 2, 1.4));
         // Marrow's, who have been told to bring back anything warm.

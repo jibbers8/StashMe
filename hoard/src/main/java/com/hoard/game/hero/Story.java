@@ -706,6 +706,12 @@ public final class Story implements Tale.Hands {
                 o.show("dawn");
             }
         }
+        if (which.equals("hold.good") || which.equals("hold.bad")) com.hoard.game.foe.Inside.answered(p, which.equals("hold.good"));
+        if (which.equals("wear.coat")) {
+            kit().wear("coat");
+            kit = true;
+            com.hoard.game.foe.Inside.wear(p);
+        }
         if (which.equals("organ")) Deeds.tell(p, Deeds.OPENED, "lair dirge");
         if (which.equals("west")) Deeds.tell(p, Deeds.OPENED, "lair vesper");
     }

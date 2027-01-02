@@ -9,18 +9,24 @@ public final class LeavingBillman extends Soldier {
     static final int[] RED = Coat.ramp(0x8E3F24), LINING = Coat.ramp(0xB59C72, .95);
 
     public LeavingBillman() {
-        super("leaving billman");
+        this("leaving billman", 0xB98A66, 0x5A4A2E, 0x3A2A20, true, 0, true, false);
+    }
+
+    /** One of them by name, with a face of his own. home: among his own people, where nobody needs to cover it. */
+    LeavingBillman(String name, int flesh, int eye, int hair, boolean old, int beard, boolean hat, boolean home) {
+        super(name);
         restless = 1.6f;
         hunch = 7;
         readyHunch = 13;
         runHunch = 24;
         runSpeed = 5.4f;
         wears(this, 11);
-        face(0xB98A66, 0x5A4A2E, 0x3A2A20, true, 0);
-        scarf(this, RED);
+        face(flesh, eye, hair, old, beard);
+        if (home) lowered(this, RED, hair, !hat);
+        else scarf(this, RED);
         // A hat that was good enough for the other army.
         Coat felt = Coat.leather(Coat.ramp(0x4A3A30));
-        headBone.over(-4, 6, -4.5, 8, 3, 8, .4, felt).box(-6.5, 5.8, -6.5, 13, 1, 12, 6, 0, -5, felt.shade(-1).torn(1)).box(3.6, 6.4, -3, 1, 5, 2, 0, 0, -16, Coat.cloth(Coat.ramp(0x7A8A4A)));
+        if (hat) headBone.over(-4, 6, -4.5, 8, 3, 8, .4, felt).box(-6.5, 5.8, -6.5, 13, 1, 12, 6, 0, -5, felt.shade(-1).torn(1)).box(3.6, 6.4, -3, 1, 5, 2, 0, 0, -16, Coat.cloth(Coat.ramp(0x7A8A4A)));
         // One shoulder of a good suit of armour. It did not say whose.
         pad(-1).over(-2.5, -.5, -2.5, 5, 3, 5, .6, 0, 0, 8, Coat.plate(STEEL).patches(4, true, Coat.flat(Coat.ramp(0x83492C))));
         Coat iron = Coat.plate(Coat.ramp(0x777C82)).patches(7, true, Coat.flat(Coat.ramp(0x7A4A30))).ink("e", 0xD8DEE0);
@@ -58,6 +64,15 @@ public final class LeavingBillman extends Soldier {
         o.hipBone.over(-4, 1, -2.5, 8, 2, 5, .65, Coat.leather(DARK).ink("b", 0xA9AEB0).on(Paint.NORTH, 2, 0, "bb", "bb"));
         o.hipBone.box(-5.6, -2, -1.5, 2, 4, 3, Coat.leather(LEATHER)).box(-5.8, 0, -1.7, 2, 1, 3, Coat.leather(DARK));
         o.model.get("skirt").box(-4, -down - .2, -.8, 2, down, 1, red.torn(1)).box(-.5, -down + 1, -.8, 1, down - 1, 1, Coat.flat(Coat.ramp(0x5A4630)));
+    }
+
+    /** Round the neck, by one's own fire, and whatever hair there is. */
+    static void lowered(Soldier o, int[] red, int hair, boolean bare) {
+        Coat c = Coat.cloth(red), h = Coat.fur(Coat.ramp(hair, .8));
+        o.chestBone.over(-3.5, 8.6, -3, 7, 3, 6, .5, c);
+        Model.Bone end = o.headBone.bone("scarf", 2.5, -1, 3.4);
+        end.box(-1.5, -6, -.5, 3, 6, 1, c.torn(2));
+        if (bare) o.headBone.over(-4, 5, -4.5, 8, 3, 8, .4, h.on(Paint.NORTH, 0, 0, "33333333", "3______3", "________").side(Paint.DOWN, NOTHING)).box(-2, 8, -1, 4, 1, 4, 0, 18, 6, h.shade(1));
     }
 
     /** Up over the nose: none of them cares to be known. */

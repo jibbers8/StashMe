@@ -17,6 +17,8 @@ stones.4     | none              | Stand and listen              | stones 4     
 stones.5     | none              | Stand and listen              | stones 5        | !stones.5 | +stones.5 give:spell.ward do:learn
 stones.6     | none              | Stand and listen              | stones 6        | !stones.6 | +stones.6 give:spell.rime do:learn
 stones.7     | none              | Stand and listen              | stones 7        | !stones.7 | +stones.7 give:spell.starfall do:learn
+coat         | post coat         | Put the coat on, inside out  | person picket 1.8 1.4 | !coat.jem | +coat.jem give:armour.coat do:wear.coat
+post         | post bare         | -                             | person picket 1.8 1.4 | coat.jem |
 chest.1      | chest             | Open                          | chest 1         | !chest.1  | +chest.1 give:weapon.gatekeeper give:ends.20
 chest.2      | chest             | Open                          | chest 2         | !chest.2  | +chest.2 give:charm.whetstone give:ends.30
 chest.3      | chest             | Open                          | chest 3         | !chest.3  | +chest.3 give:weapon.cutpurses

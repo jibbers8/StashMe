@@ -38,6 +38,22 @@ final class Mutter {
         return who == o && age < letters();
     }
 
+    /** Somebody has something to say to somebody, and not to himself: it comes before whatever else is being said. */
+    static void say(Folk.One o, Heard h, boolean shouts) {
+        if (who != null && who.lord != null) who.motion.mouth = 0;
+        who = o;
+        what = h;
+        loud = shouts;
+        age = 0;
+        last = 34 + h.words.length() * 11 / 10;
+    }
+
+    static boolean busy() {
+        return who != null;
+    }
+
+    private static boolean loud;
+
     /** They speak faster than they would to our face. */
     private static int letters() {
         return what.words.length() * 2 / 3;
@@ -55,8 +71,13 @@ final class Mutter {
             act();
             age++;
             double far = p.getDistance(who.x, who.y, who.z);
-            if (Hold.on() || far > 13 || age > last) who = null;
-            else if (age < letters() && age % 3 == 1) Noises.at("talk." + Voices.of(who.who.id), who.x, who.y + 1.5, who.z, .55f, Voices.pitch(who.who.id) * (.94f + .12f * (float) Math.random()));
+            // Whoever has a body of his own has it moved by somebody else, all but the mouth.
+            if (who.lord != null) {
+                who.follow();
+                who.motion.mouth = age < letters() && age < last ? .45f + .45f * (float) Math.sin(age * 1.15) : 0;
+            }
+            if (Hold.on() || far > (loud ? 32 : 13) || age > last) who = null;
+            else if (age < letters() && age % 3 == 1) Noises.at("talk." + Voices.of(who.who.id), who.x, who.y + 1.5, who.z, loud ? 1.3f : .55f, Voices.pitch(who.who.id) * (.94f + .12f * (float) Math.random()));
             if (who == null) quiet = 80 + (int) (Math.random() * 160);
             return;
         }
@@ -85,6 +106,7 @@ final class Mutter {
             REST.put(o.who.id, now + 600 + (int) (Math.random() * 600));
             who = o;
             what = h;
+            loud = false;
             age = 0;
             last = 40 + h.words.length() * 5 / 4;
             return;
