@@ -230,6 +230,16 @@ final class Throne extends Home {
             set(-21, G + 3, MID + s, wax, Form.LOW);
         }
         mark("throne", -20.5, G + 3, MID + .5, E, 0);
+        // Against such a window she would be nothing but a hole in it. What people have put down before her is light enough to see a face by.
+        for (int s = -1; s <= 1; s += 2) {
+            tree(-19, G + 3, MID + s * 3);
+            candles(-20, G + 3, MID + s * 3);
+            candles(-21, G + 3, MID + s * 3);
+            candles(-17, G + 2, MID + s * 5);
+            candles(-18, G + 2, MID + s * 5);
+            candles(-15, G + 1, MID + s * 4);
+            candles(-15, G + 1, MID + s * 6);
+        }
         // Somebody lay here once with her head beside his. It is worn into the stone.
         for (int w = -5; w <= 4; w++) for (int u = -4; u <= 5; u++) {
             double d = dist(u, w);
