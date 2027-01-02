@@ -1017,7 +1017,7 @@ public final class Pup implements Eyes.Prop {
     /** We are talking to somebody: it goes and sits at his side, and not between him and the eye. */
     private boolean listens(EntityPlayerSP p, World w) {
         double[] t = Hold.talked;
-        if (t == null || prey != null || calling || age > 3) {
+        if (t == null || prey != null || calling || age > 3 || Feast.within()) {
             seat = null;
             sought = false;
             return false;
