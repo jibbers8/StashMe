@@ -2,6 +2,7 @@ package com.hoard.game.client.tale;
 
 import com.hoard.engine.land.LandFile;
 import com.hoard.game.Hoard;
+import com.hoard.game.client.roam.Feud;
 import com.hoard.game.client.Mine;
 import com.hoard.game.client.Noises;
 import com.hoard.game.client.ui.Controls;
@@ -9,6 +10,7 @@ import com.hoard.game.client.ui.Hold;
 import com.hoard.game.client.ui.Show;
 import com.hoard.game.hero.Kit;
 import com.hoard.game.world.HoardWorld;
+import com.hoard.rpg.quarrel.Lines;
 import com.hoard.rpg.glass.Bag;
 import com.hoard.rpg.glass.Chart;
 import com.hoard.rpg.glass.HearthPage;
@@ -199,6 +201,16 @@ public final class Bags {
             @Override
             public int price(int level) {
                 return Kit.price(level, Ours.TALE.flag("freed.kiln"));
+            }
+
+            @Override
+            public int cost(com.hoard.rpg.Shops.Ware v) {
+                return Feud.price(shop, v.cost);
+            }
+
+            @Override
+            public String dear() {
+                return Feud.price(shop, 200) > 205 ? Lines.of("dear " + (shop.equals("inn") ? "innkeep" : shop)).get(0) : "";
             }
 
             @Override

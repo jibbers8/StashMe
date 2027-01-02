@@ -2,12 +2,16 @@ package com.hoard.game.client.tale;
 
 import com.hoard.engine.glass.Hud;
 import com.hoard.game.client.Noises;
+import com.hoard.game.client.roam.Feud;
 import com.hoard.game.client.ui.Glass;
 import com.hoard.game.client.ui.Hold;
+import com.hoard.rpg.quarrel.Lines;
+import com.hoard.rpg.quarrel.News;
 import com.hoard.rpg.story.Heard;
 
 import net.minecraft.client.entity.EntityPlayerSP;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -19,6 +23,9 @@ final class Mutter {
     private static final Set<Heard> SAID = new HashSet<Heard>();
     /** By name, the tick they may speak again. */
     private static final Map<String, Integer> REST = new HashMap<String, Integer>();
+    /** Who is at the inn of an evening, or on the square, and has heard something about the roads. */
+    private static final List<String> HEAR = Arrays.asList("innkeep", "townsman 1", "townsman 2", "townsman 3", "townsman 4", "townswoman 1", "townswoman 2", "townswoman 4", "groom", "ferryman");
+    private static final Set<String> TOLD = new HashSet<String>();
     private static Folk.One who;
     private static Heard what;
     private static int age, last, quiet = 60, now;
@@ -30,7 +37,7 @@ final class Mutter {
         who = null;
         SAID.clear();
         REST.clear();
-        SAID.clear();
+        TOLD.clear();
         quiet = 60;
     }
 
@@ -71,11 +78,11 @@ final class Mutter {
             List<Heard> l = Heard.of(o.who.id, Ours.TALE);
             // Whoever has asked for one more evening is not told how light it is.
             if (Sky.hour == 1) l.removeIf(x -> x.when.words.matches("(.* )?dawn( .*)?"));
-            if (l.isEmpty()) continue;
-            Heard h = null;
+            Heard h = HEAR.contains(o.who.id) && Math.random() < .5 ? rumour(o.who.id) : null;
             // The newest thing there is to talk about comes first.
-            for (Heard x : l) if (!SAID.contains(x)) h = x;
+            if (h == null) for (Heard x : l) if (!SAID.contains(x)) h = x;
             if (h == null) {
+                if (l.isEmpty()) continue;
                 // Most have only one thing to say. A good while of nothing, and then it may be said again.
                 SAID.removeAll(l);
                 REST.put(o.who.id, now + 3600 + (int) (Math.random() * 2400));
@@ -89,6 +96,16 @@ final class Mutter {
             last = 40 + h.words.length() * 5 / 4;
             return;
         }
+    }
+
+    /** The latest of what has happened between the houses, as far as anybody here knows; each thing is told once. */
+    private static Heard rumour(String who) {
+        List<News> l = Feud.news();
+        for (int i = l.size() - 1; i >= 0 && i >= l.size() - 3; i--) {
+            String s = Lines.rumour(l.get(i));
+            if (!s.isEmpty() && TOLD.add(l.get(i).when + " " + l.get(i).kind)) return Heard.made(who, s);
+        }
+        return null;
     }
 
     static void tell(Hud.Now n, float partial) {

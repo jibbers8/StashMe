@@ -20,6 +20,16 @@ public final class ShopPage extends Board {
         /** What the smith wants for the next step. */
         int price(int level);
 
+        /** What they want for that today; what it is made of comes by road. */
+        default int cost(Shops.Ware v) {
+            return v.cost;
+        }
+
+        /** What they say when that is more than it was, or "". */
+        default String dear() {
+            return "";
+        }
+
         /** The smith brings the hammer down. */
         void clang();
 
@@ -101,7 +111,7 @@ public final class ShopPage extends Board {
             c.pic(Icons.of(icon(v)), x + 13, at + each / 2 - 8, had ? 0x60503C30 : -1);
             Letters.PLAIN.draw(c, name(v), x + 33, at + each / 2 - 4, had ? Inks.INK_FAINT : Inks.INK_SOFT);
             if (had) c.pic(Marks.of("done"), x + lw - 8, at + each / 2 - 4);
-            else Parts.price(c, v.cost, x + lw - Parts.priceWide(v.cost) + 1, at + each / 2 - 4, bag.ends >= v.cost);
+            else Parts.price(c, acts.cost(v), x + lw - Parts.priceWide(acts.cost(v)) + 1, at + each / 2 - 4, bag.ends >= acts.cost(v));
             at += each;
         }
         int rx = x + 14 + lw + 4, rw = pw - lw - 32;
@@ -157,7 +167,8 @@ public final class ShopPage extends Board {
             return;
         }
         if (!at.startsWith("b:")) {
-            Parts.words(c, shop.equals("smith") ? "Don't lean on that." : shop.equals("chandler") ? "Everything here is wax, and so is the price." : "Wipe your feet.", rx, y, rw, Inks.INK_FAINT);
+            String dear = acts.dear();
+            Parts.words(c, !dear.isEmpty() ? dear : shop.equals("smith") ? "Don't lean on that." : shop.equals("chandler") ? "Everything here is wax, and so is the price." : "Wipe your feet.", rx, y, rw, Inks.INK_FAINT);
             return;
         }
         Shops.Ware v = Shops.of(shop, at.substring(2));
@@ -184,7 +195,7 @@ public final class ShopPage extends Board {
             py += 11;
         }
         if (had(v)) Letters.PLAIN.middle(c, "Yours already", rx + rw / 2, bottom - 20, Inks.INK_FAINT);
-        else foot(rx, rw, bottom, v.id.equals("rest") ? "Lie down" : "I'll take it", v.cost);
+        else foot(rx, rw, bottom, v.id.equals("rest") ? "Lie down" : "I'll take it", acts.cost(v));
     }
 
     private void foot(int rx, int rw, int bottom, String s, int cost) {
@@ -229,7 +240,7 @@ public final class ShopPage extends Board {
     private void buy(Shops.Ware v) {
         // The last press of the talk before is not one of ours.
         if (time < .5f || !picks("b:" + v.id) || had(v) || bought < .25f) return;
-        if (bag.ends < v.cost) {
+        if (bag.ends < acts.cost(v)) {
             no = 0;
             host.noise("ui.deny", .8f, 1);
             return;

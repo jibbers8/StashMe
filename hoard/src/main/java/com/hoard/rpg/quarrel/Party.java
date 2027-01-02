@@ -131,17 +131,22 @@ public final class Party {
         out[1] = right;
     }
 
-    /** Where that is on the ground: x, about how high, z, and the way it faces. */
-    public void spot(double back, double right, double[] out) {
+    /** Where that is when the first of them has come so far: x, about how high, z, and the way it faces. */
+    public void spot(double at, double back, double right, double[] out) {
         track.round(at - back, out);
         // Before the beginning there is no road: one behind the other, straight back.
-        double over = back - at;
-        double a = Math.toRadians(out[3]);
+        double over = back - at, a = Math.toRadians(out[3]);
         if (over > 0) {
             out[0] += Math.sin(a) * over;
             out[2] -= Math.cos(a) * over;
         }
         out[0] -= Math.cos(a) * right;
         out[2] -= Math.sin(a) * right;
+    }
+
+    /** How many more blocks to the right they keep while others are this far off: enough for an ox and a cart. */
+    public static double verge(double far) {
+        double k = Math.max(0, Math.min(1, (17 - far) / 7));
+        return 1.5 * k * k * (3 - 2 * k);
     }
 }

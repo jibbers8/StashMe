@@ -23,6 +23,11 @@ public final class Heard {
         words = m.replaceAll("");
     }
 
+    /** Something that is not in the book: it has only just happened. */
+    public static Heard made(String who, String says) {
+        return new Heard(who, "", says);
+    }
+
     public static synchronized List<Heard> all() {
         if (all != null) return all;
         List<Heard> l = new ArrayList<Heard>();
