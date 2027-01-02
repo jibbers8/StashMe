@@ -39,6 +39,8 @@ public final class Hedges {
         final Locks lock;
         final double x, y, z;
         final float yaw, beat;
+        /** Of light only: how it falls here, and from where to where along the line it has to shut. */
+        Fall fall;
 
         One(Locks lock, double x, double y, double z, float yaw, Stage.Actor shut, Stage.Actor open, float beat) {
             this.lock = lock;
@@ -46,7 +48,7 @@ public final class Hedges {
             this.y = y;
             this.z = z;
             this.yaw = yaw;
-            this.shut = shut.at(x, y, z, yaw);
+            this.shut = shut == null ? null : shut.at(x, y, z, yaw);
             this.open = open == null ? null : open.at(x, y, z, yaw);
             this.beat = beat;
         }
@@ -187,6 +189,12 @@ public final class Hedges {
                 far = Math.max(far, 1 - Math.max(0, Math.min(1, lit / (float) GONE)));
                 if (far >= 1) continue;
             }
+            if (o.fall != null) {
+                if (left < 1) o.fall.show(s, o, (1 - far) * (1 - left), left * 3);
+                if (left > 0 && left < 1 && Dust.R.nextFloat() < dt * 10)
+                    Dust.mote("spark", o.x + Dust.off(2), o.y + 1 + Dust.R.nextDouble() * 2.5, o.z + Dust.off(2), Dust.off(1), 1, Dust.off(1), .2, 0, 0xFFDF90, 1, .4, .3, .3, 3);
+                continue;
+            }
             if (left < 1) {
                 o.shut.gone = Math.max(far, left);
                 if (o.lock == Locks.IRON) {
@@ -194,14 +202,10 @@ public final class Hedges {
                     float k = left * 7, step = (float) Math.floor(k), go = Math.min(1, (k - step) * 2.6f);
                     o.shut.gone = far;
                     o.shut.y = o.y - Math.min(1, (step + go * go) / 7) * 5.4;
-                } else if (o.lock == Locks.LIGHT) {
-                    // It is only light: one can see through it, and it is never quite still.
-                    o.shut.gone = Math.max(o.shut.gone, .42f + .1f * (float) Math.sin(s.time * .8 + o.beat * 17) + .5f * left);
-                    o.shut.y = o.y + left * 3;
                 }
                 s.actors.add(o.shut);
                 if (left > 0 && Dust.R.nextFloat() < dt * 10)
-                    Dust.mote(o.lock == Locks.BRAMBLES ? "petal" : "spark", o.x + Dust.off(2), o.y + 1 + Dust.R.nextDouble() * 2.5, o.z + Dust.off(2), Dust.off(1), 1, Dust.off(1), .2, 0, o.lock == Locks.LIGHT ? 0xFFDF90 : o.lock == Locks.IRON ? 0xFFA050 : 0xF6C3CE, 1, .4, .3, .3, 3);
+                    Dust.mote(o.lock == Locks.BRAMBLES ? "petal" : "spark", o.x + Dust.off(2), o.y + 1 + Dust.R.nextDouble() * 2.5, o.z + Dust.off(2), Dust.off(1), 1, Dust.off(1), .2, 0, o.lock == Locks.IRON ? 0xFFA050 : 0xF6C3CE, 1, .4, .3, .3, 3);
             }
             if (o.open != null && left > 0) {
                 o.open.gone = Math.max(far, 1 - left);
@@ -223,7 +227,7 @@ public final class Hedges {
         Pose[][] shut = new Pose[3][KINDS];
         Pose[] open = new Pose[KINDS];
         for (int i = 0; i < KINDS; i++) {
-            for (Locks l : Locks.values()) shut[l.ordinal()][i] = new Pose(l == Locks.BRAMBLES ? brambles(i, false) : l == Locks.IRON ? iron(i) : light(i)).clear().settle();
+            for (Locks l : Locks.values()) if (l != Locks.LIGHT) shut[l.ordinal()][i] = new Pose(l == Locks.BRAMBLES ? brambles(i, false) : iron(i)).clear().settle();
             open[i] = new Pose(brambles(i, true)).clear().settle();
         }
         for (Locks l : Locks.values()) {
@@ -252,6 +256,12 @@ public final class Hedges {
                             stands = Math.max(y - 2, Math.min(stands, ground(land, bx, bz)));
                         }
                         if (l == Locks.BRAMBLES && Vox.of(land.cell((int) x, y - 1, (int) z)).look == Vox.Look.WATER) stands -= .7;
+                    }
+                    if (l == Locks.LIGHT) {
+                        One o = new One(l, x, stands, z, yaw, null, null, beat);
+                        o.fall = new Fall(r, dx / d, dz / d, Math.max(2.4, step));
+                        all.add(o);
+                        continue;
                     }
                     Stage.Actor a = new Stage.Actor(shut[l.ordinal()][kind]), b = l == Locks.BRAMBLES && r.nextInt(3) > 0 ? new Stage.Actor(open[kind]) : null;
                     a.scale = size;
@@ -355,21 +365,59 @@ public final class Hedges {
         return m.done();
     }
 
-    /** Evening that has been poured out and has stood there until it set: shafts of it, as high as a house and no thicker than a door. */
-    private static Model light(int kind) {
-        Model m = new Model("shafts" + kind, 16);
-        Model.Bone b = m.root("root", 0, 0, 0);
-        Random r = new Random(900 + kind);
-        for (int i = 0; i < 9; i++) {
-            double x = r.nextDouble() * 50 - 25, z = r.nextDouble() * 12 - 6;
-            final int high = 40 + r.nextInt(70) + (i < 2 ? 40 : 0), wide = 2 + r.nextInt(i < 3 ? 9 : 4), from = i % 3 == 0 ? 0xFFF0B8 : i % 3 == 1 ? 0xFFC860 : 0xF2A83C;
-            // Brightest where it stands, and nothing at all at the top.
-            Paint p = (f, px, py, pz, u, v, w, h) -> {
-                double up = h < 8 ? 1 : v / (double) h;
-                return from | (int) (40 + 190 * up * up) << 24;
-            };
-            b.box(x - wide / 2.0, -4, z, wide, high, 1, 0, r.nextInt(30) - 15, 4, p);
+    /**
+     * Evening that has been poured out and stands there: a thin sheet of it from one place on the line to the next, so that there is no gap for
+     * the eye either, and in front of that shafts as high as a house. Only light, so nothing of it throws a shadow and everything behind it is seen.
+     */
+    private static final class Fall {
+        private static final int SHAFTS = 4;
+        private static final float[] UP = {0, .12f, .45f, 1}, SHEET = {.34f, .30f, .13f, 0}, SHAFT = {.62f, .52f, .22f, 0};
+        private final double ux, uz, wide;
+        private final double[] off = new double[SHAFTS], out = new double[SHAFTS], high = new double[SHAFTS + 1];
+        private final float[] thick = new float[SHAFTS], turn = new float[SHAFTS + 1];
+        private final float[] across = new float[12];
+
+        Fall(Random r, double ux, double uz, double wide) {
+            this.ux = ux;
+            this.uz = uz;
+            this.wide = wide;
+            for (int i = 0; i < 4; i++) {
+                across[i * 3] = (float) ux;
+                across[i * 3 + 2] = (float) uz;
+            }
+            for (int i = 0; i <= SHAFTS; i++) {
+                high[i] = i == SHAFTS ? 5.5 + r.nextDouble() * 2.5 : 3.5 + r.nextDouble() * r.nextDouble() * 9;
+                turn[i] = r.nextFloat() * 6.28f;
+            }
+            for (int i = 0; i < SHAFTS; i++) {
+                off[i] = (i + r.nextDouble()) / SHAFTS * wide;
+                out[i] = r.nextDouble() * .8 - .4;
+                thick[i] = .14f + r.nextFloat() * r.nextFloat() * .8f;
+            }
         }
-        return m.done();
+
+        void show(Stage s, One o, float much, double up) {
+            for (int i = 0; i <= SHAFTS; i++) {
+                boolean sheet = i == SHAFTS;
+                double along = sheet ? wide / 2 : off[i], x = o.x + ux * along - (sheet ? 0 : uz * out[i]), z = o.z + uz * along + (sheet ? 0 : ux * out[i]);
+                // Never quite still, and no two of them together.
+                float now = much * (.8f + .2f * (float) Math.sin(s.time * (sheet ? .35 : .6) + turn[i]));
+                double[] at = new double[12];
+                float[] width = new float[4], alpha = new float[4];
+                for (int k = 0; k < 4; k++) {
+                    // They lean the way the evening comes in.
+                    at[k * 3] = x + UP[k] * high[i] * .06;
+                    at[k * 3 + 1] = o.y - .6 + UP[k] * high[i] + up;
+                    at[k * 3 + 2] = z;
+                    width[k] = sheet ? (float) wide * 1.06f : thick[i] * (1 + .25f * UP[k]);
+                    alpha[k] = now * (sheet ? SHEET : SHAFT)[k];
+                }
+                Stage.Ribbon b = new Stage.Ribbon(at, width, alpha, 1, i % 3 == 0 ? .90f : .76f, i % 3 == 0 ? .62f : .36f, sheet ? 1 : 1.25f);
+                if (sheet) b.across = across;
+                s.ribbons.add(b);
+            }
+            double dx = o.x - s.x, dz = o.z - s.z;
+            if (dx * dx + dz * dz < 40 * 40) s.marks.add(new Stage.Mark("glow", o.x + ux * wide / 2, o.y + 1, o.z + uz * wide / 2, 4.5f, 0, 1, .78f, .4f, .4f * much, 1));
+        }
     }
 }

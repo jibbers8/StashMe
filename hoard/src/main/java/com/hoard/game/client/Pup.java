@@ -826,27 +826,28 @@ public final class Pup implements Eyes.Prop {
 
     private void shoulder(Stage s, EntityPlayerSP p) {
         double r = Math.toRadians(s.yaw);
-        // Just where it can be seen if it leans forward, and it does; but not across a fight.
-        double side = .68, on = lean - .02, up = -.56;
+        // Out of the picture altogether while it only sits there; when something is the matter it leans out until all of its face is in it, and
+        // turns that to us. Never half of it, which would be a coloured block at the edge of everything.
+        double side = .70 - .12 * lean, on = -.62 + 1.12 * lean, up = -.56 + .08 * lean;
         x = s.x - Math.sin(r) * on + Math.cos(r) * side;
         z = s.z + Math.cos(r) * on + Math.sin(r) * side;
         y = s.y + up;
-        yaw = s.yaw - 14;
-        boolean busy = motion.act != null || prey != null;
-        lean += ((prey != null ? .06f : busy || petals > 0 ? .15f : 0) - lean) * Math.min(1, dt * 5);
+        yaw = s.yaw - 14 + 44 * lean;
+        // Not across a fight, except for the moment it has something to add to it.
+        lean += ((motion.act != null || petals > 0 && prey == null ? 1 : 0) - lean) * Math.min(1, dt * (motion.act != null ? 7 : 4));
         if (prey != null) {
             motion.lookYaw = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(to(prey.posX, prey.posZ) - yaw), -80, 80);
             if (motion.act == null && spark <= 0 && sq(prey.posX - x, prey.posZ - z) < 64) {
                 spark = 2.4f;
                 begin("spark");
             }
-        } else {
+        } else if (!listens(p, p.worldObj)) {
             if (nosed > 0) smells(p, p.worldObj);
             else motion.lookYaw += (-6 - motion.lookYaw) * Math.min(1, dt * 2);
             if (nosed <= 0) notices(p);
             if (nosed <= 0 && motion.act == null && (bored -= dt) < 0) {
                 bored = 7 + Dust.R.nextFloat() * 12;
-                petals = 2;
+                petals = 2.6f;
                 if (Dust.R.nextInt(3) == 0 && among("region rustwood")) leaf(s);
                 else habit(new ArrayList<String>(java.util.Arrays.asList("chirp", "look", "shake")));
             }
@@ -920,6 +921,7 @@ public final class Pup implements Eyes.Prop {
             return;
         }
         y += (floor - y) * Math.min(1, dt * 14);
+        if (listens(p, w)) return;
         if (doing.equals("pounce") && prey != null) {
             // From where it stood to where they are, over whatever is between.
             float k = MathHelper.clamp_float((motion.actTime - .5f) / .24f, 0, 1);
@@ -982,6 +984,47 @@ public final class Pup implements Eyes.Prop {
         }
         slow();
         idle(p, d);
+    }
+
+    /** Where it sits while we talk to somebody, x y z; and whether it has looked for that. */
+    private double[] seat;
+    private boolean sought;
+
+    /** We are talking to somebody: it goes and sits at his side, and not between him and the eye. */
+    private boolean listens(EntityPlayerSP p, World w) {
+        double[] t = Hold.talked;
+        if (t == null || prey != null || calling || age > 3) {
+            seat = null;
+            sought = false;
+            return false;
+        }
+        if (!sought) {
+            sought = true;
+            double a = Math.atan2(t[4] - t[2], t[3] - t[0]), far = 1.15 + HIGH[age] * .55;
+            for (int i = 0; i < 10 && seat == null; i++) {
+                // Straight out to one side of him, then further back, then further off.
+                double b = a + (i % 2 == 0 ? 1 : -1) * (1.5 + i / 2 % 3 * .35), q = far + (i > 5 ? .8 : 0), sx = t[0] + Math.cos(b) * q, sz = t[2] + Math.sin(b) * q;
+                if (open(sx, sz, t[1], 1)) seat = new double[]{sx, Ways.under(w, sx, t[1] + 1.2, sz, 3), sz};
+            }
+            if (seat != null && sq(seat[0] - x, seat[2] - z) > 1 && (way == Way.SHOULDER || age == 1)) {
+                way = Way.AIR;
+                landing = true;
+                toX = seat[0];
+                toY = seat[1];
+                toZ = seat[2];
+                flown = 0;
+                vy = 1.5;
+                begin("hop");
+                return true;
+            }
+        }
+        if (way != Way.GROUND) return false;
+        if (seat != null && sq(seat[0] - x, seat[2] - z) > .2 && walk(seat[0], seat[2], 3 + age, w, p)) return true;
+        slow();
+        mood(Motion.SIT);
+        face(to(t[3], t[4]), 200);
+        motion.lookYaw += (MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(to(t[0], t[2]) - yaw), -75, 75) - motion.lookYaw) * Math.min(1, dt * 3);
+        return true;
     }
 
     private void slow() {
@@ -1334,6 +1377,10 @@ public final class Pup implements Eyes.Prop {
         float by = way == Way.GROUND && age > 2 && (prey != null || Music.danger() > 0) ? 2 + (float) HIGH[age] : 0;
         actor.near += (by - actor.near) * Math.min(1, dt * 4);
         if (actor.near < .05f) actor.near = 0;
+        // While we talk to somebody there is nothing between the eye and him.
+        if (Hold.talked != null && way == Way.GROUND) actor.near = 2.4f + (float) HIGH[age];
+        // Nor does it hang in the air where our shoulder was.
+        if (Hold.talked != null && way == Way.SHOULDER) actor.gone = 1;
         role.pose(pose, m);
         for (Motion.Felt f : m.felt) felt(f);
         m.felt.clear();
