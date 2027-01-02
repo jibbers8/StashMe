@@ -23,6 +23,16 @@ public final class Heard {
         words = m.replaceAll("");
     }
 
+    /** A line that is for a moment and not for any time: see {@link Evening}. */
+    public static Heard line(String who, String says) {
+        return new Heard(who, "", says);
+    }
+
+    /** Something that is said once, and by nobody else. */
+    public Heard(String words) {
+        this("", "", words);
+    }
+
     public static synchronized List<Heard> all() {
         if (all != null) return all;
         List<Heard> l = new ArrayList<Heard>();

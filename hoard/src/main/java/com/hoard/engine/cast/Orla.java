@@ -12,10 +12,10 @@ import static com.hoard.engine.model.Coat.ramp;
 /**
  * Dame Orla, as she was the last time she put all of it on. She stands on her right leg; the left is in irons at the knee and goes where it is
  * put. Bit 1 of {@link Motion#lost} is that she has taken off the half cloak and both hands are on the sword, bit 2 that the irons are off as well
- * and she carries the point low because that is where it goes by itself.
+ * and she carries the point low because that is where it goes by itself, bit 3 that she has it behind her, where nobody sees how long it is.
  */
 public final class Orla extends Person {
-    public static final int BOTH = 1, SPENT = 2;
+    public static final int BOTH = 1, SPENT = 2, TAIL = 4;
     private static final double K = 1.08;
     private final int sword, cape, drape, rodL, rodL2;
     private final int two, free;
@@ -138,6 +138,37 @@ public final class Orla extends Person {
                 .key(.48, 'i', "chest 0 -4 -2 | hip -1 -4 0 | hip+ .3 -1.2 -1.8 | head 0 4 0 | handR@ 4 7.6 -10.6 -4 6 84 | footR@ 0 0 -7")
                 .key(.6, 'o', "chest 5 -30 -4 | hip 1 -12 0 | hip+ .6 -.6 -1.8 | head -3 26 0 | handR@ 8 9 -5 -72 24 80")
                 .key(.9, 's', "chest 3 -22 -3 | hip 0 -8 0 | hip+ .4 -.6 -1.2 | head -2 20 0 | handR@ 7.6 8 -5 -60 20 50 | footL@ 0 0 -6.6");
+        // The same again, and it does not come. She has been looking at how we hold our shield for some time now. Then it does.
+        act(new Act("late", 1.06, 1.2, 1.8, 3.1, 100).going(.9, 1.1, 1.1)).big(K)
+                .key(.24, "chest 4 -14 -3 | hip 0 -8 0 | hip+ .3 -.6 1.4 | head -2 18 0 | handR@ 7.4 11 -3 -20 70 -20")
+                .key(.44, "chest 7 -24 -5 | hip 1 -12 0 | hip+ .6 -1 2 | head -4 28 0 | handR@ 7.6 13.4 0 -24 112 -28 | footR@ 0 1.2 -1")
+                .key(.84, 's', "chest 11 -32 -7 | hip 2 -16 0 | hip+ .9 -.2 3.4 | head -7 36 0 | handR@ 7.8 15 1.6 -26 126 -32 | footR@ 0 2.8 -3")
+                .key(1.08, 'i', "chest -12 18 4 | hip -6 8 0 | hip+ 0 -2.2 -3 | head 8 -14 0 | handR@ 2 5.8 -11 14 -4 -40 | footR@ 0 0 -16")
+                .key(1.2, 'o', "chest -14 36 6 | hip -7 17 0 | hip+ -.4 -2.6 -3.2 | head 10 -30 0 | handR@ -2.8 1.6 -9 66 -34 -50")
+                .key(1.46, 's', "chest -9 27 4 | hip -4 12 0 | hip+ -.3 -1.6 -2 | head 6 -22 0 | handR@ -2 2.8 -8.4 50 -18 -40 | footL@ 0 0 -14");
+        // From behind her, where one has lost sight of it, and up through whatever is held in front.
+        act(new Act("rise", .76, .92, 1.5, 3.6, 80).going(.56, .8, 1.5)).big(K)
+                .key(.3, "chest -5 -36 -3 | hip 0 -18 0 | hip+ .6 -2.6 2 | head 4 38 0 | handR@ 7.8 .2 2.6 -140 -26 -70")
+                .key(.55, 's', "chest -9 -50 -5 | hip -2 -24 0 | hip+ 1 -4.2 3 | head 7 52 0 | handR@ 8 -.4 4.2 -158 -20 -70 | footR@ 0 1 -1")
+                .key(.77, 'i', "chest -3 2 3 | hip -4 4 0 | hip+ 0 -1.8 -3 | head 4 0 0 | handR@ 3 4.4 -12 -8 10 -120 | footR@ 0 0 -21")
+                .key(.92, 'o', "chest 11 30 6 | hip 3 14 0 | hip+ -.4 .6 -3.4 | head -6 -24 0 | handR@ -3.4 14.6 -7 40 92 -140")
+                .key(1.18, 's', "chest 8 24 4 | hip 2 10 0 | hip+ 0 0 -2 | head -4 -20 0 | handR@ -3 13 -6.8 36 96 -120 | footL@ 0 0 -18");
+        // Right round on the leg that will have it, for whoever thinks that one only has to keep walking. Nobody is beside her when it is over.
+        act(new Act("wheel", .8, 1, 1.8, 3.6, 330).going(.5, .84, .5)).big(K)
+                .key(.28, "chest 2 28 3 | hip 0 16 0 | hip+ -.4 -1 1 | head 2 -24 0 | handR@ -3.8 7.4 -8 86 4 90")
+                .key(.48, 's', "chest 3 42 4 | hip 0 24 0 | hip+ -.6 -1.8 1.4 | head 3 -30 0 | handR@ -4.8 8 -7 102 4 92 | footL@ 0 1.6 -2")
+                .key(.64, 'i', "chest 0 10 0 | hip -3 -160 0 | hip+ 0 -2 0 | head 0 -40 0 | handR@ 3 7.6 -10.4 0 2 90 | footR@ -3.4 .4 -2 -160 0 | footL@ 3.4 2 -6 -160 0")
+                .key(.81, 'l', "chest -2 -14 -2 | hip -4 -345 0 | hip+ 0 -2.4 -2 | head 0 -6 0 | handR@ 6 7.4 -10.4 -14 0 90 | footR@ 0 0 -4 -345 0 | footL@ 0 1.4 -4 -345 0")
+                .key(1, 'l', "chest 0 -44 -4 | hip 0 -384 0 | hip+ .6 -2 -1.6 | head -2 40 0 | handR@ 9 8 -4 -84 8 84 | footR@ 0 0 -7 -360 0 | footL@ 0 0 -2 -360 0")
+                .key(1.3, 's', "chest 0 -28 -3 | hip 0 -374 0 | hip+ .6 -1.6 -1 | head 0 28 0 | handR@ 8.4 6.4 -5 -60 2 50 | footR@ 0 0 -7 -360 0 | footL@ 0 0 -7 -360 0")
+                .key(1.8, 's', "chest 0 0 0 | hip 0 -360 0 | hip+ 0 0 0 | head 0 0 0 | footR@ 0 0 -7.4 -360 0 | footL@ 0 0 -7.4 -360 0");
+        // She does not turn round for somebody behind her. She looks where he is, and it goes past her own ribs.
+        act(new Act("past", .74, .88, 1.5, 3.9, 70).going(.56, .78, -.5)).big(K)
+                .key(.26, 's', "chest 4 18 0 | hip 0 10 0 | head 0 44 0 | hip+ 0 .2 -1 | handR@ 3 13 -9 -10 84 0")
+                .key(.54, 's', "chest 8 34 3 | hip 2 18 0 | head 2 62 0 | hip+ 0 .6 -2 | handR@ 0 16 -7.4 20 104 0 | footL@ 0 1 2")
+                .key(.75, 'i', "chest -14 32 -4 | hip -8 18 0 | head -4 76 0 | hip+ 0 -2.8 3 | handR@ -5.4 6.6 -2 168 -4 90 | footL@ 0 0 12 | jaw -14 0 0")
+                .key(.88, 'o', "chest -16 34 -4 | hip -8 20 0 | hip+ 0 -3 3.6 | handR@ -5.4 6.4 -.6 172 -5 90 | jaw 0 0 0")
+                .key(1.14, 's', "chest -6 18 0 | hip -2 8 0 | head 0 30 0 | hip+ 0 -1.4 1 | handR@ -2 7 -7 80 10 60");
         // All of it goes into one line. Afterwards she needs the leg for a moment, and it is not there.
         act(new Act("thrust", .82, .98, 1.9, 4.2, 26).going(.68, .86, 2.5)).big(K)
                 .key(.3, "chest -2 -20 0 | hip 0 -12 0 | hip+ .6 -2 3 | head 2 26 0 | handR@ 7.2 7.4 1 -24 4 70")
@@ -236,9 +267,16 @@ public final class Orla extends Person {
         turn(p, head, on * 3 * w, 0, (over * 5 - on * 2) * w);
         // It swings round and not through.
         s.aim[footL * 8] -= over * 2.2f * w;
-        boolean both = (m.lost & BOTH) != 0, spent = (m.lost & SPENT) != 0;
+        boolean both = (m.lost & BOTH) != 0, spent = (m.lost & SPENT) != 0, tail = (m.lost & TAIL) != 0;
         float k = s.ready * (1 - s.rooted) * (1 - s.dead) * (1 - Ease.clamp(m.broken)), g = m.guard * k;
-        if (both && !spent) {
+        if (tail && !spent) {
+            // All one sees of it is the pommel.
+            turn(p, chest, -3 * k, -44 * k, -3 * k);
+            turn(p, hip, 0, -12 * k, 0);
+            turn(p, head, 2 * k, 50 * k, 2 * k);
+            move(p, hip, .5 * k, -1.2 * k, .8 * k);
+            to(s, handR, both ? 5.4 : 7.6, both ? 1.4 : .8, both ? -1 : 2, k, -136, -28, -70);
+        } else if (both && !spent) {
             turn(p, chest, 0, -26 * k, 0);
             turn(p, head, 0, 20 * k, 0);
             to(s, handR, 2.6, 2.4, -8.6, k * (1 - w * .3f), -14, 34, 0);

@@ -122,6 +122,16 @@ public final class Hero extends Person {
                 helm = true;
                 break;
             }
+            case "coat": {
+                // As the Leavings have it: the lining outwards, all its seams, and the old red at the cuffs and along the hem.
+                Coat lining = cloth(ramp(0xB59C72, .95)).patches(7, true, cloth(ramp(0x94805E))), red = cloth(ramp(0x8E3F24)), dark = leather(BARK);
+                legs(3, hose, dark, 5).top(lining.ink("rk", 0x8E3F24, 0x5A4630).on(NORTH, 0, 0, "rr.kk.rr", "r..k...r", "...kk...", "...k....", "..kk....", "...k....", "...kk...", "...k...."), hose).sleeves(lining, false).belt(dark, 0xA9AEB0);
+                both("fore", b -> b.over(-1.5, -5, -1.5, 3, 3, 3, .5, red));
+                skirts(lining.bottom(1, red).torn(1), 8, 5, 9);
+                chestBone.over(-4, 8.6, -2, 8, 3, 4, .8, red.shade(-1));
+                hair(hair, 6, "........", "33.3_333", "3______3").headBone.box(0, 8.2, -2, 3, 1, 4, 0, 20, 8, hair.shade(1)).box(-3, 8, 0, 2, 2, 2, 10, 0, 24, hair);
+                break;
+            }
             case "chandler": {
                 Coat v = cloth(VELVET), g = plate(BRASS), wax = Coat.skin(ramp(0xE8D9A8, .7));
                 legs(3, cloth(ramp(0x2E2A3A)), boots, 4).top(cloth(ramp(0xB8A98A)), v).sleeves(v, false);
@@ -193,6 +203,8 @@ public final class Hero extends Person {
     }
 
     private void arm(String weapon) {
+        // With nothing in our hands, for once.
+        if (family.equals("none")) return;
         if (family.equals("bow")) {
             bow = new Bow(model, model.get("handL"), model.get("handR"), Coat.wood(ramp(0x8A5A34)), leather(ramp(0x43332C)), cloth(WOOL), 15);
             Model.Bone q = hipBone.bone("quiver", 4.6, 1, 1).turned(24, 0, 0);
@@ -241,6 +253,9 @@ public final class Hero extends Person {
                 arms(hr, hand(5, 4, -6, 14, 20, 0), hand(7, 2, -1, 0, 0, 0), hand(-7, -.4, -1, 0, 0, 0), hand(-6, 3.6, -6.4, 30, 10, 20), hand(-6.6, 1, -1, 0, 0, 0));
                 draw = dial("draw");
                 nock = dial("nock");
+                break;
+            case "none":
+                arms(hang(1), hang(1), null);
                 break;
             default:
                 arms(hr, hand(6, 3.6, -5.4, 14, 46, 0), hand(7, 1.6, 0, 0, 20, 0), hand(-7, 0, -1, 50, 0, 0), hand(-4, 4.6, -7, 22, 0, 0), hand(-6, 3.6, -4, 36, 0, 0));

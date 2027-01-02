@@ -117,28 +117,84 @@ public class Person extends Human {
 
     // ---- the face
 
-    /** Eyes this colour under brows this colour. age 0 a child, 1 young, 2 not, 3 old. */
+    /** Ages of {@link #face} from 3 on: nobody grows old like anybody else. Fine bones; a hawk; dry as paper; merry; out in all weathers; stern; worn thin. */
+    static final int OLD = 3, FINE = 4, KEEN = 5, DRY = 6, MERRY = 7, WEATHERED = 8, STERN = 9, WORN = 10, KINDS = 8;
+
+    /**
+     * For each of those its face, its lips, and its brows: how high, how long, how far their outer ends hang, how far they stand out. s and t are soft
+     * shades, h a light one. What is old is where the shadow lies, not lines: at this size a line is a brick.
+     */
+    private static final Object[][] AGED = {
+            {new String[]{"........", "........", "........", ".ss..ss.", ".we..ew.", ".s....s.", "s.kkkk.s", "........"}, "llll", 5.3, 3, 4., 0.},
+            {new String[]{"........", "........", "........", ".we..ew.", ".we..ew.", ".ss..ss.", "h.kkkk.h", "........"}, ".ll.", 6., 2, 9., -.1},
+            {new String[]{"........", "........", "........", ".ss..ss.", ".we..ew.", "hh....hh", "s.kkkk.s", ".s....s."}, "llll", 5.1, 3, -9., .15},
+            {new String[]{"........", "........", "........", ".ss..ss.", "swe..ews", "ttt..ttt", "tskkkkst", "s......s"}, "llll", 6.2, 2, 15., -.1},
+            {new String[]{"........", "........", "........", ".we..ew.", "swe..ews", "srr..rrs", ".rkkkkr.", "........"}, "llll", 6.1, 3, 12., .5},
+            {new String[]{"........", "........", "........", "ssssssss", "swe..ews", ".rs..sr.", "s.kkkk.s", "s......s"}, "llll", 5., 3, 2., .45},
+            {new String[]{"........", "........", "...ss...", ".ts..st.", ".we..ew.", ".s....s.", "..kkkk..", "s......s"}, "llll", 5.2, 3, -5., .3},
+            {new String[]{"........", "........", "........", "tssttsst", ".we..ew.", "tts..stt", "ttkkkktt", ".s....s."}, ".lll", 5.5, 2, 13., 0.},
+    };
+
+    private static int between(int a, int b, double k) {
+        int r = 0xFF;
+        for (int i = 16; i >= 0; i -= 8) r = r << 8 | (int) Math.round((a >> i & 255) * (1 - k) + (b >> i & 255) * k);
+        return r;
+    }
+
+    /** Eyes this colour under brows this colour. age 0 a child, 1 young, 2 not, 3 old, and one of its own way of being that from 4 on. */
     protected Person face(int eye, int brow, int age, int noseWide, int noseLong) {
         int[] f = flesh;
-        Coat face = skin.ink("wekrmb", 0xF2EEE2, eye, 0x2A1714, blush(f[3]), 0x4A211C, brow);
-        // Eyes are two pixels high, so that they can be read from across a room; the old ones' have come down a little.
-        String[] rows = age == 0 ? new String[]{"........", "........", "........", ".we..ew.", ".we..ew.", "r......r", "..kkkk..", "........"}
-                : age == 3 ? new String[]{"........", ".1....1.", "........", ".1....1.", "1we..ew1", ".1....1.", "1.kkkk.1", "........"}
-                : age == 2 ? new String[]{"........", "........", "........", ".we..ew.", ".we..ew.", ".1....1.", "1.kkkk.1", "........"}
+        boolean old = age >= OLD;
+        Object[] own = old ? AGED[age - OLD] : null;
+        // Here no blotches, which at this size are bricks: lighter at the forehead and darker at the chin, and the rest is what age has put there.
+        int[] down = {between(f[3], f[4], .55), between(f[3], f[4], .3), f[3], f[3], f[3], f[3], between(f[3], f[2], .2), between(f[3], f[2], .6)};
+        Coat calm = skin.side(Paint.NORTH, (s, x, y, z, u, v, w, h) -> h == 8 ? down[v] : v == 0 ? f[3] : down[6]), face = calm.ink("wekrmbsth", 0xF2EEE2, eye, 0x2A1714, blush(f[3]), 0x4A211C, brow, between(f[3], f[2], .55), between(f[3], f[2], 1), between(f[3], f[4], .6));
+        // Eyes are two pixels high, so that they can be read from across a room; most of the old ones' have come down a little.
+        String[] rows = old ? (String[]) own[0] : age == 0 ? new String[]{"........", "........", "........", ".we..ew.", ".we..ew.", "r......r", "..kkkk..", "........"}
+                : age == 2 ? new String[]{"........", "........", "........", ".we..ew.", ".we..ew.", ".s....s.", "s.kkkk.s", "........"}
                 : new String[]{"........", "........", "........", ".we..ew.", ".we..ew.", "........", "..kkkk..", "........"};
         headBone.box(-4, 0, -4.5, 8, 8, 8, face.on(Paint.NORTH, 0, 0, rows));
-        headBone.box(-noseWide / 2.0, 2.2, -5.5, noseWide, noseLong, 1, skin.shade(1)).box(-noseWide / 2.0, 2.2, -5.5 - (age == 3 ? .6 : .3), noseWide, Math.max(1, noseLong - 1), 1, skin);
+        nose(age, noseWide, noseLong);
         for (int i = -1; i <= 1; i += 2) headBone.box(i > 0 ? 3.6 : -4.6, 2.6, -1.4, 1, 3, 2, skin.shade(-1));
         // The chin hangs from behind, so that when it drops the mouth opens in front of the dark that is painted there.
         Model.Bone jaw = headBone.bone("jaw", 0, 1.5, 1).joined();
-        jaw.box(-2, -1.5, -5.8, 4, 2, 2, skin.ink("l", age == 0 ? blush(f[3]) : f[1]).on(Paint.NORTH, 0, 0, "llll"));
-        int tall = age == 3 ? 1 : 2;
-        Model.Bone lids = headBone.bone("lids", 0, age == 3 ? 4 : 5, -4.6).joined();
+        jaw.box(-2, -1.5, -5.8, 4, 2, 2, calm.ink("l", age == 0 || age == FINE ? blush(f[3]) : old ? between(f[1], f[2], .5) : f[1]).on(Paint.NORTH, 0, 0, old ? (String) own[1] : "llll"));
+        int tall = rows[3].contains("e") ? 2 : 1;
+        Model.Bone lids = headBone.bone("lids", 0, tall == 1 ? 4 : 5, -4.6).joined();
         lids.over(-3, -tall, 0, 2, tall, 1, .06, skin.shade(-1)).over(1, -tall, 0, 2, tall, 1, .06, skin.shade(-1));
         Coat hair = Coat.flat(Coat.ramp(brow));
-        for (int i = -1; i <= 1; i += 2) headBone.side(i, "brow", 2, age == 3 ? 5.4 : 5.8, -4.7).joined().box(-1.2, -.5, -.4, age == 3 ? 3 : 2, 1, 1, hair);
+        for (int i = -1; i <= 1; i += 2) {
+            Model.Bone b = headBone.side(i, "brow", 2, old ? (Double) own[2] : 5.8, -4.7).joined();
+            b.box(-1.2, -.5, -.4 - (old ? (Double) own[5] : 0), old ? (Integer) own[3] : 2, 1, 1, hair);
+            if (old) b.turned(0, 0, -(Double) own[4]);
+        }
         model.mark("eyes", headBone, 0, 4.5, -5).mark("mouth", headBone, 0, 1.5, -5.6);
         return this;
+    }
+
+    private void nose(int age, int wide, int high) {
+        Coat light = skin.shade(1);
+        switch (age) {
+            case KEEN:
+                // A hawk's: out at the bridge, and down.
+                headBone.box(-.5, 3.4, -5.5, 1, 2, 1, skin).box(-.5, 1.9, -6.1, 1, 3, 1, light);
+                return;
+            case DRY:
+                headBone.box(-.5, 2.6, -5.2, 1, 3, 1, skin).box(-.5, 2, -6, 1, 3, 1, 14, 0, 0, light);
+                return;
+            case MERRY:
+                headBone.box(-.5, 3.4, -5.2, 1, 2, 1, skin).box(-1, 2, -6.1, 2, 2, 2, Coat.skin(Coat.ramp(between(flesh[3], blush(flesh[3]), .6), .7)));
+                return;
+            case WEATHERED:
+                headBone.box(-1, 3.2, -5.2, 2, 2, 1, skin).box(-1.5, 2.1, -5.7, 3, 1, 1, skin).box(-1, 2.2, -6, 2, 2, 1, Coat.skin(Coat.ramp(blush(flesh[3]), .7)));
+                return;
+            case STERN:
+                // Somebody broke that once.
+                headBone.box(-.2, 3.3, -5.3, 1, 1, 1, 0, 0, 14, skin).box(-.9, 2.1, -5.7, 2, 1, 1, 0, 0, -8, light).box(-.7, 2.7, -5.5, 1, 1, 1, 0, 0, -8, skin);
+                return;
+            default:
+                headBone.box(-wide / 2.0, 2.2, -5.5, wide, high, 1, light).box(-wide / 2.0, 2.2, -5.5 - (age == OLD ? .6 : .3), wide, Math.max(1, high - 1), 1, skin);
+        }
     }
 
     /** What the face says at rest. right, left: each corner of the mouth, 1 up, -1 down, 0 neither; brows: degrees their outer ends hang. After the face. */

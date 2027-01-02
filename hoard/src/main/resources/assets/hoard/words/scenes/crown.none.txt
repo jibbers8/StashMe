@@ -2,23 +2,50 @@
 at throne
 silence 14
 hide queen
-cam 7 0 1.1 -> -1 0 1.9 fov 42
-go 9.5 0 1 -> -1 0 2.4 for 4.5
-wait 3.4
+hide dragon
+hide hester
+hide pell
+hide wizard
+dark 1 for .3
+cast queen at 2.4 -.7 facing -1 -.2
+cast me as us at 2.6 .8 facing -1 .2
+lamp at 3.4 2.2 2.6 colour ffb25c much .9 reach 9
+cam 7.6 .2 1.5 -> -1 0 1.6 fov 40
+wait .7
+dark 0 for .9
+wait 1.6
+look queen to me
+look me to queen
+wait 1.6
+walk queen to 12 -3 within 5.5
+walk me to 12 2.8 within 5.5
+wait 1.2
+hide queen
+gone me
+cam 4.8 0 1.5 -> -1 0 1.6 fov 40
+go 9.8 0 1.6 -> -1 0 2.3 within 6
+wait 3.8
+dark 1 for .5
+wait .6
 at council table
-cast queen at 6 0 facing 2 0
-cast pell at 4 -4 facing 4 0
-cast wizard at 2 4 facing 2 0
-cast me at 2 -4 facing 2 0
+cast queen at 6 0 0 facing 2 0
+cast pell at 4 -4 0 facing 4 0
+cast wizard at 2 4 0 facing 2 0
+cast me as us at 2 -4 0 facing 2 0
 mood queen chair
 mood pell chair
 mood wizard chair
 mood me chair
-look pell to 4 4 1
+look pell to queen
 look wizard to queen
 look me to queen
-cam -2.6 .6 2.3 -> 4 0 1 fov 58
-go -1.6 .4 2 -> 4 0 1 for 5
-wait 3
+look queen to me
+cam 2.4 .2 1.9 -> 6 -1.6 1.15 fov 48
+dark 0 for .6
+wait 3.2
+look queen to pell
+cam -2.4 0 3.4 -> 3.6 0 .7 fov 66
+go -3.7 0 4.3 -> 3.4 0 .5 within 6
+wait 4.4
 dark 1 for 1.6
 wait 1.7

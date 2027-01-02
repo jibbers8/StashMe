@@ -79,6 +79,16 @@ public final class Passing {
         return Fight.sheathed();
     }
 
+    /** Whether we have begun to do something to somebody: a blow, a bow, a spell. */
+    public static boolean strikes() {
+        return Fight.I.move != null || Mine.draw() > 0 || Spells.busy();
+    }
+
+    /** Ours into our hands, or away: if nothing is being done with them just now. */
+    public static void arms(boolean out) {
+        Fight.I.arms(out);
+    }
+
     /** Whatever lives here lies down flat, for so long. */
     public static void hide(double seconds) {
         Life.hide((float) seconds);

@@ -96,7 +96,10 @@ public final class Story implements Tale.Hands {
             of(p).tale.followed = q;
             of(p).tell();
         });
-        Wire.onServer("here", (p, t) -> of(p).page().setString("place", t.getString("name")));
+        Wire.onServer("here", (p, t) -> {
+            of(p).page().setString("place", t.getString("name"));
+            if (t.getString("flag").startsWith("named.")) of(p).tale.raise(t.getString("flag"));
+        });
         // The dark has lifted and there is something to see: three seconds from now it is the world as usual.
         Wire.onServer("up", (p, t) -> {
             Fighter.of(p).settle(60);
@@ -194,7 +197,7 @@ public final class Story implements Tale.Hands {
         if (!coming.isEmpty() || !ambushers.isEmpty()) next();
         // Somebody has been judged, and whoever had him in hand has let go of him: then it is done all the same.
         java.util.List<String> waiting = ticks % 20 == 0 ? tale.waiting() : java.util.Collections.<String>emptyList();
-        if (ticks % 20 == 0) judged = waiting.isEmpty() ? 0 : judged + 1;
+        if (ticks % 20 == 0) judged = waiting.isEmpty() || waiting.contains("freed.kiln") && com.hoard.game.foe.Lairs.ending("kiln") ? 0 : judged + 1;
         if (judged > 20) {
             judged = 0;
             for (String w : waiting) done(w);
@@ -408,6 +411,7 @@ public final class Story implements Tale.Hands {
         }
         for (People.Say s : o.says) {
             if (!s.id.equals(say)) continue;
+            if (answer < 0) com.hoard.game.foe.Seats.heard(p, who, node);
             if (tale.said(s, node, answer)) Deeds.tell(p, Deeds.TALKED, who);
             tell();
             return;
@@ -484,8 +488,9 @@ public final class Story implements Tale.Hands {
     private void buy(String shop, String id) {
         Shops.Ware w = Shops.of(shop, id);
         Kit k = kit();
-        if (w == null || k.ends < w.cost || !w.when.holds(tale) || Shops.had(w, k.weapons.keySet(), k.charms, k.armours) || tale.flag("bought." + shop + "." + id)) return;
-        k.ends -= w.cost;
+        int cost = w == null ? 0 : com.hoard.game.foe.Parties.price(p, shop, w.cost);
+        if (w == null || k.ends < cost || !w.when.holds(tale) || Shops.had(w, k.weapons.keySet(), k.charms, k.armours) || tale.flag("bought." + shop + "." + id)) return;
+        k.ends -= cost;
         if (w.once()) tale.raise("bought." + shop + "." + id);
         if (id.equals("rest")) Fighter.of(p).rest(p.posX, p.posY, p.posZ, p.rotationYaw);
         else given(id, 1);
@@ -650,11 +655,13 @@ public final class Story implements Tale.Hands {
         if (coming.isEmpty()) return;
         boolean first = tale.count("road") == 0;
         // Time to try a swing before the first, and to breathe after him.
-        comeIn = Math.min(comeIn - 1, first ? fighting ? 400 : 100 : fighting ? 100 : tale.count("road") == 1 ? 70 : 24);
+        comeIn = Math.min(comeIn - 1, first ? fighting ? 400 : 170 : fighting ? 100 : tale.count("road") == 1 ? 70 : 24);
         if (comeIn > 0) return;
         comeIn = first ? 400 : 100;
         EntityFoe f = coming.remove(0);
         if (f == null || f.isDead) return;
+        double[] at = first ? before() : null;
+        if (at != null) f.setPosition(at[0], at[1], at[2]);
         Places.Place s = Hoard.places().one("start");
         f.home(s.x + 4, s.y, s.z, 90);
         ambushers.add(f);
@@ -663,6 +670,21 @@ public final class Story implements Tale.Hands {
             f.sound("laugh", 1);
             laugh = 24;
         } else f.hunt(p);
+    }
+
+    /** The first of them comes from where we are looking: a place behind a tree, or whatever else there is. Null if there is none. */
+    private double[] before() {
+        net.minecraft.world.World w = p.worldObj;
+        for (int d = 12; d < 22; d += 2) for (int a = 0; a < 9; a++) {
+            double r = Math.toRadians(p.rotationYaw + (a % 2 == 0 ? 1 : -1) * (a + 1) / 2 * 9), x = p.posX - Math.sin(r) * d, z = p.posZ + Math.cos(r) * d, y = p.posY - 3;
+            while (y < p.posY + 5 && !(com.hoard.game.foe.Ways.solid(w, x, y - .5, z) && !com.hoard.game.foe.Ways.solid(w, x, y + .5, z) && !com.hoard.game.foe.Ways.solid(w, x, y + 1.5, z))) y++;
+            if (y >= p.posY + 5) continue;
+            y = Math.floor(y);
+            boolean seen = false;
+            for (double h = .4; h < 2; h += .6) seen |= w.rayTraceBlocks(new net.minecraft.util.Vec3(p.posX, p.posY + 1.6, p.posZ), new net.minecraft.util.Vec3(x, y + h, z), false, true, false) == null;
+            if (!seen) return new double[]{x, y + .1, z};
+        }
+        return null;
     }
 
     private void ambush(boolean lost) {
@@ -685,7 +707,8 @@ public final class Story implements Tale.Hands {
             while (y < s.y + 9 && !(com.hoard.game.foe.Ways.solid(p.worldObj, x, y - .5, z) && !com.hoard.game.foe.Ways.solid(p.worldObj, x, y + .5, z) && !com.hoard.game.foe.Ways.solid(p.worldObj, x, y + 1.5, z))) y++;
             coming.add(Foes.put(p.worldObj, "goblin cutter", x, y + .1, z, "road"));
         }
-        comeIn = lost ? 30 : 100;
+        // What it says about the thing we have just picked up is read first.
+        comeIn = lost ? 30 : 170;
     }
 
     @Override
@@ -705,6 +728,13 @@ public final class Story implements Tale.Hands {
                 o.ending = true;
                 o.show("dawn");
             }
+        }
+        if (which.equals("annis")) com.hoard.game.Scenes.play(p, "annis.post");
+        if (which.equals("hold.good") || which.equals("hold.bad")) com.hoard.game.foe.Inside.answered(p, which.equals("hold.good"));
+        if (which.equals("wear.coat")) {
+            kit().wear("coat");
+            kit = true;
+            com.hoard.game.foe.Inside.wear(p);
         }
         if (which.equals("organ")) Deeds.tell(p, Deeds.OPENED, "lair dirge");
         if (which.equals("west")) Deeds.tell(p, Deeds.OPENED, "lair vesper");

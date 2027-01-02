@@ -133,8 +133,8 @@ public final class Glass {
     }
 
     /** Arriving somewhere. */
-    public static void place(String name, String says) {
-        hud.place(name, says);
+    public static void place(String name, String says, boolean first) {
+        hud.place(name, says, first);
     }
 
     /** A line of the squire's own, at the foot of the picture. */
@@ -514,15 +514,19 @@ public final class Glass {
             }
         }
         if (best == null || best.name.equals(here)) return;
+        // Not while there is a lord in the room: it is he whom one came to look at.
+        if (com.hoard.game.client.Lords.by(p, 26)) return;
         here = best.name;
         // Where one goes to and fro over an edge, or fights on it, a name is not said again and again.
         long now = System.currentTimeMillis();
         Long said = NAMED.put(here, now);
         if (said != null && now - said < 180000) return;
         Lands.Land l = Lands.of(best.name, d -> com.hoard.game.client.Passing.flag("freed." + d));
-        place(l.name, l.says);
+        String flag = "named." + l.mark.replace(' ', '.');
+        place(l.name, l.says, !com.hoard.game.client.Passing.flag(flag));
         net.minecraft.nbt.NBTTagCompound t = new net.minecraft.nbt.NBTTagCompound();
         t.setString("name", l.name);
+        t.setString("flag", flag);
         com.hoard.game.net.Wire.toServer("here", t);
     }
 

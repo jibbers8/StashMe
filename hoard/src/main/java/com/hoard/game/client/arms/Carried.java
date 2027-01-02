@@ -21,7 +21,7 @@ final class Carried {
                 // The other hand keeps the draught off.
                 return r ? new Hand(.55, -.50, -.86, 38, 34, 36) : new Hand(-.47, -.45, -.76, 26, 70, 40).open(.8);
             case "gatekeeper":
-                return r ? new Hand(.66, -.62, -.82, 58, 80, 0) : new Hand(.40, -.80, -.62, 58, 80, 0).open(1);
+                return r ? new Hand(.86, -.86, -.86, 64, 78, 0) : new Hand(.60, -1.04, -.66, 64, 78, 0).open(1);
             case "heron":
                 // As one fences, with the other hand where nobody can cut it.
                 return r ? new Hand(.52, -.47, -.80, 16, 26, 0) : new Hand(-.72, -1.1, -.30, -30, 40, 0);
@@ -76,7 +76,7 @@ final class Carried {
         switch (w) {
             case "gatekeeper":
                 // Aside and low: whoever waits for his moment has to see it come.
-                return r ? new Hand(.58, -.54, -.88, 20, 76, 0) : new Hand(.32, -.66, -.82, 20, 76, 0).open(1);
+                return r ? new Hand(.74, -.76, -.90, 30, 74, 0) : new Hand(.48, -.88, -.84, 30, 74, 0).open(1);
             case "dowser":
                 // Held out to the side, or its stream would run straight away from us and be hidden behind the fork of it.
                 return r ? new Hand(.60, -.50, -.74, 14, 27, 0) : new Hand(.50, -.72, -.46, 14, 27, 0);
@@ -120,12 +120,13 @@ final class Carried {
         like("candlewright.heavy", "sword.heavy", 0, 0, 0, 0, 0, 1);
 
         Hand r = rest("gatekeeper", 0), d = Swings.drawn(Weapons.of("gatekeeper"), true);
-        add("gatekeeper.1", 0, 2.6, .8, new double[][]{at(0, r), k(.10, .40, -.46, -.76, 30, 82, 0), k(.21, .16, -.42, -.70, 10, 84, 0), k(.27, .07, -.36, -.78, 3, 86, 0), k(.32, .02, -.30, -.94, 0, 87, 0), k(.38, .0, -.29, -1.12, -2, 87, 0),
-                k(.46, .0, -.30, -1.12, -2, 86, 0), k(.62, .12, -.38, -.90, 8, 84, 0), at(1.05, r)}, null);
-        add("gatekeeper.2", 0, 5.4, -.8, new double[][]{at(0, r), k(.16, .24, -.20, -.62, 14, 98, 0), k(.34, .08, .20, -.56, 0, 124, 0), k(.41, .07, .23, -.58, 0, 126, 0), k(.46, .05, .12, -.80, 0, 92, 0), k(.50, .03, -.06, -1.02, 0, 52, 0),
-                k(.54, .02, -.30, -1.10, 0, 18, 0), k(.58, .01, -.52, -1.08, 0, -4, 0), k(.96, .02, -.52, -1.04, 0, -3, 0), at(1.5, r)}, null);
-        add("gatekeeper.heavy", 0, 1, 0, new double[][]{at(0, d), k(.06, .05, -.34, -.70, 2, 87, 0), k(.12, .0, -.30, -.96, 0, 87, 0), k(.20, .02, -.32, -.94, 1, 86, 2), k(.29, -.02, -.29, -.97, -1, 87, -2), k(.38, .02, -.32, -.95, 1, 86, 2), k(.46, .0, -.28, -1.12, 0, 87, 0),
-                k(.60, .0, -.30, -1.08, 0, 86, 0), k(.80, .16, -.42, -.86, 14, 84, 0), at(1.2, r)}, null);
+        // All three from the right and across the lower half: whoever it is meant for is to be seen over the top of it.
+        add("gatekeeper.1", 0, 2.6, .8, new double[][]{at(0, r), k(.10, .74, -.74, -.78, 46, 80, 0), k(.21, .52, -.68, -.72, 28, 82, 0), k(.27, .36, -.64, -.80, 18, 84, 0), k(.32, .22, -.60, -.96, 8, 85, 0), k(.38, .10, -.60, -1.14, 0, 86, 0),
+                k(.46, .05, -.61, -1.14, -4, 85, 0), k(.62, .30, -.68, -.94, 16, 82, 0), at(1.05, r)}, null);
+        add("gatekeeper.2", 0, 5.4, -.8, new double[][]{at(0, r), k(.16, .70, -.52, -.70, 34, 98, -8), k(.34, .62, -.14, -.66, 26, 122, -14), k(.41, .60, -.10, -.68, 26, 124, -14), k(.46, .46, -.20, -.84, 18, 92, -10), k(.50, .30, -.38, -1.02, 10, 52, -6),
+                k(.54, .18, -.56, -1.10, 4, 18, 0), k(.58, .12, -.70, -1.08, 0, -4, 0), k(.96, .13, -.70, -1.04, 0, -3, 0), at(1.5, r)}, null);
+        add("gatekeeper.heavy", 0, 1, 0, new double[][]{at(0, d), k(.06, .40, -.66, -.74, 14, 84, 0), k(.12, .18, -.60, -.96, 4, 85, 0), k(.20, .14, -.62, -.94, 3, 84, 2), k(.29, .08, -.60, -.97, 1, 85, -2), k(.38, .12, -.62, -.95, 3, 84, 2), k(.46, .06, -.58, -1.12, 0, 85, 0),
+                k(.60, .08, -.60, -1.08, 2, 84, 0), k(.80, .36, -.70, -.88, 18, 82, 0), at(1.2, r)}, null);
 
         r = rest("heron", 0);
         Hand l = rest("heron", 1);

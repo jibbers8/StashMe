@@ -79,7 +79,7 @@ class Body {
         m.time = (float) Math.random() * 20;
         m.moodIn = 0;
         tall = role.size().height;
-        beast = kind.matches("deer|stag|wolf|boar|hare|fox|sheep|cat");
+        beast = kind.matches("deer|stag|wolf|boar|hare|fox|sheep|cat|horse");
         m.ground = (right, ahead) -> {
             double a = Math.toRadians(this.yaw), px = this.x - Math.sin(a) * ahead - Math.cos(a) * right, pz = this.z + Math.cos(a) * ahead - Math.sin(a) * right;
             return Ways.step(world(), px, this.y, pz);

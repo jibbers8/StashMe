@@ -176,6 +176,25 @@ public final class Sorrel extends Person {
                 .key(.58, 'i', "chest 18 4 0 | hip 12 0 0 | hip+ -1 .2 -2 | head -14 0 0 | handR@ 10 9 4 -40 50 0 | footR@ -3 9.6 -18 0 76")
                 .key(.7, 'o', "chest 16 4 0 | hip 10 0 0 | hip+ -1 0 -2.4 | head -12 0 0 | footR@ -3 9 -18.4 0 74")
                 .key(.94, 's', "chest -4 0 0 | hip 0 0 0 | hip+ 0 -2 -2 | head 2 0 0 | handR@ 8 4 -3 0 20 0 | footR@ 0 0 -14 0 0");
+        // Whoever has got round behind him has found the other end of a mule.
+        act(new Act("heel", .52, .64, 1.25, 2.6, 90)).big(K)
+                .key(.22, "chest -6 20 0 | hip -2 10 0 | hip+ 0 -1.4 -1 | head 0 56 0 | handR@ 9 6 -3 -20 40 0 | handL@ -6 6 -6 0 20 0 | footR@ 0 3 -3 0 10")
+                .key(.4, "chest -16 20 0 | hip -8 10 0 | hip+ -1 -1 -2 | head 6 70 0 | handR@ 10 7 -5 -20 50 0 | footR@ -1 7 -5 0 30")
+                .key(.53, 'i', "chest -42 12 0 | hip -24 4 0 | hip+ -1.4 -.4 -4 | head 20 70 0 | handR@ 9 5 -9 0 30 0 | handL@ -7 5 -9 0 10 0 | footR@ -2 10 17 0 -80 | jaw -20 0 0")
+                .key(.65, 'o', "chest -44 12 0 | hip -24 4 0 | head 20 72 0 | footR@ -2 10 18 0 -80")
+                .key(.9, 's', "chest -10 6 0 | hip -3 2 0 | hip+ 0 -1.6 0 | head 4 24 0 | footR@ 0 0 3 0 0 | jaw 0 0 0");
+        // It looks exactly like the cut, as far as it goes.
+        act(new Act("sham", .5, .5, .66, 0, 0)).big(K).holds(.1, .12)
+                .key(.22, "chest 6 -18 -5 | hip 2 -10 0 | hip+ .4 -.8 1.4 | head -3 22 0 | handR@ 8 10.6 -2 -24 80 -20")
+                .key(.44, "chest 8 -26 -6 | hip 2 -16 0 | hip+ .6 -1 2 | head -4 32 0 | handR@ 8 13 0 -28 116 -24 | footR@ 0 1 -1")
+                .key(.6, 'o', "chest 4 -20 -4 | hip 2 -14 0 | hip+ -.6 -.6 1.8 | head -2 24 -8 | handR@ 8.4 11 -1 -26 92 -20 | footR@ 0 2 -2");
+        // The short one goes, and there is another in his sleeve. There always is.
+        act(new Act("toss", .62, .68, 1.3, 0, 0)).big(K)
+                .key(.3, "chest 4 28 4 | hip 0 14 0 | hip+ -.4 -.6 1.4 | head -2 -28 0 | handL@ -8.4 11 1 20 70 0 | handR@ 8 5 -4 -10 40 -20")
+                .key(.46, 's', "chest 9 38 6 | hip 2 18 0 | hip+ -.8 0 2 | head -6 -38 0 | handL@ -8.6 14 4 24 110 0 | footL@ 0 1.4 -1")
+                .key(.63, 'i', "chest -12 -18 -4 | hip -6 -10 0 | hip+ 0 -1.6 -3 | head 9 18 0 | handL@ -2.4 9 -12.4 -6 6 0 | footL@ 0 0 -11")
+                .key(.78, 'o', "chest -15 -30 -5 | hip -7 -14 0 | hip+ 0 -2 -3.2 | head 11 28 0 | handL@ 2.6 4 -10 -30 -30 0")
+                .key(1.02, 's', "chest -6 -10 0 | hip -2 -4 0 | head 4 8 0 | handL@ -4 3 -6 0 0 0 | footR@ 0 0 -10");
         // He drags his heel back through it first. Then it is in the air.
         act(new Act("sand", .74, .86, 1.5, 0, 0)).big(K)
                 .key(.3, "chest -8 14 4 | hip 0 10 0 | hip+ -1 -2 0 | head 2 -14 0 | footR@ 1 .4 5 0 14 | handR@ 9 5 0 -20 20 0")

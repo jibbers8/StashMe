@@ -1641,6 +1641,19 @@ public final class Fight {
         return I.put && I.down > .7f;
     }
 
+    /** The same, from the moment we wanted it. */
+    public static boolean putDown() {
+        return I.put;
+    }
+
+    /** As if we had asked for it ourselves. */
+    public static void putAway() {
+        if (I.put || Mine.KIT.bare() || I.dying >= 0) return;
+        I.stop();
+        I.put = true;
+        I.inspect = -1;
+    }
+
     /** Whether what we hold has gone out of the picture, or has never been in it. */
     public static boolean lowered() {
         return I.down >= 1;
@@ -1651,6 +1664,16 @@ public final class Fight {
         if (!put) return;
         put = false;
         if (aloud) Noises.arm(weapon().id, "draw", 0, .8f, 1);
+    }
+
+    /** As if we had thought of it ourselves. */
+    void arms(boolean out) {
+        if (out) drawn(true);
+        else if (!put && move == null && !drawing && !guard && swap < 0) {
+            put = true;
+            inspect = -1;
+            Noises.near("ui.equip", .5f, .8f);
+        }
     }
 
     void swap(int to) {

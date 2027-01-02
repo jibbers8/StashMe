@@ -17,7 +17,7 @@
 @ council 5 | coat=5 | sit
 @ council 5 | siege=1 | sit
 @ door keep 0 -4 | siege>1 siege<6
-@ throne 2 -3 | sun=8
+@ throne 2 -1.8 | sun=8
 @ throne -1 0 | dawn crown.maud | sit
 @ council 5 | dawn crown.none | sit
 @ hearth 3 4 0
@@ -43,12 +43,12 @@ Thank you, Ambrose. Now we have all heard it.
 [townswoman 3] Leave it, ma'am. I taught Osric to hold a sword. Nothing in that wood will give him back.
 (still) Child. What is it that you are holding?
 > It's getting warmer.
-  (point) Then for pity's sake put it in the fire. That is what it is for.
+  (point) Then for pity's sake put it in with the candles. They are all the fire I have.
 > Sir Osric said not to touch it.
-  (point) Sir Osric was told to say that. Put it in the fire, child. That is what it is for.
+  (point) Sir Osric was told to say that. Put it in with the candles, child. They are all the fire I have.
 ! step:road=7
 ? road=7
-(point) The fire, child. It will not mind an egg.
+(point) In with the candles, child. They will not mind an egg.
 ? road=8
 (glad) Well. I have not seen anybody *begin* in eleven years.
 [pell] There is a law about this, Your Majesty. Whoever a dragon wakes for...
@@ -98,7 +98,7 @@ So both of them knew him. Ask what they knew. That ring and that token will get 
 ! give:point.3 finish:fire
 ? fire=8 done:dead
 (glad) The kettle went. In the kitchen, by itself. Then somebody else's, down the hill.
-And then the whole town was *whistling*. I had four thousand candles, and I have put them all *out*.
+And then the whole town was *whistling*. I have had candles in that grate for eleven years. I have put them *out*.
 > Lord Marrow's dead, ma'am.
   (still) He held a door until they were all out. I heard. I could have knelt to a man like that. I never said so.
 > He said Ambrose was on the cliffs, that day.
@@ -108,7 +108,7 @@ And then the whole town was *whistling*. I had four thousand candles, and I have
 (still) Sit down a moment, when you can. I have something to tell this table, and I have put it off.
 ? fire=8
 (glad) The kettle went. In the kitchen, by itself. Then somebody else's, down the hill.
-And then the whole town was *whistling*. I had four thousand candles, and I have put them all *out*.
+And then the whole town was *whistling*. I have had candles in that grate for eleven years. I have put them *out*.
 > Lord Marrow's dead, ma'am.
   (still) He held a door until they were all out. I heard. I could have knelt to a man like that. I never said so.
 > He said Ambrose was on the cliffs, that day.
@@ -393,7 +393,7 @@ I am aware that people stop talking when I come in. It saves a good deal of time
 @ council 3 | road | sit
 @ council 3 | coat=5 | sit
 @ council 3 | siege=1 | sit
-@ hearth 3 -3 3 | siege>1 siege<6
+@ hearth 3 -3 0.6 | siege>1 siege<6
 @ person tull
 ? road=9 felled.sorrel
 (wave) Ambrose Tull. Wizard. I had a speech, about being careful of Captain Sorrel.
@@ -410,7 +410,7 @@ There are four others, grown, and each of them lay down on something. The fire. 
 And where somebody can get anything out of a dragon, there is a lord sitting on it. You will meet them.
 > Who took the sun?
   (still) Vesper. It was... that was a monster. That is what's written down. I wrote it down.
-> Why did somebody want Sir Osric late?
+> Why did somebody want Sir Osric stopped?
   (still) I don't know. I do wish I didn't know. I mean that I don't.
 (point) Captain Sorrel will have had it from somebody. He's in the Rustwood, past the goblins' caravan.
 But you can't go among crossbows with only a bit of iron. There's a ring of stones on the wood road.
@@ -643,7 +643,7 @@ Osric never cleaned that. I can tell from here.
 ! do:shop.smith
 
 # runa | Runa Marrow | Lord Marrow's daughter
-@ hearth 3 -4 2 | siege=1
+@ hearth 3 -4 0.4 | siege=1
 @ person runa | siege<2 !down.kiln
 @ person runa | siege<2 freed.kiln
 @ person runa | done:siege
@@ -795,7 +795,7 @@ No beast thought of this, you know. My shepherds saw her wizard on the west clif
 
 # lord.kiln | Runa Marrow | Runa
 @ lair kiln | down.kiln !freed.kiln
-? down.kiln !freed.kiln
+? down.kiln !judged.kiln !freed.kiln
 (still) Wait. Don't. (still) Look at him.
 He's stopped pulling. He's looking at the door.
 (still) My father's dead of him. I'm not going to tell you that he isn't.
@@ -1066,10 +1066,14 @@ Captain read out what we were owed. All sixty of us, by name. Took an hour. Then
   (still) One of ours. He's nineteen. Osric saw him, and said his name. Out loud, like he was *glad*. And the lad let go.
 > Osric wouldn't have hurt you.
   (still) No. He saw one of ours, and said his name. Out loud, like he was *glad*. And the lad's nineteen, and he let go.
+(point) That's Jem Tanner's, on that post. He's not the height for it now. Put your sword away, and it'd fit *anybody*.
+Dob's on the gate. He's not clever. He'll say "no pay" at you. You heard what there wasn't after that.
 (still) I'm looking at that tree. It's a good tree. I'll be looking at it for a while.
 ! step:coat=4
+? !felled.sorrel !coat.jem
+(still) Still looking at the tree. (point) Jem's coat's on that post. You'd want it on, in there. And *nothing* in your hands.
 ? !felled.sorrel
-(still) Still looking at the tree.
+(still) Still looking at the tree. I've not seen one of ours go by in a long coat.
 ? once sorrel.hanged
 (still) He asked for his hat. They let him have it. I'll give them that.
 > I'm sorry.
@@ -1136,6 +1140,20 @@ I'd had the bow up such a long time. And he looked round, and he said, "*Davy!*"
 (still) I've got an eye on the road. I'm no good for much else.
 
 # lord.sorrel | Captain Sorrel | Captain Sorrel
+? !met.sorrel hold.in
+(still) You came in here in Jem Tanner's coat. I was there when they cut it. Sit down, if you like. No? No.
+> You knew?
+  (shrug) Jem's been six foot two in his time. Never from the floor up, since.
+> Nobody stopped me.
+  (still) No. I'm rather proud of them. It's a terrible thing to be proud of.
+> You killed Sir Osric.
+  (still) I gave the order that got him killed. I've looked for the gap between those two. It's not a wide one.
+I brought sixty-one of them out here. Third winter, no pay, no boots. You'll have heard about it.
+(still) I wrote to the castle about it. It came back, with the spelling corrected.
+So I take wagons. I've fed sixty people for eight years, and I've not lost another one to the cold.
+(still) They sleep at night, in here, because nobody has ever walked in and walked out.
+I can't have you be the first. (sigh) Not in Jem's coat. Come on, then.
+! +met.sorrel
 ? !met.sorrel
 (wave) You'll be the one who minded the horses. Come in, mind the rope, it's all that's holding up the roof.
 > You killed Sir Osric.
@@ -1160,13 +1178,146 @@ One wagon, on the Downs road, to be late. Nobody hurt. It was most particular ab
   No name to it. A plain hand. No loops. Somebody taught to write by a soldier.
 > Late? Not stopped?
   Late. That was the word. In a plain hand, with no loops. Somebody taught to write by a soldier.
-There's a box under that chair. An eel ring, and a hammer token. Two lords let me through. They'll let you.
+There's a box by my bed, back there. An eel ring, and a hammer token. Two lords let me through. They'll let you.
 (still) So. It's her law you've got in your hand there, and it says rope.
-They're all stood outside that wall, listening. What's it to be?
+They're listening, the whole sixty of them. What's it to be?
 > The Queen's rope. | | +sorrel.hanged do:felled.sorrel
   (still) That's fair. (still) The lad who shot him is called Davy. Let it have been me. Would you do that? Let it be me.
 > The Queen's pay. All of it. | | +sorrel.spared do:felled.sorrel
   (still) Say that again. Louder. (still) They can't see your face, you understand. They'll want to have *heard* it.
+
+/ The captain's people, in their own yard. What they ask is asked of whoever has their coat on; the right answer is what they say themselves, by the fire.
+# hold.dob | Dob | the one on the gate
+? !felled.sorrel
+(cross) No pay.
+> No boots. | | do:hold.good
+  (nod) In you come, then. Mind the mud. It's ours.
+> That's a shame. | | do:hold.bad
+  (still) That's not it. It *is* a shame. But that's not it.
+> What? | | do:hold.bad
+  (still) You're meant to say the other thing.
+~
+I've to stop anybody who isn't us. Nobody's ever come who isn't us.
+~
+I say the one, and you say the other. I'm not to say which.
+
+# hold.coyle | Sergeant Coyle | the sergeant
+? !felled.sorrel
+(cross) I don't know that walk. Whose lot are you?
+> Sim's lot. | | do:hold.good
+  (still) Is Sim getting *help*? About time. Carry on.
+> Yours, sergeant. | | do:hold.bad
+  (still) I've a lot of four. I've counted them.
+> The captain's. | | do:hold.bad
+  We're *all* the captain's. Try again.
+~
+Eleven rounds of this yard a night. I've worn a path. They drill on it.
+
+# hold.marl | Marl | the one at his supper
+? !felled.sorrel
+Here. Settle something. What did we have tonight?
+> Turnip. He says it's mutton. | | do:hold.good
+  (laugh) *Thank* you. Sit down. Don't, there's no room.
+> Mutton. | | do:hold.bad
+  (still) Who told you to say that?
+> I've not eaten. | | do:hold.bad
+  (still) Everybody's eaten. We do it all at once.
+~
+(sigh) If you stir it, it's worse. You can see it's all the one thing.
+
+# hold.hobb | Hobb | the cook
+? !felled.sorrel
+You've not had a bowl. I know every face that's had a bowl. Why's that, then?
+> Davy can have mine. | | do:hold.good
+  (still) Aye. All right. He'll not touch it. But I'll tell him.
+> I don't like turnip. | | do:hold.bad
+  It's *mutton*. Who've you been talking to?
+> I had one before. | | do:hold.bad
+  Before *what*?
+~
+Sixty bowls. Sixty-one. I always do the one over. It's habit.
+
+# hold.sim | Little Sim | the one with the sacks
+? !felled.sorrel
+Sorry. Are you meant to be carrying something?
+> Aren't you? | | do:hold.good
+  (still) Oh. (sigh) Yes.
+> No. | | do:hold.bad
+  Everybody's meant to be carrying something. It's only me that does.
+> I'm on my rest. | | do:hold.bad
+  (still) We get a *rest*?
+~
+They go over there, and then they come back here. I've never liked to ask.
+
+# hold.pim | Pim | the bowman
+? !felled.sorrel
+You've been watching. Who's the better shot, me or her?
+> Nell. By three. | | do:hold.good
+  (sigh) You could have said it quieter.
+> You are. | | do:hold.bad
+  (still) Nobody who'd been watching would say that.
+> What's the target? | | do:hold.bad
+  (still) It's the thing with the *arrows* in.
+~
+It's the left foot. Everybody's got an opinion about my left foot.
+
+# hold.nell | Nell | the archer
+? !felled.sorrel
+If it's strings he's sent you for, which ones?
+> The good ones. They're for the lofts. | | do:hold.good
+  (shrug) In the box. Don't drop them, they're the only dry thing we own.
+> All of them. | | do:hold.bad
+  (still) All of them. With *us* stood here.
+> What strings? | | do:hold.bad
+  The ones on the *bows*.
+~
+Three more than him. I'd not mention it, but he'd want it kept straight.
+
+# hold.ned | Ned | the one on the wall
+? !felled.sorrel
+Nobody comes up here. What's up here?
+> You are. | | do:hold.good
+  (still) ...I am. Nobody's ever put it like that.
+> A better view. | | do:hold.bad
+  Of *what?*
+> Nothing. | | do:hold.bad
+  (still) That's what I said. They said stay up there anyway.
+~
+I watch the trees. They've not done anything yet.
+
+# hold.ada | Ada | the washerwoman
+? !felled.sorrel
+I know that stitching, that's mine. Whose coat is that?
+> Jem Tanner's. | | do:hold.good
+  (still) So it is. Well. Somebody ought to have the good of it.
+> Mine. | | do:hold.bad
+  I've washed every coat in this yard. There's no *yours*.
+> The Queen's. | | do:hold.bad
+  (still) That's not as funny as you think it is.
+~
+Sixty coats, inside out. You wash the side that shows. Nobody's got a side that doesn't.
+
+# hold.tam | Tam | the one asleep
+~
+(still) ...wasn't asleep. Nobody puts anything on the lid. It's only for the captain... mind your fingers, sir...
+~
+(sigh) ...he goes down here and he comes up over there. It's a *secret*...
+
+# hold.davy | Davy | the one lying down
+~ !hold.coat
+(still) I didn't mean it to go. It just went. He'd said my *name*.
+~ hold.coat
+(still) It's warm. Whose is it? (still) Don't say.
+
+# hold.jem | Jem Tanner | the old one by the fire
+~
+(still) I was six foot two. It's a good coat. You have to *stand* in it.
+~
+He reads us the names, every winter. What we're owed. I like hearing mine.
+
+# hold.lad | One of them | the bowman
+~
+(shrug) He whistles, and I get up a ladder. That's all I know about it.
 
 # ghost.knight | Sir Osric Vane | Sir Osric
 @ door orrin 3 -2 | !freed.dirge
@@ -1262,9 +1413,9 @@ You couldn't go and see? It's the house with the lamp lit. It's a bit under the 
 I've not got it. His lordship sent for it. Two men, very civil, wet to the knees. It's on his wall.
 (still) He had my sister's boy up, once. For an evening. He was just the same. (still) He was just *exactly* the same.
 > Where is he?
-  (point) West, under the drowned village. There's a lamp in a window. You go down. You can breathe. He sees to that.
+  (point) North, under the drowned village. There's a lamp in a window. You go down. You can breathe. He sees to that.
 > Will he give it to me?
-  (shrug) He'll offer you anything else first. West, under the drowned village. Lamp in a window. You go down.
+  (shrug) He'll offer you anything else first. North, under the drowned village. Lamp in a window. You go down.
 And when you play it, she'll come. Watch the water. It goes flat just before. Get off the flat bit.
 ! step:dead=4
 ? dead=7
@@ -1291,7 +1442,7 @@ This came up with one of the old ones. It never rusts, and it never dries. Go on
   Every blessed evening. Gets up, goes home, comes back wet. He wants to know if he left the *stove* on.
 > Can't you keep him in?
   I've tried stones. He says *excuse me* to them. He wants to know if he left the stove on, is all.
-(sigh) If somebody would just go and look. The drowned village, east of here. Lamp in the window.
+(sigh) If somebody would just go and look. The drowned village, north of here. Lamp in the window.
 ! begin:stove
 ~ dawn
 (glad) Carrots. I put them in, and nobody's got out.
@@ -1312,9 +1463,35 @@ You went to Saint Orrin's, I think, and did what one does with dragons. I am tol
 (still) There is a lady who still comes to the bank on Thursdays. I have run out of things to send up to her.
 I do not think that I can let you go home and be thanked for it. Do stand up straight.
 ! +met.fenn
-? !met.fenn
+? !met.fenn !sup.asked
 (still) Do come in. You will find that one can breathe. I insist on it. People are so much easier when they can.
-Edric Fenn. And you are the squire. You have passed our queue, I am afraid. I assure you, nobody in it is alone.
+Edric Fenn. You have come past our queue, so you want something, and not somebody. It can wait. We dine first.
+(still) There are seven at my table this evening. We laid for six.
+One of them has walked in alive, and sat down, and said nothing. I cannot stare at a guest. Another guest may.
+There is a penny by your plate. Do put it by theirs, and I shall know whom to thank.
+> What will you do to them?
+  (still) Ask them to stay.
+> I only came for the organ pipe.
+  I know what you came for. It has hung there for nine years. It will hang there until the cheese.
+> And if I can't tell?
+  Then come and tell me that it was nobody. I shall be sorry, and we shall speak of something else.
+And we do not draw those at table. Thank you.
+! +sup.asked
+? !met.fenn !sup.done
+(still) Well? Whom have I to thank?
+> I'm still looking.
+  Pray do. I am told that the pike is very good.
+> Nobody, my lord. | | +sup.nobody +sup.done
+  (still) Nobody. And I was so sure that I had heard somebody swallow.
+? !met.fenn
+(still) There you are. I do hope that somebody passed you the bread.
+> You have whom you wanted. | sup.right
+  (still) I have. So there will be no boat-hook for you, and nothing from below. One remembers a kindness.
+> I was wrong, my lord. | sup.wrong
+  (still) You told a guest of mine that they were alive. In front of people. They will want a word with you.
+> There was nobody. | sup.nobody
+  So you said. You said it very kindly. (still) I notice that people do lie kindly.
+Now. You have seen our queue. You would like me to send them all away. I assure you, nobody in it is alone.
 > They want to go.
   Do they say so? I have asked them. They say, is there any news from home.
 > You won't let them go.
@@ -1355,8 +1532,331 @@ Somebody will have to go up and tell the lady on the bank. (still) It should not
   (still) Annis. She will talk about the fence. Let her.
 ! do:felled.fenn
 
+# annis | Annis | the lady on the bank
+@ door fenn 6.1 -4 | dead>3 !felled.fenn
+@ door fenn 6.1 -4 | felled.fenn | work
+? once felled.fenn
+(still) You've come up dry. He always did see to that, for a guest. (still) Is he going to be long?
+> He won't be coming up, ma'am.
+  (still) No. (still) No. He said that he'd just see to the water.
+> I'm sorry. I was with him.
+  (still) Then he had somebody to talk to. He'd have liked that. He said that he'd just see to the water.
+(work) That post wants to go in deeper. He was going to do it on the Sunday.
+> Shall I hold it?
+  (glad) Would you? Low down. And mind your thumbs.
+> Who'll mend the fence now?
+  (still) Well, I've got the mallet. (still) You could hold the post. Low down. Mind your thumbs.
+! do:annis
+? dead>3 !felled.fenn
+(work) If you see my husband down there, tell him that his dinner's on. He only went to see to the water.
+~ felled.fenn
+(still) It leans. (still) No, leave it. I like to see which bit was you.
+~
+(work) It was a good fence. Then it was under a lake.
+
+# fenn.aunt | Lady Ottoline | the lady with the fan
+@ seat fenn -5.5 -1.75 | sup.set !met.fenn !freed.dirge | table -4.5 3.5
+@ hearth 3 3.2 0.6 | sup.is.aunt sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+? sup.is.aunt sup.friend siege>1 siege<6
+(nod) I opened the wheel, and walked out by the kitchen. Nobody stopped me. One carries a tray.
+? sup.is.aunt sup.friend !sup.done
+(still) Fan. Smile. I am telling you about my knees.
+> Why don't you go?
+  When he stands up, dear. Nobody looks at an old woman when somebody is standing up.
+> This penny is yours, I think. | sup.is.aunt | +sup.named.aunt +sup.right +sup.done
+  (still) Well. That's that, then.
+  I did think that it would be Edric who noticed. (still) He never did look up from a plate.
+> This penny is yours, I think. | !sup.is.aunt | +sup.named.aunt +sup.hurt.aunt +sup.wrong +sup.done
+  (still) For me? How *very* rude. I have been at this table for nine years, and I have never once been accused of it.
+> Lovely fish.
+? sup.asked !sup.done
+(still) Sit up, dear. One is always being looked at, at Edric's.
+> Have you come far? | !sup.knows.aunt
+  From Ottery, dear, in the carriage. It was a dry road when we set out.
+> Have you come far? | sup.knows.aunt
+  (sigh) Two days of it. And a wagon on its side at Highwick, all this week, and nobody seeing to it.
+> What brought you here?
+  Edric is my sister's boy. He writes that he is eating. I came to see what.
+> What about the Captain?
+  He spills. It goes in at the top, and comes out at the collar. Nine years. One looks at the fish.
+(still) You are staring, dear. At which of us?
+> Go home. I'll say nothing. | sup.is.aunt | +sup.friend
+  (still) That is kind, dear, and much too loud. (still) There is a wheel behind the pantry. I shall see to it.
+> Go home. I'll say nothing. | !sup.is.aunt | +sup.hurt.aunt +sup.wrong +sup.done
+  Home? (cross) Edric! I am being told that I am *alive*. At my age.
+> This penny is yours, I think. | sup.is.aunt | +sup.named.aunt +sup.right +sup.done
+  (still) Well. That's that, then.
+  I did think that it would be Edric who noticed. (still) He never did look up from a plate.
+> This penny is yours, I think. | !sup.is.aunt | +sup.named.aunt +sup.hurt.aunt +sup.wrong +sup.done
+  (still) For me? How *very* rude. I have been at this table for nine years, and I have never once been accused of it.
+> Enjoy your fish.
+~ !sup.asked
+You will want Edric, dear. He is at the end. He likes to be the one who asks.
+~ sup.right sup.is.aunt
+(still) It has gone so *quiet* in here. Hasn't it?
+~ sup.done
+He's waiting for you, dear. Shoulders.
+
+# fenn.bride | Miss Loveday Marsh | the one in white
+@ seat fenn 2.5 -1.75 | sup.set !met.fenn !freed.dirge | table 2 3.5
+@ hearth 3 3.2 0.6 | sup.is.bride sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+? sup.is.bride sup.friend siege>1 siege<6
+(still) I left the veil on his chair. I came out through the sluice, and it was *raining*. I'd forgotten about rain.
+? sup.is.bride sup.friend !sup.done
+(still) Laugh. As if I'd said something. Not that much.
+> Why don't you go?
+  When he gets up. I've got to get this off my head first. It weighs as much as I do.
+> This penny is yours, I think. | sup.is.bride | +sup.named.bride +sup.right +sup.done
+  (still) Oh.
+  Well. It's only that I'd told Mother I'd be back. (still) It doesn't matter. She'll keep some.
+> This penny is yours, I think. | !sup.is.bride | +sup.named.bride +sup.hurt.bride +sup.wrong +sup.done
+  (still) That's a horrid thing to say to somebody at their own wedding.
+> Lovely fish.
+? sup.asked !sup.done
+(glad) Oh, good. Somebody new. They only ever talk about the fish.
+> Have you come far? | !sup.knows.bride
+  Over from Marsh End, by boat. We were all in the one boat. It was Mother's idea.
+> Have you come far? | sup.knows.bride
+  (glad) I walked. By Highwick, there's a wagon in the ditch still, and goblins *singing* in it. I ran a bit.
+> What brought you here?
+  It was to be my wedding. He went down with the boat. I've asked everybody. They're all so nice about it.
+> What about the pedlar?
+  Mother Corrie? (laugh) She's not winking at you. That eye goes by itself. She's sold me the same ribbon twice with it.
+(still) What are you looking at me like that for?
+> Go home. I'll say nothing. | sup.is.bride | +sup.friend
+  (still) ...He isn't here. I've looked at all of them, and he isn't here. (still) All right. I'll go by the sluice.
+> Go home. I'll say nothing. | !sup.is.bride | +sup.hurt.bride +sup.wrong +sup.done
+  (still) Home to *what*? (cross) Everybody! Listen to what I've just been told!
+> This penny is yours, I think. | sup.is.bride | +sup.named.bride +sup.right +sup.done
+  (still) Oh.
+  Well. It's only that I'd told Mother I'd be back. (still) It doesn't matter. She'll keep some.
+> This penny is yours, I think. | !sup.is.bride | +sup.named.bride +sup.hurt.bride +sup.wrong +sup.done
+  (still) That's a horrid thing to say to somebody at their own wedding.
+> Enjoy your fish.
+~ !sup.asked
+Have you been shown to him yet? You have to be shown to him. I was. It was *lovely*.
+~ sup.right sup.is.bride
+(still) My hair's come up. Look. It never would, for the wedding.
+~ sup.done
+(still) They've all stopped talking. Was that you?
+
+# fenn.captain | Captain Wade | the Captain
+@ seat fenn -1.5 1.75 | sup.set !met.fenn !freed.dirge | table -1.2 -3.5
+@ hearth 3 3.2 0.6 | sup.is.captain sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+? sup.is.captain sup.friend siege>1 siege<6
+(nod) Got the sluice open, and went out with the water. My lot are still in his queue. So I'm stood here, for now.
+? sup.is.captain sup.friend !sup.done
+(nod) Eyes front. Chew.
+> Why don't you go?
+  When he's up, and looking at you. Somebody has to hold the door, and somebody has to open it. You're the door.
+> This penny is yours, I think. | sup.is.captain | +sup.named.captain +sup.right +sup.done
+  (still) Good eyes. I'd have had you on the dyke.
+  (still) Well, they've somebody to stand with now. See that they get home. That's an order.
+> This penny is yours, I think. | !sup.is.captain | +sup.named.captain +sup.hurt.captain +sup.wrong +sup.done
+  (still) Somebody put a *pike* through me for these people. I'll not be told that I've got off lightly.
+> Lovely fish.
+? sup.asked !sup.done
+(nod) Sit where I can see your hands. It's nothing personal. It's the chair.
+> Have you come far? | !sup.knows.captain
+  Down from the dyke. We held it till about midnight. Then we held what was left of it.
+> Have you come far? | sup.knows.captain
+  Highwick way, at night. There's a wagon over in the ditch there, and nobody standing a watch on it.
+> What brought you here?
+  I had eleven men on that dyke. They're out there in his queue. I don't go home till they do.
+> What about the Doctor?
+  Hobday? Ask him the day. It's *Tuesday*. It's been this morning for nine years. We salute, and pass the salt.
+(still) You've something in your hand.
+> Go home. I'll say nothing. | sup.is.captain | +sup.friend
+  (still) Keep your voice down. I've been tipping it down my collar. (still) There's a sluice. Give me till he's on his feet.
+> Go home. I'll say nothing. | !sup.is.captain | +sup.hurt.captain +sup.wrong +sup.done
+  (still) Home. I've a hole here that you could put your thumb in. Would you care to put your thumb in it?
+> This penny is yours, I think. | sup.is.captain | +sup.named.captain +sup.right +sup.done
+  (still) Good eyes. I'd have had you on the dyke.
+  (still) Well, they've somebody to stand with now. See that they get home. That's an order.
+> This penny is yours, I think. | !sup.is.captain | +sup.named.captain +sup.hurt.captain +sup.wrong +sup.done
+  (still) Somebody put a *pike* through me for these people. I'll not be told that I've got off lightly.
+> Enjoy your fish.
+~ !sup.asked
+Report to his lordship first. Top of the table. And stand up straight, he notices.
+~ sup.right sup.is.captain
+(still) At ease, they say. (still) Yes. I can see how one might.
+~ sup.done
+He's ready for you. Mind his left.
+
+# fenn.fiddler | Jem Tarry | the fiddler
+@ seat fenn 6.6 0 | sup.set !met.fenn !freed.dirge | table -4 0
+@ hearth 3 3.2 0.6 | sup.is.fiddler sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+? sup.is.fiddler sup.friend siege>1 siege<6
+(glad) I went out with the water, and the fiddle on my head. (still) Shall I play something? There's *echo* on this hill.
+? sup.is.fiddler sup.friend !sup.done
+(still) Hum something. It looks better.
+> Why don't you go?
+  On the last note. He always stands up for the last note.
+> This penny is yours, I think. | sup.is.fiddler | +sup.named.fiddler +sup.right +sup.done
+  (still) Ah. And I'd just got the tune of it.
+  (still) It's all right. It's a good room. You don't often get a room that *listens*.
+> This penny is yours, I think. | !sup.is.fiddler | +sup.named.fiddler +sup.hurt.fiddler +sup.wrong +sup.done
+  (still) That's not funny. I've played for that, you know. I've played for it when it was *children*.
+> Lovely fish.
+? sup.asked !sup.done
+(glad) Evening. Any tune you like, so long as it's slow. It all comes out slow, down here.
+> Have you come far? | !sup.knows.fiddler
+  Every wedding in the Sallows. This was the last one I was asked to. I said I'd stay until the end.
+> Have you come far? | sup.knows.fiddler
+  Down from Highwick, Monday. There's goblins in a wagon there, with a song. It's only got the one *verse*.
+> What brought you here?
+  Nobody up there wants a tune now. They've all got somebody down here. I came where they'd still sit through one.
+> Who came in last?
+  (still) There were six. I'd have sworn to it. Then I looked up from a slow one, and there were seven. I didn't stop.
+(still) You've stopped listening.
+> Go home. I'll say nothing. | sup.is.fiddler | +sup.friend
+  (still) ...Is it that plain? I've been trying not to tap my foot. (still) I know the sluice. I came in by it.
+> Go home. I'll say nothing. | !sup.is.fiddler | +sup.hurt.fiddler +sup.wrong +sup.done
+  (still) Go *home?* (laugh) Hey! Here's one who thinks that I'm breathing!
+> This penny is yours, I think. | sup.is.fiddler | +sup.named.fiddler +sup.right +sup.done
+  (still) Ah. And I'd just got the tune of it.
+  (still) It's all right. It's a good room. You don't often get a room that *listens*.
+> This penny is yours, I think. | !sup.is.fiddler | +sup.named.fiddler +sup.hurt.fiddler +sup.wrong +sup.done
+  (still) That's not funny. I've played for that, you know. I've played for it when it was *children*.
+> Enjoy your fish.
+~ !sup.asked
+(wave) He'll want to see you. Then come and sit. I don't get asked for much between courses.
+~ sup.right sup.is.fiddler
+(still) I can't hear the fiddle now. I can see that I'm playing it.
+~ sup.done
+(still) I'll play you up to him, shall I? Something short.
+
+# fenn.pedlar | Mother Corrie | the pedlar
+@ seat fenn 2.5 1.75 | sup.set !met.fenn !freed.dirge | table 2 -3.5
+@ hearth 3 3.2 0.6 | sup.is.pedlar sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+? sup.is.pedlar sup.friend siege>1 siege<6
+(glad) Out by the sluice with nineteen spoons. I rattled like a *cart*. He never looked up. Good of you, that was.
+? sup.is.pedlar sup.friend !sup.done
+(still) You're buying a spoon. Look at the spoon.
+> Why don't you go?
+  When he's up, my duck. I've a few bits to get together first. They're mostly his.
+> This penny is yours, I think. | sup.is.pedlar | +sup.named.pedlar +sup.right +sup.done
+  (still) Oh, you little...
+  (still) Well. It was a *good* dinner. I'll say that. I'd have only got wet again.
+> This penny is yours, I think. | !sup.is.pedlar | +sup.named.pedlar +sup.hurt.pedlar +sup.wrong +sup.done
+  (cross) You want to put a penny by *me*? I don't take money for nothing, and I don't take it for *that*.
+> Lovely fish.
+? sup.asked !sup.done
+(glad) Ribbon? Spoon? It's one of his spoons. I can do you a price on it.
+> Have you come far? | !sup.knows.pedlar
+  All over, my duck. I came in out of the rain. It was raining *ever* so hard, and it didn't stop at the door.
+> Have you come far? | sup.knows.pedlar
+  Highwick, last market day. There's a wagon down a bank there. I got nothing out of it but a good *strap*.
+> What brought you here?
+  There was a light on, and I could smell dinner. I've gone into worse for less.
+> What about Mr. Purslow?
+  *Him?* That's not his breath, that's his eel. It's not cooked. He puts the lid on, and it puts the lid off.
+(still) That's a *penny* you've got there, my duck.
+> Go home. I'll say nothing. | sup.is.pedlar | +sup.friend
+  (still) Hah. Was it the pockets? It's always the pockets. (still) I'm off by the sluice. I'll leave it open for you.
+> Go home. I'll say nothing. | !sup.is.pedlar | +sup.hurt.pedlar +sup.wrong +sup.done
+  (cross) I've never been so insulted, and I've been insulted in every village from here to the sea!
+> This penny is yours, I think. | sup.is.pedlar | +sup.named.pedlar +sup.right +sup.done
+  (still) Oh, you little...
+  (still) Well. It was a *good* dinner. I'll say that. I'd have only got wet again.
+> This penny is yours, I think. | !sup.is.pedlar | +sup.named.pedlar +sup.hurt.pedlar +sup.wrong +sup.done
+  (cross) You want to put a penny by *me*? I don't take money for nothing, and I don't take it for *that*.
+> Enjoy your fish.
+~ !sup.asked
+See him up the end first, my duck. Then come back. I've *lovely* spoons.
+~ sup.right sup.is.pedlar
+(still) Do you know, I don't feel the damp at all.
+~ sup.done
+(still) You want to go up there, my duck. He's put his napkin down.
+
+# fenn.steward | Mr. Purslow | the steward
+@ seat fenn -5.5 1.75 | sup.set !met.fenn !freed.dirge | table -4.5 -3.5
+@ hearth 3 3.2 0.6 | sup.is.steward sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+? sup.is.steward sup.friend siege>1 siege<6
+(nod) I locked up after myself. I left the sluice open, and the key on the hook. Nine years, and I *gave notice*.
+? sup.is.steward sup.friend !sup.done
+(still) Hold out your plate. A little to the left. Thank you.
+> Why don't you go?
+  When his lordship rises. I have never left a room before him, and I'm not going to begin now.
+> This penny is yours, I think. | sup.is.steward | +sup.named.steward +sup.right +sup.done
+  (still) I had the evening off, you know. The night it rose. I have been sorry about it for nine years.
+  (still) There. A place at the table. That's very... I shall want to change my gloves.
+> This penny is yours, I think. | !sup.is.steward | +sup.named.steward +sup.hurt.steward +sup.wrong +sup.done
+  (still) I have served at this table every evening for nine years, and nobody has ever *tipped* me.
+> Lovely fish.
+? sup.asked !sup.done
+(still) If it is about the eel, it was fresh this evening. It is always fresh this evening.
+> Have you come far? | !sup.knows.steward
+  From the pantry. I don't believe I have been further than the pantry since it rose.
+> Have you come far? | sup.knows.steward
+  By the Highwick road. There was a wagon on its side there on Monday, and nobody had so much as folded the cover.
+> What brought you here?
+  Thirty years I have carved for his lordship. One doesn't simply give notice.
+> What about Lady Ottoline?
+  The candle? It is her fan. Every evening, until the wax is on the cloth. I have spoken to her about it.
+(still) Will there be anything further?
+> Go home. I'll say nothing. | sup.is.steward | +sup.friend
+  (still) I had the evening off. The night it rose. (still) I have the key to the sluice. I've always had the key.
+> Go home. I'll say nothing. | !sup.is.steward | +sup.hurt.steward +sup.wrong +sup.done
+  I beg your pardon? (cross) Alive? *At table?* My lord, this person is being personal.
+> This penny is yours, I think. | sup.is.steward | +sup.named.steward +sup.right +sup.done
+  (still) I had the evening off, you know. The night it rose. I have been sorry about it for nine years.
+  (still) There. A place at the table. That's very... I shall want to change my gloves.
+> This penny is yours, I think. | !sup.is.steward | +sup.named.steward +sup.hurt.steward +sup.wrong +sup.done
+  (still) I have served at this table every evening for nine years, and nobody has ever *tipped* me.
+> Enjoy your fish.
+~ !sup.asked
+His lordship will receive you first. Then you may be seated. We do things in order here.
+~ sup.right sup.is.steward
+(still) That's better. One less thing to remember.
+~ sup.done
+His lordship will see you now. Do wipe your feet.
+
+# fenn.tides | Doctor Hobday | the Doctor
+@ seat fenn -1.5 -1.75 | sup.set !met.fenn !freed.dirge | table -1.2 3.5
+@ hearth 3 3.2 0.6 | sup.is.tides sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+? sup.is.tides sup.friend siege>1 siege<6
+(glad) Two hours to first light, and I am *sure* of it. I've had Fenn's sluice open since supper. Did you see it run?
+? sup.is.tides sup.friend !sup.done
+(still) Point at my book. Nod. Good. This is a six.
+> Why don't you go?
+  When he gets up. It'll be low by then. I've worked it out. I've worked it out *twice*.
+> This penny is yours, I think. | sup.is.tides | +sup.named.tides +sup.right +sup.done
+  (still) Ah. I left something over. One does, somewhere. Where was it?
+  (sorry) No. Don't tell me. I should only want to go over it again.
+> This penny is yours, I think. | !sup.is.tides | +sup.named.tides +sup.hurt.tides +sup.wrong +sup.done
+  (cross) I have checked that *nine years running*. You will find that it is you who has dropped something.
+> Lovely fish.
+? sup.asked !sup.done
+(work) Carry the two... Yes? I've a moment. I've had the same one for some time.
+> Have you come far?
+  Only from the village. This *morning*. It was over the second field already. It is Tuesday, isn't it?
+> What brought you here?
+  I reckon the tides. I said that it would rise on Thursday. It rose on Tuesday. I came here to tell him so.
+> What about Miss Marsh?
+  Her veil? It's lead. Eleven fishing weights, sewn in. It hangs *beautifully*. I could tell you how fast she sank.
+Was that all? I've lost my place.
+> Go home. I'll say nothing. | sup.is.tides | +sup.friend
+  (still) Two and two. Yes. You can add. (still) I know where his sluice is. I drew it for him.
+> Go home. I'll say nothing. | !sup.is.tides | +sup.hurt.tides +sup.wrong +sup.done
+  *Alive?* (cross) My dear *person!* I have been out by two days. I have never been out by *that*.
+> This penny is yours, I think. | sup.is.tides | +sup.named.tides +sup.right +sup.done
+  (still) Ah. I left something over. One does, somewhere. Where was it?
+  (sorry) No. Don't tell me. I should only want to go over it again.
+> This penny is yours, I think. | !sup.is.tides | +sup.named.tides +sup.hurt.tides +sup.wrong +sup.done
+  (cross) I have checked that *nine years running*. You will find that it is you who has dropped something.
+> Enjoy your fish.
+~ !sup.asked
+His lordship first. Then the soup. It's all in the order that it comes in.
+~ sup.right sup.is.tides
+(still) I had a number for this. I can't seem to... It was quite a large one.
+~ sup.done
+I make it about a minute until he gets up. Do check.
+
 # hester | Dame Hester Vaile | Dame Hester
 @ person hester | dead.sworn siege<2
+@ throne 4 3 | dead.sworn down.orla siege>1
+* stand 15 0
 ? siege=1
 (still) Forty on the wall. I have told them where to stand. They went to the same places.
 ~
@@ -1472,7 +1972,7 @@ D'you see my light? Up there? (sorry) No. Nobody can. It's a lighthouse, pointed
 > Your knees. | | begin:lamp
   (laugh) I'm not even going to say it. Down the cliff, and hold on.
 ? lamp=2 dawn
-(laugh) Oil! Now he brings it! Nell, look, he's brought the *oil*!
+(laugh) Oil! *Now* it comes! Nell, look! The *oil*!
 ! take:item.oil give:charm.hourglass give:point.1 finish:lamp
 ? lamp=2
 (glad) That's it! That's the stuff! It'll do us... well. It'll do us this evening.
@@ -1547,7 +2047,7 @@ He never was any good at being hurt.
 (still) Coll told me I didn't miss much. (still) Do you know, I think I'll go and see.
 ! do:felled.orla
 
-# lord.amaranth | Amaranth | the man at the window
+# lord.amaranth | Amaranth | the Prince
 ? !met.amaranth
 (still) You are out of breath. There is no hurry here. It is the one thing that I have to give anybody.
 (still) Is my mother well?
@@ -1604,7 +2104,7 @@ Listen. Here it comes. Here it comes... (sigh) Oh. *Nearly*.
 He sits on that step and hears me get it wrong. He's never once said.
 
 # guest child | Perrin | the boy by the post
-@ post evenhall | !freed.vesper
+@ post evenhall 0 -2.6 | !freed.vesper
 ? once !felled.amaranth
 (wave) Am I taller? Look at the notch. Look! Am I?
 > A bit, I think.
@@ -1623,7 +2123,7 @@ It's a good post. I've worn a place in it, with my head.
 * sit 0 -2
 
 # guest 2 | |
-@ post evenhall 2 -1 | !freed.vesper
+@ post evenhall 2 -2.6 | !freed.vesper
 * stand
 
 # guest 3 | |
@@ -1750,6 +2250,9 @@ I turned them out on the bank. They didn't know what it was. Then they *did*.
 There's a giant on the Downs, cut in the chalk. He's been looking at my horses for eleven *years*.
 ~
 Hay's eleven years old. They look at me like I did it.
+
+# horse
+@ person groom 4 -4.6 | freed.hawthorn | eat
 
 # townswoman 3 | Dame Orla | the old knight
 @ council 2 | road | sit
@@ -1887,7 +2390,7 @@ I bake on the candle. It's a bun a day. We take turns.
 @ person guard 2
 
 # townsman 3/3 | |
-@ person guard 3
+@ person guard 3 0 -3.2 | | stand 0 -12
 
 # townsman 3/4 | |
 @ person guard 4

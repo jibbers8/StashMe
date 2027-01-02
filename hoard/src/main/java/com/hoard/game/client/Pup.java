@@ -9,6 +9,7 @@ import com.hoard.engine.land.Places;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Pose;
 import com.hoard.game.Hoard;
+import com.hoard.game.client.tale.Feast;
 import com.hoard.game.client.tale.Ours;
 import com.hoard.game.client.ui.Choices;
 import com.hoard.game.client.ui.Controls;
@@ -35,9 +36,19 @@ import java.util.List;
  */
 public final class Pup implements Eyes.Prop {
     static final Pup I = new Pup();
+
+    /** What ours is by now, for a scene that wants one like it. */
+    public static String kind() {
+        return KIND[Math.max(1, Math.min(4, Ours.stage))];
+    }
+
+    /** Out of the picture: a scene in which he has no business. */
+    public static void away(Stage s) {
+        s.actors.remove(I.actor);
+    }
     private static final String[] KIND = {"", "hatchling", "hound", "mount", "skyborn"};
     /** By age: how high its back is, how fast it runs, how near it keeps, and how long its big one takes to come back. */
-    private static final double[] HIGH = {0, .5, 1.1, 2.05, 4.6}, RUN = {0, 7, 10, 12.5, 14}, KEEPS = {0, 1.6, 2.6, 4.2, 9}, WAITS = {1, 9, 13, 12, 12};
+    private static final double[] HIGH = {0, .5, 1.1, 2.05, 4.6}, RUN = {0, 7, 10, 12.5, 14}, KEEPS = {0, 1.6, 2.6, 4.2, 13}, WAITS = {1, 9, 13, 12, 12};
     private static final double[] TURNS = {0, 720, 520, 300, 190};
 
     enum Way {SHOULDER, GROUND, AIR, RIDDEN, STRIKE}
@@ -62,6 +73,8 @@ public final class Pup implements Eyes.Prop {
     private double toX, toY, toZ;
     private boolean landing;
     private float choosing;
+    /** Out of sight, while we go about as somebody else. */
+    private boolean hides;
 
     private Pup() {
     }
@@ -75,7 +88,7 @@ public final class Pup implements Eyes.Prop {
     public static String does() {
         Pup d = I;
         EntityPlayerSP p = d.mc.thePlayer;
-        if (d.age == 0 || d.pose == null || p == null) return "";
+        if (d.age == 0 || d.pose == null || p == null || d.hides) return "";
         if (d.way == Way.RIDDEN) return "Get down";
         if (d.age > 2 && d.drops(p) && !d.kin(p)) return "Catch me";
         EntityFoe f = d.meant(p);
@@ -88,7 +101,7 @@ public final class Pup implements Eyes.Prop {
 
     /** How far off our dragon is for whoever is afraid of such things: the bigger it is, the nearer it seems. Nobody is afraid of the one on our shoulder. */
     public static double dread(double x, double y, double z) {
-        if (I.pose == null || !I.here || I.age < 2 || Math.abs(I.y - y) > 14) return 1e9;
+        if (I.pose == null || !I.here || I.hides || I.age < 2 || Math.abs(I.y - y) > 14) return 1e9;
         return Math.hypot(I.x - x, I.z - z) / (I.age == 2 ? 1 : I.age == 3 ? 1.35 : 1.8);
     }
 
@@ -124,6 +137,7 @@ public final class Pup implements Eyes.Prop {
 
     void clear() {
         fresh = true;
+        hides = false;
         here = false;
         prey = null;
         way = Way.GROUND;
@@ -161,6 +175,16 @@ public final class Pup implements Eyes.Prop {
         if (age == 0) return;
         World w = mc.theWorld;
         if (fresh) left(p);
+        // No sixty soldiers would take anybody for one of them who has that with him. It knows: it goes into the pocket, or somewhere behind the trees.
+        boolean was = hides;
+        hides = way != Way.RIDDEN && com.hoard.game.client.tale.Yard.hushed();
+        if (hides) {
+            prey = null;
+            calling = false;
+            motion.act = null;
+            return;
+        }
+        if (was && here) arrive(p);
         if (!here || far(p) > 90 * 90 && way != Way.RIDDEN) arrive(p);
         spent += dt;
         big += dt;
@@ -826,27 +850,30 @@ public final class Pup implements Eyes.Prop {
 
     private void shoulder(Stage s, EntityPlayerSP p) {
         double r = Math.toRadians(s.yaw);
-        // Just where it can be seen if it leans forward, and it does; but not across a fight.
-        double side = .68, on = lean - .02, up = -.56;
+        // Out of the picture altogether while it only sits there; when something is the matter it comes round and up from
+        // below until all of its face is in it, and turns that to us. Never half of it, which would be a coloured block at the edge of everything.
+        // Through a narrow eye it has to be further off for that.
+        double far = .85 * Math.max(1, Math.tan(Math.toRadians(35)) / Math.tan(Math.toRadians(s.fov / 2)));
+        double side = .70 + .10 * lean, on = -.62 + (.62 + far) * lean, up = -.56 - .24 * lean - .7 * Math.sin(Math.PI * lean);
         x = s.x - Math.sin(r) * on + Math.cos(r) * side;
         z = s.z + Math.cos(r) * on + Math.sin(r) * side;
         y = s.y + up;
-        yaw = s.yaw - 14;
-        boolean busy = motion.act != null || prey != null;
-        lean += ((prey != null ? .06f : busy || petals > 0 ? .15f : 0) - lean) * Math.min(1, dt * 5);
+        yaw = s.yaw - 14 + 69 * lean;
+        // Not across a fight, except for the moment it has something to add to it.
+        lean += ((motion.act != null || petals > 0 && prey == null ? 1 : 0) - lean) * Math.min(1, dt * (motion.act != null ? 7 : 4));
         if (prey != null) {
             motion.lookYaw = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(to(prey.posX, prey.posZ) - yaw), -80, 80);
             if (motion.act == null && spark <= 0 && sq(prey.posX - x, prey.posZ - z) < 64) {
                 spark = 2.4f;
                 begin("spark");
             }
-        } else {
+        } else if (!listens(p, p.worldObj)) {
             if (nosed > 0) smells(p, p.worldObj);
-            else motion.lookYaw += (-6 - motion.lookYaw) * Math.min(1, dt * 2);
+            else motion.lookYaw += (-6 + 81 * lean - motion.lookYaw) * Math.min(1, dt * 2);
             if (nosed <= 0) notices(p);
             if (nosed <= 0 && motion.act == null && (bored -= dt) < 0) {
                 bored = 7 + Dust.R.nextFloat() * 12;
-                petals = 2;
+                petals = 2.6f;
                 if (Dust.R.nextInt(3) == 0 && among("region rustwood")) leaf(s);
                 else habit(new ArrayList<String>(java.util.Arrays.asList("chirp", "look", "shake")));
             }
@@ -920,6 +947,7 @@ public final class Pup implements Eyes.Prop {
             return;
         }
         y += (floor - y) * Math.min(1, dt * 14);
+        if (listens(p, w)) return;
         if (doing.equals("pounce") && prey != null) {
             // From where it stood to where they are, over whatever is between.
             float k = MathHelper.clamp_float((motion.actTime - .5f) / .24f, 0, 1);
@@ -960,6 +988,13 @@ public final class Pup implements Eyes.Prop {
             vy = 3;
             return;
         }
+        if (age > 1 && (Feast.within() || Hold.on() && sq(Feast.DOOR_X - x, Feast.DOOR_Z - z) < 9)) {
+            // It has no manners and knows it: by the door, until they have risen.
+            if (sq(Feast.DOOR_X - x, Feast.DOOR_Z - z) > 2 && walk(Feast.DOOR_X, Feast.DOOR_Z, RUN[age] * .4, w, p)) return;
+            slow();
+            idle(p, d);
+            return;
+        }
         // Behind us and to one side, never between us and where we are looking.
         double r = Math.toRadians(p.rotationYaw), keep = KEEPS[age];
         if (d > keep + 1.5 && (still < .5f || d > keep + 4)) {
@@ -980,8 +1015,63 @@ public final class Pup implements Eyes.Prop {
             if (!walk(x + ux * keep, z + uz * keep, RUN[age] * .45, w, p)) walk(x - Math.sin(r) * keep, z + Math.cos(r) * keep, RUN[age] * .45, w, p);
             return;
         }
+        // All of it in the picture or none of it: half a dragon at the edge of everything is a coloured wall. It steps back behind us, or as
+        // long as it is small a little way out in front and to one side.
+        double high = Math.tan(Math.toRadians(s.fov / 2)), wide = Math.toDegrees(Math.atan(high * mc.displayWidth / Math.max(1, mc.displayHeight))), half = Math.toDegrees(Math.atan(HIGH[age] * .8 / Math.max(1, d)));
+        double off = Math.abs(MathHelper.wrapAngleTo180_double(Math.toDegrees(Math.atan2(p.posX - x, z - p.posZ)) - p.rotationYaw));
+        boolean cut = Math.abs(off - wide) < half || age == 1 && off < wide && 1.65 / Math.max(.1, d) > high;
+        halved = cut || halved > 1.2f && off > wide - half - 8 && off < wide + half + 12 ? halved + dt : 0;
+        if (halved > 6) halved = -6;
+        if (halved > 1.2f) {
+            double q = Math.sin(r) * (z - p.posZ) + Math.cos(r) * (x - p.posX) > 0 ? 1 : -1, on = age == 1 ? Math.max(3, 1.9 / high) : -keep * .8, by = q * (age == 1 ? on * .45 : keep * .7);
+            if (walk(p.posX - Math.sin(r) * on + Math.cos(r) * by, p.posZ + Math.cos(r) * on + Math.sin(r) * by, age == 1 ? 2.2 : 3.4, w, p)) return;
+        }
         slow();
         idle(p, d);
+    }
+
+    /** How long it has stood half in the picture. */
+    private float halved;
+
+    /** Where it sits while we talk to somebody, x y z; and whether it has looked for that. */
+    private double[] seat;
+    private boolean sought;
+
+    /** We are talking to somebody: it goes and sits at his side, and not between him and the eye. */
+    private boolean listens(EntityPlayerSP p, World w) {
+        double[] t = Hold.talked;
+        if (t == null || prey != null || calling || age > 3 || Feast.within()) {
+            seat = null;
+            sought = false;
+            return false;
+        }
+        if (!sought) {
+            sought = true;
+            double a = Math.atan2(t[4] - t[2], t[3] - t[0]), far = 1.15 + HIGH[age] * .55;
+            for (int i = 0; i < 10 && seat == null; i++) {
+                // Straight out to one side of him, then further back, then further off.
+                double b = a + (i % 2 == 0 ? 1 : -1) * (1.5 + i / 2 % 3 * .35), q = far + (i > 5 ? .8 : 0), sx = t[0] + Math.cos(b) * q, sz = t[2] + Math.sin(b) * q;
+                if (open(sx, sz, t[1], 1)) seat = new double[]{sx, Ways.under(w, sx, t[1] + 1.2, sz, 3), sz};
+            }
+            if (seat != null && sq(seat[0] - x, seat[2] - z) > 1 && (way == Way.SHOULDER || age == 1)) {
+                way = Way.AIR;
+                landing = true;
+                toX = seat[0];
+                toY = seat[1];
+                toZ = seat[2];
+                flown = 0;
+                vy = 1.5;
+                begin("hop");
+                return true;
+            }
+        }
+        if (way != Way.GROUND) return false;
+        if (seat != null && sq(seat[0] - x, seat[2] - z) > .2 && walk(seat[0], seat[2], 3 + age, w, p)) return true;
+        slow();
+        mood(Motion.SIT);
+        face(to(t[3], t[4]), 200);
+        motion.lookYaw += (MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(to(t[0], t[2]) - yaw), -75, 75) - motion.lookYaw) * Math.min(1, dt * 3);
+        return true;
     }
 
     private void slow() {
@@ -1330,10 +1420,16 @@ public final class Pup implements Eyes.Prop {
         actor.scale = age == 1 && way == Way.SHOULDER ? .62f : 1;
         // Not round our eyes, for as long as we have only just got down from it.
         actor.gone = way == Way.GROUND && age > 1 ? (float) MathHelper.clamp_double(1.6 - Math.sqrt(sq(p.posX - x, p.posZ - z)) / (HIGH[age] * .5), 0, 1) : 0;
+        // Off our shoulder it flies close past the eye, where it would be all there is to see.
+        if (age == 1 && (way == Way.AIR || way == Way.STRIKE)) actor.gone = (float) MathHelper.clamp_double((2.2 - Math.sqrt(sq(s.x - x, s.z - z) + (s.y - y - .3) * (s.y - y - .3))) / .7, 0, 1);
         // In a fight, what of it is right before our eyes thins out, and no more than that.
         float by = way == Way.GROUND && age > 1 && (prey != null || Music.danger() > 0) ? 2 + (float) HIGH[age] : 0;
         actor.near += (by - actor.near) * Math.min(1, dt * 4);
         if (actor.near < .05f) actor.near = 0;
+        // While we talk to somebody there is nothing between the eye and him.
+        if (Hold.talked != null && way == Way.GROUND) actor.near = 2.4f + (float) HIGH[age];
+        // Nor does it hang in the air where our shoulder was.
+        if (Hold.talked != null && way == Way.SHOULDER) actor.gone = 1;
         role.pose(pose, m);
         for (Motion.Felt f : m.felt) felt(f);
         m.felt.clear();

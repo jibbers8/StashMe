@@ -67,6 +67,10 @@ public final class Foe {
         public float ring;
         /** What it comes down on goes on burning for a little. */
         public boolean burns;
+        /** A lord's: meant for whoever has gone round him at least this many degrees, and not one of those he chooses from otherwise. 0 if it is an ordinary one. */
+        public float about;
+        /** He goes past whoever it is for, this many blocks beside them, and does not stop at arm's length. */
+        public float past;
 
         public Move(String act, double harm, double poise, double shove) {
             this.act = act;
@@ -142,6 +146,18 @@ public final class Foe {
 
         Move ring(double far) {
             ring = (float) far;
+            return this;
+        }
+
+        /** For whoever has gone round him so far; and it goes this many degrees to the right of where he faces, while he stays as he stands. */
+        Move about(double from, double to) {
+            about = (float) from;
+            aside = (float) to;
+            return this;
+        }
+
+        Move past(double blocks) {
+            past = (float) blocks;
             return this;
         }
     }
@@ -358,49 +374,64 @@ public final class Foe {
         f.does("spin", 31, 44, 11).at(0, 3).often(1, 6).lunge(1).track(120).steady(200).red();
         f.does("plunge", 40, 60, 10).at(4, 10).often(1.5, 8).lunge(8).track(220).steady(200).red().ring(4.5);
         // ---- Captain Sorrel, and Dame Orla: how they go about it is in game.foe
-        f = add("sorrel", "Captain Wat Sorrel", Way.LORD, 940, 190, 4).body(.8, 2.1, "human", "flesh").pace(1.6, 5, 420, 2.9).worth(90, 110).boss(4, 50);
-        f.does("cut", 23, 24, 5).at(0, 2.9).often(3, 0).lunge(1.1).track(220).steady(60).then("backcut", .6);
-        f.does("backcut", 21, 22, 5).at(0, 2.8).often(0, 0).lunge(.9).track(180).steady(60).then("gut", .3);
-        f.does("gut", 29, 26, 5).at(1.2, 4).often(2, 3).lunge(1.7).track(170).steady(60);
-        f.does("lantern", 22, 30, 6).at(0, 3).often(2, 5).lunge(1.3).track(170).steady(60);
-        f.does("boot", 9, 40, 11).at(0, 2).often(0, 3).lunge(.7).track(220);
+        f = add("sorrel", "Captain Wat Sorrel", Way.LORD, 2800, 350, 4).body(.8, 2.1, "human", "flesh").pace(1.6, 5, 420, 2.9).worth(90, 110).boss(4, 50);
+        f.does("cut", 20, 24, 5).at(0, 2.9).often(3, 0).lunge(1.1).track(220).steady(60).then("backcut", .6);
+        f.does("backcut", 18, 22, 5).at(0, 2.8).often(0, 0).lunge(.9).track(180).steady(60).then("gut", .3);
+        f.does("gut", 26, 26, 5).at(1.2, 4).often(2, 3).lunge(1.7).track(170).steady(60);
+        f.does("lantern", 19, 30, 6).at(0, 3).often(2, 5).lunge(1.3).track(170).steady(60);
+        f.does("boot", 8, 40, 11).at(0, 2).often(0, 3).lunge(.7).track(220);
         f.does("sand", 3, 4, 0).at(.8, 4.4).often(0, 9).track(120).shot("own");
-        f.does("stick", 15, 14, 2).at(0, 2).often(3, 0).lunge(1).track(260).steady(60).then("cut", .55);
-        f.does("shears", 30, 34, 7).at(0, 3.4).often(2, 4).lunge(1.6).track(150).steady(120);
-        f.does("shoulder", 18, 56, 12).at(0, 3.6).often(0, 6).lunge(2.9).track(120).steady(120);
+        f.does("stick", 13, 14, 2).at(0, 2).often(3, 0).lunge(1).track(260).steady(60).then("cut", .55);
+        f.does("shears", 26, 34, 7).at(0, 3.4).often(2, 4).lunge(1.6).track(150).steady(120);
+        f.does("shoulder", 16, 56, 12).at(0, 3.6).often(0, 6).lunge(2.9).track(120).steady(120);
+        f.does("heel", 11, 40, 12).at(0, 1.6).often(3, 3.5).about(105, 180).track(0);
+        f.does("sham", 0, 0, 0).at(0, 2.4).often(1.4, 7).track(200).shot("own").then("boot", .7);
+        f.does("toss", 15, 14, 3).at(3.4, 11).often(2.2, 5).track(300).shot("own");
         f.does("coat", 2, 6, 0).at(1.8, 7.5).often(0, 7).track(240).shot("own");
-        f = add("orla", "Dame Orla", Way.LORD, 2250, 320, 4).body(.8, 2.2, "human", "armour").pace(1.3, 3.9, 300, 2.9).worth(200, 220).boss(4.2, 50);
-        f.does("cut", 30, 26, 5).at(0, 3.1).often(3, 0).lunge(.9).track(230).steady(90).then("back", .7);
-        f.does("back", 27, 24, 5).at(0, 3).often(0, 0).lunge(.5).track(190).steady(90).then("thrust", .25);
-        f.does("thrust", 37, 32, 7).at(2, 5.2).often(2, 4).lunge(2.5).track(190).steady(90);
-        f.does("answer", 34, 34, 6).at(0, 3.8).often(0, 0).lunge(1.5).track(240).steady(90);
-        f.does("pommel", 16, 60, 10).at(0, 2.6).often(0, 3).lunge(1.3).track(230).steady(90);
-        f.does("fall", 42, 50, 8).at(0, 3.6).often(2, 4).lunge(1.3).track(150).steady(140);
-        f.does("reap", 31, 40, 8).at(0, 3).often(2, 5).lunge(.9).track(110).steady(140);
-        f.does("one", 31, 28, 5).at(0, 3.8).often(3, 5).lunge(1.4).track(200).steady(140).then("two", .8);
-        f.does("two", 29, 26, 5).at(0, 9).often(0, 0).lunge(1).track(190).steady(140).then("three", .8);
-        f.does("three", 44, 56, 10).at(0, 9).often(0, 0).lunge(2).track(130).steady(200).ring(4);
+        f = add("orla", "Dame Orla", Way.LORD, 4650, 540, 4).body(.8, 2.2, "human", "armour").pace(1.3, 3.9, 300, 2.9).worth(200, 220).boss(4.2, 50);
+        f.does("cut", 32, 26, 5).at(0, 3.1).often(3, 0).lunge(.9).track(230).steady(90).then("back", .7);
+        f.does("back", 29, 24, 5).at(0, 3).often(0, 0).lunge(.5).track(190).steady(90).then("thrust", .25);
+        f.does("thrust", 41, 32, 7).at(2, 5.2).often(2, 4).lunge(2.5).track(190).steady(90);
+        f.does("late", 37, 30, 6).at(0, 3.1).often(1.6, 5).lunge(1.1).track(210).steady(90).then("back", .4);
+        f.does("rise", 35, 40, 7).at(0, 3.4).often(4, 0).lunge(1.5).track(210).steady(90).then("wheel", .6);
+        f.does("wheel", 28, 34, 8).at(0, 3).often(2, 7).lunge(.5).about(55, 0).track(200).steady(140).then("thrust", .35);
+        f.does("past", 34, 30, 7).at(0, 2.4).often(3, 4).about(115, 180).track(0).steady(90);
+        f.does("answer", 37, 34, 6).at(0, 3.8).often(0, 0).lunge(1.5).track(240).steady(90);
+        f.does("pommel", 17, 60, 10).at(0, 2.6).often(0, 3).lunge(1.3).track(230).steady(90);
+        f.does("fall", 46, 50, 8).at(0, 3.6).often(2, 4).lunge(1.3).track(150).steady(140);
+        f.does("reap", 34, 40, 8).at(0, 3).often(2, 5).lunge(.9).track(110).steady(140);
+        f.does("one", 34, 28, 5).at(0, 3.8).often(3, 5).lunge(1.4).track(200).steady(140).then("two", .8);
+        f.does("two", 31, 26, 5).at(0, 9).often(0, 0).lunge(1).track(190).steady(140).then("three", .8);
+        f.does("three", 48, 56, 10).at(0, 9).often(0, 0).lunge(2).track(130).steady(200).ring(4);
         // ---- Lord Fenn, in what he drowned in
-        f = add("fenn", "Lord Edric Fenn", Way.LORD, 2150, 300, 4).body(.9, 2.6, "human", "flesh").pace(1.5, 4.6, 260, 2.8).worth(200, 220).boss(4.5, 60);
-        f.does("lunge", 31, 28, 5).at(2.2, 5.6).often(3, 2).lunge(2.5).track(190).steady(90);
-        f.does("cut", 27, 26, 5).at(0, 3.2).often(3, 0).lunge(1.1).track(190).steady(90).then("backcut", .6);
-        f.does("backcut", 25, 24, 5).at(0, 3.2).often(0, 0).lunge(.9).track(160).steady(90).then("lunge", .35);
-        f.does("bow", 28, 40, 9).at(0, 9).often(1.2, 8).track(60).steady(200).shot("own").red();
-        f.does("haul", 27, 30, 2).at(2.6, 6).often(3, 2.4).lunge(1.2).track(170).steady(90).then("butt", .8);
-        f.does("reap", 33, 44, 9).at(0, 5).often(2, 3).lunge(.7).track(110).steady(200);
-        f.does("butt", 17, 30, 9).at(0, 2.2).often(2, 1).lunge(.8).track(240).steady(60);
-        f.does("up", 32, 46, 11).at(0, 6).often(0, 0).track(0).shot("own");
-        f.does("tide", 35, 56, 13).at(2, 20).often(0, 12).track(60).steady(200).shot("own");
+        f = add("fenn", "Lord Edric Fenn", Way.LORD, 3250, 500, 4).body(.9, 2.6, "human", "flesh").pace(1.5, 4.6, 260, 2.8).worth(200, 220).boss(4.5, 60);
+        f.does("lunge", 40, 28, 5).at(2.2, 5.6).often(3, 2).lunge(2.5).track(190).steady(90);
+        f.does("cut", 35, 26, 5).at(0, 3.2).often(3, 0).lunge(1.1).track(190).steady(90).then("backcut", .6);
+        f.does("backcut", 32, 24, 5).at(0, 3.2).often(0, 0).lunge(.9).track(160).steady(90).then("lunge", .35);
+        f.does("glide", 39, 30, 5).at(1.4, 7).often(3, 2.5).lunge(6).past(1.1).track(200).steady(90).then("swirl", .55);
+        f.does("swirl", 38, 32, 8).at(0, 3.4).often(2, 4.5).lunge(.3).about(55, 0).track(170).steady(90).then("lunge", .3);
+        f.does("wells", 37, 40, 9).at(0, 14).often(2, 13).track(200).steady(120).shot("own").red();
+        f.does("bow", 37, 40, 9).at(0, 9).often(1.2, 8).track(60).steady(200).shot("own").red();
+        f.does("haul", 35, 30, 2).at(2.6, 6).often(3, 2.4).lunge(1.2).track(170).steady(90).then("butt", .8);
+        f.does("reap", 43, 44, 9).at(0, 5).often(2, 3).lunge(.7).track(150).steady(200);
+        f.does("butt", 22, 30, 9).at(0, 2.2).often(2, 1).lunge(.8).track(240).steady(60);
+        f.does("up", 41, 46, 11).at(0, 6).often(0, 0).track(0).shot("own");
+        f.does("tide", 45, 56, 13).at(2, 20).often(0, 12).track(60).steady(200).shot("own");
         // ---- Amaranth, and those who hold the light for him
-        f = add("amaranth", "Amaranth", Way.LORD, 2450, 340, 4).body(.9, 2.6, "gilded", "armour").pace(1.4, 5, 280, 3.4).worth(240, 0).boss(4.5, 60);
-        f.does("stab", 34, 30, 6).at(2, 6.2).often(3, 1.6).lunge(1.5).track(180).steady(90);
-        f.does("sweep", 31, 40, 9).at(0, 4.8).often(3, 2).lunge(.5).track(120).steady(120).then("stab", .4);
-        f.does("cast", 36, 36, 8).at(5, 30).often(2.4, 4).track(260).sure(.3).shot("gold shaft");
-        f.does("noon", 40, 60, 12).at(0, 5).often(0, 11).track(0).steady(200).shot("own");
-        f.does("gaze", 13, 16, 2).at(3, 16).often(0, 14).track(90).steady(200).shot("own");
-        f.does("slash", 30, 30, 5).at(0, 3).often(3, 0).lunge(1.3).track(230).steady(60).then("return", .7);
-        f.does("return", 28, 28, 5).at(0, 3).often(0, 0).lunge(.9).track(190).steady(60).then("rush", .3);
-        f.does("rush", 37, 40, 8).at(3, 7).often(2, 3).lunge(3.6).track(150).steady(90).sure(.2);
+        f = add("amaranth", "Amaranth", Way.LORD, 4800, 560, 4).body(.9, 2.6, "gilded", "armour").pace(1.4, 5, 280, 3.4).worth(240, 0).boss(4.5, 60);
+        f.does("stab", 43, 30, 6).at(2, 6.2).often(3, 1.6).lunge(1.5).track(180).steady(90).red().sure(.45).then("again", .45);
+        f.does("again", 42, 26, 5).at(0, 6.2).often(0, 0).lunge(1).track(150).steady(90);
+        f.does("round", 47, 40, 9).at(0, 4.4).often(2, 5).about(60, 0).track(120).steady(140);
+        f.does("sweep", 44, 40, 9).at(0, 4.8).often(3, 2).lunge(.5).track(120).steady(120).then("stab", .4);
+        f.does("cast", 50, 36, 8).at(5, 30).often(2.4, 4).track(260).sure(.3).shot("gold shaft");
+        f.does("noon", 57, 60, 12).at(0, 5).often(0, 11).track(0).steady(200).shot("own");
+        f.does("gaze", 19, 16, 2).at(3, 16).often(0, 14).track(90).steady(200).shot("own");
+        f.does("slash", 42, 30, 5).at(0, 3).often(3, 0).lunge(1.3).track(230).steady(60).then("return", .7);
+        f.does("return", 40, 28, 5).at(0, 3).often(0, 0).lunge(.9).track(190).steady(60).then("rush", .3);
+        f.does("scoop", 45, 36, 6).at(0, 3.2).often(2.6, 1).lunge(1.4).track(210).steady(60).then("hew", .45);
+        f.does("hew", 59, 56, 9).at(0, 4.4).often(2.2, 5).lunge(2.4).track(150).steady(140).red().sure(.55);
+        f.does("spin", 47, 36, 8).at(0, 3.2).often(2, 4).lunge(.6).about(55, 0).track(200).steady(90);
+        f.does("rush", 52, 40, 8).at(3, 7).often(2, 3).lunge(3.6).track(150).steady(90).sure(.2);
         f = add("gilded mirror", "One Who Holds the Light", Way.DUEL, 110, 400, 3).body(1.1, 1.6, "gilded", "armour").pace(0, 0, 90, 3).worth(0, 0);
         // ---- soldiers. Each house has a few kinds, and they stand against us or beside us as it has been settled, see game.foe.Siege.
         // The Crown's: they hold a line, and that is all they were ever taught.
@@ -434,6 +465,13 @@ public final class Foe {
         f.wet = true;
         f.does("thrust", 31, 26, 5).at(1.6, 4.4).often(3, 0).lunge(1.5).track(170).steady(14).then("sweep", .4);
         f.does("sweep", 24, 30, 9).at(0, 3).often(2, 0).lunge(.5).track(150).steady(14);
+        // His guests, if they have been given cause.
+        for (String[] w : new String[][]{{"aunt", "Lady Ottoline"}, {"bride", "Miss Loveday Marsh"}, {"captain", "Captain Wade"}, {"fiddler", "Jem Tarry"}, {"pedlar", "Mother Corrie"}, {"steward", "Mr. Purslow"}, {"tides", "Doctor Hobday"}}) {
+            f = add("fenn " + w[0], w[1], Way.DUEL, 210, 105, 2).body(.8, 1.95, "drowned", "flesh").pace(1.2, 4.2, 240, 4.6).worth(10, 14);
+            f.wet = true;
+            f.does("thrust", 31, 26, 5).at(1.6, 4.4).often(3, 0).lunge(1.5).track(170).steady(14).then("sweep", .4);
+            f.does("sweep", 24, 30, 9).at(0, 3).often(2, 0).lunge(.5).track(150).steady(14);
+        }
         f = add("fenn knight", "Drowned Knight", Way.DUEL, 265, 150, 3).body(.9, 2.05, "armour", "armour").pace(1.3, 4, 210, 3.4).worth(14, 18);
         f.wet = true;
         f.does("chop", 36, 36, 6).at(0, 2.5).often(3, 0).lunge(.9).track(150).steady(30).then("sweep", .45);
@@ -461,7 +499,7 @@ public final class Foe {
         f.does("roots", 20, 34, 4).at(8, 30).often(1, 10).track(60).shot("own").red();
         f.does("breath", 14, 20, 4).at(4, 11).often(1, 10).track(60).shot("own").red();
         f.does("gore", 38, 60, 14).at(0, 10).often(0, 0).track(50).red().sure(.3);
-        f = add("dirge", "Dirge, Who Keeps the Dead", Way.DRAGON, 2150, 240, 5).body(2.8, 4, "dirge", "bone").pace(2.2, 8, 110, 7).worth(500, 500).boss(5, 90);
+        f = add("dirge", "Dirge, Who Keeps the Dead", Way.DRAGON, 3000, 290, 5).body(2.8, 4, "dirge", "bone").pace(2.2, 8, 110, 7).worth(500, 500).boss(5, 90);
         f.does("bite", 31, 44, 8).at(4, 12.5).often(3, 0).track(80).keeps(14.4, 0, 0);
         f.does("wingL", 27, 38, 10).at(0, 11).often(3, 0).track(50).keeps(10.5, 1.5, -32);
         f.does("wingR", 27, 38, 10).at(0, 11).often(3, 0).track(50).keeps(10.5, 1.5, 32);
@@ -470,7 +508,7 @@ public final class Foe {
         f.does("wail", 0, 0, 0).at(0, 40).often(1, 22).track(40).shot("own").red();
         f.does("dive", 0, 0, 0).at(0, 60).often(1, 9).track(20).shot("own");
         f.does("burst", 36, 60, 12).at(0, 6).often(0, 0).track(0).shot("own");
-        f = add("kiln", "Kiln, Who Keeps the Fire", Way.DRAGON, 3000, 290, 5).body(3.6, 4.2, "kiln", "stone").pace(1.8, 6, 80, 6).worth(650, 600).boss(6, 90);
+        f = add("kiln", "Kiln, Who Keeps the Fire", Way.DRAGON, 3500, 290, 5).body(3.6, 4.2, "kiln", "stone").pace(1.8, 6, 80, 6).worth(650, 600).boss(6, 90);
         f.does("bite", 33, 46, 10).at(0, 8).often(3, 0).track(60).keeps(10.6, 0, 0);
         f.does("hammer", 40, 60, 10).at(0, 8).often(2, 5).track(50).red().ring(10).keeps(8.6, 2.6, 0).sure(.8);
         f.does("stamp", 26, 40, 9).at(0, 6).often(2, 4).track(30).red().ring(8).keeps(8.6, 2.6, 0);
@@ -490,16 +528,17 @@ public final class Foe {
         f.does("shake", 0, 0, 0).at(0, 60).often(1, 11).track(0).shot("own").red();
         // ---- the great ones of the realm. What they do with these is for their minds: see game.foe.Lord.
         // Hald: with the hammer as it is, with the hammer out of the fire, and with it on a chain.
-        f = add("hald", "Lord Hald Marrow", Way.LORD, 2500, 330, 5).body(1.7, 4.5, "ogre", "armour").pace(1.9, 5, 150, 4).worth(450, 480).boss(5, 60);
-        f.does("sweep", 34, 44, 11).at(0, 4).often(3, 0).lunge(1.2).track(120).steady(120).then("backhand", .6);
-        f.does("backhand", 31, 40, 11).at(0, 4).often(0, 0).lunge(1).track(120).steady(120).then("drop", .35);
-        f.does("drop", 46, 70, 9).at(1, 4.6).often(2, 5).lunge(1.5).track(120).steady(200).red().sure(.5).ring(6.5);
-        f.does("butt", 24, 40, 12).at(0, 1.6).often(3, 2).lunge(.8).track(150).steady(90);
-        f.does("cuff", 24, 34, 8).at(0, 2).often(2, 1).lunge(1).track(170).steady(90).then("sweep", .45);
-        f.does("stamp", 26, 50, 10).at(0, 1.8).often(1, 6).track(40).steady(150).red().ring(3.4);
-        f.does("wade", 38, 56, 12).at(5, 10).often(3, 5).lunge(6.2).track(110).steady(160);
+        f = add("hald", "Lord Hald Marrow", Way.LORD, 3150, 480, 5).body(1.7, 4.5, "ogre", "armour").pace(1.9, 5, 150, 4).worth(450, 480).boss(5, 60);
+        f.does("sweep", 32, 44, 11).at(0, 4).often(3, 0).lunge(1.2).track(120).steady(120).then("backhand", .6);
+        f.does("backhand", 30, 40, 11).at(0, 4).often(0, 0).lunge(1).track(120).steady(120).then("drop", .35);
+        f.does("drop", 44, 70, 9).at(1, 4.6).often(2, 5).lunge(1.5).track(120).steady(200).red().sure(.5).ring(6.5);
+        f.does("butt", 23, 40, 12).at(0, 1.6).often(3, 2).lunge(.8).track(150).steady(90);
+        f.does("cuff", 23, 34, 8).at(0, 2).often(2, 1).lunge(1).track(170).steady(90).then("sweep", .45);
+        f.does("stamp", 24, 50, 10).at(0, 1.8).often(1, 12).about(80, 0).track(40).steady(150).red().ring(3.4);
+        f.does("heel", 24, 44, 13).at(0, 2.4).often(2.4, 5).about(120, 180).track(0).steady(120);
+        f.does("wade", 36, 56, 12).at(5, 10).often(3, 5).lunge(6.2).track(110).steady(160);
         f.does("stoke", 0, 0, 0).at(0, 99).often(0, 4).track(0).shot("own");
-        f.does("cast", 36, 50, 9).at(5, 14).often(4, 3.4).track(130).steady(120).shot("own");
-        f.does("whirl", 33, 46, 12).at(0, 12).often(3, 11).track(0).steady(260).shot("own");
+        f.does("cast", 34, 50, 9).at(5, 14).often(4, 3.4).track(130).steady(120).shot("own");
+        f.does("whirl", 31, 46, 12).at(0, 12).often(3, 11).track(0).steady(260).shot("own");
     }
 }

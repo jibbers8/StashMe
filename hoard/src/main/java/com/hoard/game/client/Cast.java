@@ -34,6 +34,7 @@ final class Cast {
         Eyes.PROPS.add(Life.I);
         Banners.register();
         com.hoard.game.client.roam.Hand.register();
+        com.hoard.game.client.roam.Feud.register();
         Sunward.register();
         Onslaught.register();
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(Sunward.I);

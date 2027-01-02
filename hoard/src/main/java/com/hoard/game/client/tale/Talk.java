@@ -44,9 +44,19 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         now = this;
     }
 
+    /** Whether anybody at all is talking to us. */
+    static boolean any() {
+        return now != null && Hold.now() == now && now.out < 0;
+    }
+
     /** The talk that somebody is in, or null. */
     static Talk with(Folk.One o) {
         return now != null && now.who == o && Hold.now() == now && now.out < 0 ? now : null;
+    }
+
+    /** Whether there is more to be said. */
+    boolean going() {
+        return !over;
     }
 
     // ---- what is being said
@@ -135,7 +145,7 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
         double ey = who.eyes(), dx = p.posX - who.x, dz = p.posZ - who.z, yaw = Math.atan2(-dx, dz);
         // Who sits does not turn round for us; so we come round to where his face is.
-        if (who.down()) {
+        if (who.down() || fallen()) {
             double to = Math.toRadians(who.yaw), off = Math.IEEEremainder(yaw - to, Math.PI * 2);
             yaw = to + Math.max(-.6, Math.min(.6, off));
         }
@@ -167,6 +177,11 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         }
     }
 
+    /** One of the great ones who has been beaten, and looks wherever he likes now. */
+    private boolean fallen() {
+        return who.lord != null && Ours.TALE.flag("down." + who.lord.foe().kind.id);
+    }
+
     /** Degrees to one side of straight before somebody, the best first. */
     private static final int[] ROUND = {-24, 24, -38, 38, -10, 10, -55, 55};
     /** A whole room and everybody in it, if that is where it begins. */
@@ -176,6 +191,8 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
     public void look(Stage s, float step) {
         if (to == null || t < .05f || turned) place(s);
         turned = false;
+        EntityPlayerSP us = Minecraft.getMinecraft().thePlayer;
+        if (out < 0 && us != null) Hold.talked = new double[]{whose.x, whose.y, whose.z, us.posX, us.posZ};
         if (out < 0) t += step;
         else out += step;
         float first = whole == null ? 0 : 2.6f;
@@ -211,6 +228,8 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
             c.fov += (plain.fov - c.fov) * g;
         }
         c.ease(s, k);
+        // What he has to say now is between him and us.
+        if (k > .5f && fallen()) com.hoard.game.client.Pup.away(s);
         // It is on its way down.
         if (com.hoard.game.client.Fight.lowered() || t > .4f) s.hands.clear();
         // All the candles in the room, for as long as the room is what one looks at.

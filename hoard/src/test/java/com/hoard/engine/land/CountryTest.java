@@ -102,6 +102,27 @@ public class CountryTest {
         none("roads that stop", wrong, 0);
     }
 
+    /** And so can the ways of those who go about with carts, and there is room round each of the six poles. */
+    @Test
+    public void everyTrackCanBeWalked() {
+        go(3);
+        List<String> wrong = new ArrayList<String>();
+        String[] halls = {"gate", "kiln", "fen", "hollow", "light"};
+        double[] a = new double[4], l = new double[4];
+        for (String h : halls) for (com.hoard.rpg.quarrel.Hold o : com.hoard.rpg.quarrel.Hold.values()) {
+            com.hoard.rpg.quarrel.Track t = com.hoard.rpg.quarrel.Track.between(h, o.id);
+            int gap = 0;
+            for (double d = 0; d < t.far; d += .5) {
+                t.at(d, a);
+                if (reached(a[0], a[1], a[2], .8, 1.3)) gap = 0;
+                else if (++gap == 2) wrong.add(h + " to " + o + " at " + a[0] + " " + a[1] + " " + a[2]);
+            }
+        }
+        for (com.hoard.rpg.quarrel.Hold o : com.hoard.rpg.quarrel.Hold.values()) for (int i = 0; i < 8; i++)
+            if (!reached(o.x() + Math.cos(i * .785) * 2, o.y(), o.z() + Math.sin(i * .785) * 2, .9, 1.6)) wrong.add("no room at " + o + " " + i);
+        none("tracks that stop", wrong, 0);
+    }
+
     /** With a whole body and in half blocks, over the whole country, built or not, whichever lines are still shut. */
     @Test
     public void nobodyGetsStuck() {
@@ -255,6 +276,30 @@ public class CountryTest {
             if (bad > 0) wrong.add(p.name + " " + bad);
         }
         assertTrue("no way back to the middle of the lair: " + wrong, wrong.isEmpty());
+    }
+
+    /** In the captain's hold: everybody can get to where they go of an evening, and we to all there is to do there. */
+    @Test
+    public void theCaptainsPeopleCanGoAboutTheirEvening() {
+        go(3);
+        Places.Place at = c.places.one(com.hoard.rpg.Garrison.MARK);
+        List<String> wrong = new ArrayList<String>();
+        for (com.hoard.rpg.Garrison.Soul s : com.hoard.rpg.Garrison.souls()) {
+            free(wrong, s.who, c.places.one(s.on), s.dx, s.dz, .6);
+            if (!s.on.equals(com.hoard.rpg.Garrison.MARK)) continue;
+            free(wrong, s.who + " aside", at, s.asideX, s.asideZ, .6);
+            if (s.walks != null) for (int i = 0; i < s.walks.length; i += 2) free(wrong, s.who + " on the way", at, s.walks[i], s.walks[i + 1], .6);
+        }
+        for (com.hoard.rpg.Garrison.Errand e : com.hoard.rpg.Garrison.errands()) {
+            free(wrong, e.id, at, e.fromX, e.fromZ, 1.6);
+            free(wrong, e.id + " to", at, e.toX, e.toZ, 1.6);
+        }
+        for (double[] h : com.hoard.rpg.Garrison.HATCHES) free(wrong, "hatch", at, h[0], h[1], .6);
+        none("where nobody in the hold can stand", wrong, 0);
+    }
+
+    private static void free(List<String> wrong, String who, Places.Place at, double dx, double dz, double r) {
+        if (!reached(at.x + dx, at.y, at.z + dz, r, 1.1)) wrong.add(who + " " + dx + " " + dz);
     }
 
     /** From wherever the country is shown there has to be something to see, also a few steps to either side, as the picture moves. */

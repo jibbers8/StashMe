@@ -39,7 +39,8 @@ public final class Fighter {
     int now;
     boolean guard;
     int guardSince = -99, mercyUntil, winded, safeUntil, parried = -99, strained = -99, landed = -99;
-    boolean runs, hunted;
+    public boolean runs;
+    boolean hunted;
     int freeUntil, lastCast = -999, stillFor, soakedUntil;
     /** Health lately lost that can still be won back, and until when. */
     float owed;
@@ -254,6 +255,7 @@ public final class Fighter {
     }
 
     void die(String by) {
+        com.hoard.game.foe.Parties.fell(p);
         NBTTagCompound t = new NBTTagCompound();
         t.setString("by", by);
         Wire.to(p, "die", t);

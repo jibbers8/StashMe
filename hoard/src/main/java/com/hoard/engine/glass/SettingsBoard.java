@@ -6,10 +6,17 @@ import java.util.List;
 public class SettingsBoard extends Board {
     public static final class Group {
         public final String name;
+        /** What there is on this page, for as long as no one line of it is looked at. */
+        public final String says;
         public final List<Option> options;
 
         public Group(String name, List<Option> options) {
+            this(name, "", options);
+        }
+
+        public Group(String name, String says, List<Option> options) {
             this.name = name;
+            this.says = says;
             this.options = options;
         }
     }
@@ -124,7 +131,7 @@ public class SettingsBoard extends Board {
 
     private String options(int x, int y, int pw, int ph) {
         List<Option> l = groups.get(group).options;
-        String says = "";
+        String says = groups.get(group).says;
         int each = Math.min(22, ph / Math.max(1, l.size()));
         for (final Option o : l) {
             if (on != null && on.startsWith(o.id + "/")) says = o.says();

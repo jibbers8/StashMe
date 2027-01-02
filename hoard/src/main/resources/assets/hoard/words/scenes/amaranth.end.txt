@@ -1,0 +1,29 @@
+/ We get him to where the wall is open, and he has it in front of him. Then she comes to the end of the tune.
+at dial evenhall
+hide amaranth
+hide dragon
+dark 1 for 0
+now
+cast him as amaranth at 7 14.5 facing 40 24
+body him lost 4 extra 0
+mood him yield
+cast me at 6.6 12.9 facing 40 20
+mood me yield
+look him to 40 24 4
+look me to 40 20 4
+cam .6 13.4 2.1 -> 12 16.6 1.7 fov 44
+go 2.6 13.5 1.9 -> 12 16.6 1.7 within 9
+dark 0 for 1.6
+wait 4.6
+cam 10.3 16.6 1.5 -> him 0 0 1.75 fov 36
+go 9.8 16.2 1.5 -> him 0 0 1.8 within 6
+wait 2
+look me to him
+wait 2.4
+cam -5 12.4 2.6 -> 20 18.5 3.4 fov 50
+go -6.3 12.2 2.9 -> 20 18.5 3.6 within 7
+look him to 9 15.5 0
+wait 3
+dark 1 for 1.4
+wait 1.8
+leave to 40 24 4

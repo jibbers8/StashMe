@@ -87,6 +87,7 @@ class Mind {
     // ---- told by its body
 
     void hurt(Blow b) {
+        if (me.kind.id.startsWith("leaving ") && me.side == null && b.from instanceof net.minecraft.entity.player.EntityPlayerMP) Inside.struck((net.minecraft.entity.player.EntityPlayerMP) b.from);
         if (runsTo != null) return;
         if (b.from instanceof EntityFoe && me.against((EntityFoe) b.from)) {
             if (at != At.FIGHT) rouse(b.from, 0);
@@ -276,7 +277,7 @@ class Mind {
     }
 
     private int ticks(Foe.Move m) {
-        return Math.round(Roles.act(me.kind.id, m.act, m.lunge).strike * 20);
+        return Math.round(Roles.act(me.look(), m.act, m.lunge).strike * 20);
     }
 
     /** @param goesOn whether it had made up its mind to a second blow: see {@link #runs} */
@@ -442,6 +443,8 @@ class Mind {
     protected boolean fair(Entity e) {
         if (e instanceof EntityFoe) return !e.isDead && ((EntityFoe) e).dying < 0 && !((EntityFoe) e).away && ((EntityFoe) e).getHealth() > 0;
         if (e instanceof EntityPlayer && (me.peace || Camps.quiet(e) && me.kind.way != Foe.Way.DRAGON && me.kind.way != Foe.Way.LORD)) return false;
+        // One of their own, by the coat, and with nothing in his hands.
+        if (me.kind.id.startsWith("leaving ") && (me.side == null || me.tag.equals(Parties.TAG)) && e instanceof net.minecraft.entity.player.EntityPlayerMP && Inside.passes((net.minecraft.entity.player.EntityPlayerMP) e) && Inside.of((net.minecraft.entity.player.EntityPlayerMP) e).away) return false;
         // Whoever is on his knees already, or flat on his face, is left there.
         if (e instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) e).isDying()) return false;
         return e != null && !e.isDead && e.isEntityAlive() && (!(e instanceof EntityPlayer) || !((EntityPlayer) e).capabilities.isCreativeMode && !((EntityPlayer) e).isSpectator());
@@ -465,7 +468,7 @@ class Mind {
         return Ways.sees(me.worldObj, me.posX, ey, me.posZ, e.posX, e.posY + e.height * .85, e.posZ) || Ways.sees(me.worldObj, me.posX, ey, me.posZ, e.posX, e.posY + e.height * .4, e.posZ);
     }
 
-    private void watch() {
+    protected void watch() {
         // It has just made up its mind that we are not worth it. It does not think again until it is nearly home.
         if (me.field <= 0 && at == At.HOME && Legs.sq(me.posX - me.homeX, me.posZ - me.homeZ) > me.kind.leash * me.kind.leash * .4) {
             // It has given up, and mends as it goes.
@@ -579,7 +582,7 @@ class Mind {
     }
 
     boolean has(String act) {
-        for (Act a : Roles.of(me.kind.id).acts()) if (a.name.equals(act)) return true;
+        for (Act a : Roles.of(me.look()).acts()) if (a.name.equals(act)) return true;
         return false;
     }
 
@@ -644,9 +647,14 @@ class Mind {
         }
     }
 
+    /** Somebody it cannot take its eyes off, though it means him no harm yet, or null. */
+    protected Entity stares() {
+        return null;
+    }
+
     /** Where its eyes are. */
     private void look() {
-        Entity t = at == At.IDLE || at == At.HOME ? null : target;
+        Entity t = at == At.IDLE || at == At.HOME ? stares() : target;
         if (t != null && !me.isBroken()) {
             lookTo = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(me.yawTo(t.posX, t.posZ) - me.rotationYaw), -75, 75);
             double dx = t.posX - me.posX, dz = t.posZ - me.posZ;
@@ -700,6 +708,10 @@ class Mind {
             walkRound();
             return;
         }
+        if (me.march != null) {
+            march();
+            return;
+        }
         double d = Legs.sq(me.homeX - me.posX, me.homeZ - me.posZ);
         if (job == Motion.STAND) {
             if (--strollFor < 0) {
@@ -738,6 +750,30 @@ class Mind {
             }
         }
     }
+
+    /** In step with the others: a little faster if it has fallen behind, a little slower if it is ahead. */
+    private void march() {
+        double[] to = me.march;
+        double dx = to[0] - me.posX, dz = to[2] - me.posZ, d = Math.sqrt(dx * dx + dz * dz);
+        if (to[4] > 0 ? d > .2 : d > .45) {
+            // Who has something on his shoulder keeps it there.
+            me.mood = job == Motion.CARRY ? job : Motion.STAND;
+            me.legs.go(to[0], to[1], to[2], Math.min(me.kind.run * .8, to[4] > 0 ? to[4] * Math.max(.3, d / MARCH) : Math.max(.8, d * 1.6)), to[4] > 0 ? .1 : .35);
+            faceWalk();
+        } else {
+            me.legs.stop();
+            me.turn((float) to[3], 200);
+            me.mood = job;
+        }
+        if (me.eyes != null) {
+            lookFor = 8;
+            lookTo = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(me.yawTo(me.eyes.posX, me.eyes.posZ) - me.rotationYaw), -75, 75);
+            pitchTo = 0;
+        }
+    }
+
+    /** So far before it is the place it walks to, in blocks. */
+    static final double MARCH = 1.2;
 
     /** How long it has been on the way to the next place. */
     private int roundFor;
@@ -1004,7 +1040,7 @@ class Mind {
 
     /** Whether a blow like this would fall long enough after everybody else's. */
     private boolean roomFor(Foe.Move m) {
-        return target instanceof EntityFoe || me.band == null || me.band.room(Math.round(Roles.act(me.kind.id, m.act, m.lunge).strike * 20));
+        return target instanceof EntityFoe || me.band == null || me.band.room(Math.round(Roles.act(me.look(), m.act, m.lunge).strike * 20));
     }
 
     /** The same for what it lets go of: that lands later than it leaves. */
@@ -1012,7 +1048,7 @@ class Mind {
         if (m.shot == null || target instanceof EntityFoe) return roomFor(m);
         double v = m.shot.equals("arrow") ? 26 : m.shot.equals("gold arrow") ? 34 : m.shot.equals("ice") ? 18 : m.shot.equals("firepot") ? 0 : 15;
         double fly = v == 0 ? Math.max(.7, Math.min(1.5, .45 + g * .06)) : g / v;
-        return me.band == null || me.band.room((int) Math.round((Roles.act(me.kind.id, m.act, m.lunge).strike + fly) * 20));
+        return me.band == null || me.band.room((int) Math.round((Roles.act(me.look(), m.act, m.lunge).strike + fly) * 20));
     }
 
     private void face(boolean ahead) {

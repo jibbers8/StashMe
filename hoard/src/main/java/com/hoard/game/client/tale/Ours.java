@@ -91,9 +91,19 @@ public final class Ours {
     /** What there is to be seen as soon as nobody is talking any more: who, and whether it is for the second time. */
     private static final java.util.List<Object[]> NEXT = new java.util.ArrayList<Object[]>();
 
+    /** As soon as nobody is talking any more. */
+    static void then(Runnable what) {
+        NEXT.add(new Object[]{what});
+    }
+
     static void tick() {
-        if (NEXT.isEmpty() || com.hoard.game.client.ui.Hold.on()) return;
+        com.hoard.game.client.ui.Hold.Scene now = com.hoard.game.client.ui.Hold.now();
+        if (NEXT.isEmpty() || now != null && !(now instanceof Acted && ((Acted) now).shuts())) return;
         Object[] n = NEXT.remove(0);
+        if (n[0] instanceof Runnable) {
+            ((Runnable) n[0]).run();
+            return;
+        }
         freed((String) n[0], (Boolean) n[1]);
     }
 

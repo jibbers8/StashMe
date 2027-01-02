@@ -232,7 +232,7 @@ final class Kiln extends Wyrm {
     // ---- and how it ends
 
     /** Down, and how long for; then what has been said about him, and what is left to do. */
-    private int down, freed;
+    private int down;
     private boolean loose, said, told;
     private int silent;
 
@@ -246,6 +246,11 @@ final class Kiln extends Wyrm {
     /** He goes down, and stays there, and somebody has to say which it is to be. */
     @Override
     boolean lastGasp(Blow b) {
+        // What is to become of him has been settled, and no blow that comes too late may settle it otherwise: everybody is waiting for the end of it.
+        if (down > 0) {
+            me.setHealth(1);
+            return true;
+        }
         if (said || Lairs.dreaming(me) || !words(winner())) return super.lastGasp(b);
         lain();
         going = wants = 0;
@@ -293,11 +298,23 @@ final class Kiln extends Wyrm {
         said = told = true;
         this.loose = loose;
         due = loose ? 2 : 1;
-        freed = 0;
+        since = 0;
+        // It is done while one looks on; whoever would not look can still do it himself.
+        EntityPlayerMP p = winner();
+        if (p == null) return;
+        shown = true;
+        com.hoard.game.Scenes.play(p, loose ? "kiln.pins" : "kiln.end", () -> {
+            if (due > 0) strikes();
+        }, () -> {
+            shown = false;
+            since = 0;
+        });
     }
 
     /** Blows that are still wanted, ticks since the last of them, and how long it has been over since. */
     private int due, since, ended;
+    /** While the scene is on it is the scene that says when. */
+    private boolean shown;
 
     @Override
     boolean tapped(Blow b) {
@@ -339,13 +356,16 @@ final class Kiln extends Wyrm {
         won();
         for (EntityPlayer p : me.worldObj.playerEntities) if (p instanceof EntityPlayerMP) {
             if (loose) page((EntityPlayerMP) p).setBoolean("kiln loose", true);
-            if (told) com.hoard.game.hero.Story.of((EntityPlayerMP) p).shown("kiln");
+            if (!told) continue;
+            if (com.hoard.game.hero.Story.of((EntityPlayerMP) p).tale.flag("freed.kiln")) com.hoard.game.hero.Story.of((EntityPlayerMP) p).shown("kiln");
+            else com.hoard.game.Deeds.tell((EntityPlayerMP) p, com.hoard.game.Deeds.FREED, "kiln");
         }
     }
 
     private void lies() {
         down++;
         since++;
+        me.safe = true;
         if (!said) {
             if (me.act == null || !me.act.name.equals("down")) me.begin("down");
             // Nobody left who could say it: then it is as it always was with dragons.
@@ -360,10 +380,9 @@ final class Kiln extends Wyrm {
             settle();
             return;
         }
-        // Whoever cannot bring himself to it has somebody with him who can.
         if (due > 0) {
             if (me.act == null || !me.act.name.equals("down")) me.begin("down");
-            if (since > (++freed > 300 ? 20 : 300)) strikes();
+            if (!shown && since > 30) strikes();
             settle();
             return;
         }

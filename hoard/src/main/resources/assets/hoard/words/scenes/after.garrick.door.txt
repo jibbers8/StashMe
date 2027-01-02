@@ -1,0 +1,9 @@
+/ On the latch.
+at person mab
+cast door as thing.door at -2.4 1.4 facing 6 3
+cast bench as thing.chair at -.9 -.3 facing 9 .2
+cast miner at -.9 -.3 facing 9 .2
+mood miner chair
+look miner to -2.4 1.4 1
+cam 2.6 1.6 1.7 -> -1.4 .4 1.1 fov 46
+go 2 1.5 1.6 -> -1.4 .4 1.1 within 9

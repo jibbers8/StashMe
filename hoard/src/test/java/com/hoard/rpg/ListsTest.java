@@ -80,6 +80,21 @@ public class ListsTest {
         }
     }
 
+    /** Going round one of the great ones is not a place to be safe in, and not one to be surprised in either. */
+    @Test
+    public void whoeverGoesRoundALordIsAnswered() {
+        for (Foe f : Foe.all()) if (f.way == Foe.Way.LORD) {
+            boolean answered = false;
+            for (Foe.Move m : f.moves) if (m.about > 0) {
+                Act a = Roster.act(Roster.role(f.id), m.act);
+                answered = true;
+                check(a != null && a.strike >= (m.harm < 20 ? .4f : .6f), f.id + ", " + m.act + " is not to be seen coming by somebody who stands beside it");
+                check(m.often > 0, f.id + ", " + m.act + " never comes");
+            }
+            check(answered, f.id + " lets himself be walked round");
+        }
+    }
+
     @Test
     public void everyCampThatIsWaitedForIsThere() {
         List<When> all = new ArrayList<When>();
@@ -135,7 +150,7 @@ public class ListsTest {
         for (Things.Thing t : Things.all(places())) {
             if (t.look.startsWith("weapon.")) check(Weapons.has(t.look.substring(7)), t.id + " looks like " + t.look);
             else if (t.look.startsWith("item.")) check(!Items.of(t.look.substring(5)).says.isEmpty(), t.id + " looks like " + t.look);
-            else check(t.look.matches("none|chest|egg|box|osric|tub|candles|brazier|hat"), t.id + " looks like " + t.look);
+            else check(t.look.matches("none|chest|egg|box|osric|tub|candles|brazier|hat|fence|post coat|post bare"), t.id + " looks like " + t.look);
             check(!t.words.isEmpty() && Letters.PLAIN.width(t.words) < 200, t.id + ": " + t.words);
         }
         for (People.Person p : People.all()) check(Roster.role(p.id.split("/")[0].replace("lord.", "")) != null, p.id + " has no body");

@@ -8,10 +8,11 @@ import com.hoard.engine.model.Pose;
 /**
  * Lord Edric Fenn, nine years drowned and still receiving. Whatever he wears or has on his head goes on hanging in the water he died in, a little
  * late and a little upwards. His chain of office is alive. He has nothing in his hands until he puts one of them down into the water and takes
- * out what he needs: bit 1 of {@link Motion#lost} is the sword, bit 2 the boat-hook.
+ * out what he needs: bit 1 of {@link Motion#lost} is the sword, bit 2 the boat-hook; and bit 3 that he has
+ * laid his other hand on the water and the blade along it, and is not going to be polite about it.
  */
 public final class Fenn extends Human {
-    public static final int SWORD = 1, HOOK = 2;
+    public static final int SWORD = 1, HOOK = 2, LOW = 4;
     private static final double K = 1.28;
     private final int sword, hook, eel1, eel2, eelHead, hair, locks[] = new int[2], grip, wet;
 
@@ -210,6 +211,28 @@ public final class Fenn extends Human {
                 .key(.64, 'i', "chest -2 -4 -3 | hip -2 -2 0 | hip+ .4 -1.8 -2.4 | head 2 2 0 | handR@ 4 8.4 -11 -4 4 88 | handL@ -7 4 4 30 -10 0 | footR@ 0 0 -14 | footL@ 0 0 -2 0 -14")
                 .key(.78, 'o', "chest 4 -36 -6 | hip 1 -16 0 | hip+ .8 -1 -2.4 | head -3 32 0 | handR@ 9.4 10 -4 -74 16 80 | footL@ 0 0 -5 0 -20")
                 .key(1.08, 's', "chest 3 -30 -4 | hip 0 -12 0 | hip+ .6 -1 -1.6 | head -2 26 0 | handR@ 9 8.4 -4 -60 10 70 | footL@ 0 0 -11 0 0");
+        // He goes by you as a boat goes by, and one of his feet has not been lifted at all. What the sword does on the way one notices afterwards.
+        act(new Act("glide", .74, 1.02, 1.75, 3.1, 250).going(.5, 1.06, 6)).big(K).holds(.1, .35)
+                .key(.26, "chest 3 -30 0 | hip 0 -14 0 | hip+ 0 -1.2 2 | head -2 28 0 | handR@ 8 5 1 -96 2 -90 | handL@ -7 2 -6 0 -10 -90")
+                .key(.5, 's', "chest -8 -46 -4 | hip -4 -22 0 | hip+ 0 -4 2.8 | head 9 46 0 | handR@ 8.6 3 3.4 -128 -4 -90 | handL@ -8 1 -7 10 -20 -90 | footL@ 0 0 4 -30 -10")
+                .key(.74, 'l', "chest -20 -24 -8 | hip -10 -12 0 | hip+ 0 -5.6 -3 | head 20 26 0 | handR@ 8.6 4 -5 -70 -4 -90 | handL@ -9 4 4 40 -10 -90 | footR@ 0 0 -32 0 6 | footL@ 0 0 -18 -50 -14")
+                .key(1.02, 'l', "chest -16 34 6 | hip -8 18 0 | hip+ 0 -5.2 -3 | head 14 -24 0 | handR@ -2 6 -10 66 -2 -90 | handL@ -9 6 4 50 0 -90 | footR@ 0 0 -86 0 6 | footL@ 0 0 -66 -50 -14")
+                .key(1.24, 'o', "chest -6 48 6 | hip -2 26 0 | hip+ 0 -3.4 -1 | head 4 -38 0 | handR@ -4.6 7 -8 92 2 -84 | footR@ 0 0 -84 0 0 | footL@ 0 0 -72 -30 0");
+        // Round, like somebody who has been spoken to from behind at a ball, and all he stands in goes round with him.
+        act(new Act("swirl", .78, 1.02, 1.8, 3.9, 340).going(.5, .84, .3)).big(K).holds(.1, .35)
+                .key(.28, "chest 3 -28 0 | hip 0 -14 0 | hip+ 0 -.4 1 | head -2 26 0 | handR@ 8 8 -1 -84 10 -90 | handL@ -6 9 -6 0 20 -40")
+                .key(.48, 's', "chest 4 -44 -4 | hip 0 -24 0 | hip+ 0 -1 1.6 | head -2 40 0 | handR@ 8.4 8 1.6 -110 8 -90 | handL@ -8 10 -3 30 30 -40 | footL@ 0 1.4 -2")
+                .key(.63, 'i', "chest -4 -14 -6 | hip -2 160 0 | hip+ 0 -2 0 | head 2 34 0 | handR@ 7.6 7.4 -7 -50 2 -90 | handL@ -10 10 2 50 30 -60 | footR@ -4 1 -2 160 0 | footL@ 4 .6 -2 160 0")
+                .key(.79, 'l', "chest -6 8 -4 | hip -3 338 0 | hip+ 0 -2.4 -1 | head 3 6 0 | handR@ 5 7 -10.6 -10 0 -90 | handL@ -10 10 2 50 30 -60 | footR@ 0 1 -3 340 0 | footL@ 0 0 -2 340 0")
+                .key(1.02, 'l', "chest -6 44 4 | hip 0 380 0 | hip+ -.6 -2.4 -1 | head 3 -38 0 | handR@ -4.6 6.4 -8 78 -4 -84 | handL@ -8 7 3 50 0 -40 | footR@ 0 0 -4 360 0 | footL@ 0 0 -3 360 0")
+                .key(1.34, 's', "chest -4 30 3 | hip 0 372 0 | hip+ -.4 -1.6 0 | head 2 -28 0 | handR@ -4 6 -7.6 66 -6 -50 | handL@ -4 3 4 60 -30 0")
+                .key(1.8, 's', "chest 0 0 0 | hip 0 360 0 | hip+ 0 0 0 | head 0 0 0 | footR@ 0 0 -3.8 360 0 | footL@ 0 0 -3.8 360 0");
+        // Three fingers up, one after the other, as one orders something at table.
+        act(new Act("wells", .9, .9, 2.1, 0, 0)).holds(.16, .4).big(K)
+                .key(.5, 's', "chest -12 16 0 | hip -5 8 0 | hip+ 0 -2.6 0 | head 14 -14 0 | handL@ -7 1 -9 0 -40 0 | handR@ 9 3 1 -50 -20 40")
+                .key(.9, 'o', "chest 8 20 4 | hip 2 8 0 | hip+ 0 .2 0 | head 4 -18 0 | handL@ -7.4 13 -10 0 60 90 | handR@ 9 3 2 -60 -20 40")
+                .key(1.06, 's', "handL@ -7.4 10.6 -10 0 40 90 | chest 2 18 2").key(1.24, 'o', "handL@ -8 14 -10 0 66 90 | chest 9 22 4")
+                .key(1.4, 's', "handL@ -8 11 -10 0 40 90 | chest 2 18 2").key(1.58, 'o', "handL@ -8.4 15 -9.6 0 76 90 | chest 11 24 5 | head 8 -20 0");
         // He makes you his bow, all the way down, and what he stands in goes out from him as far as the walls.
         act(new Act("bow", 1.18, 1.3, 2.5, 3.4, 360)).holds(.16, .4).big(K)
                 .key(.34, 's', "chest 8 0 0 | hip+ 0 .5 .6 | head 9 0 0 | handR@ 4 9.4 -7 -40 72 0 | handL@ -3 8.6 -5.4 -50 20 0")
@@ -329,6 +352,22 @@ public final class Fenn extends Human {
         move(p, hip, wave(t * .13) * .5 * calm * (1 - s.rooted), wave(t * .19) * .35 * calm * (1 - s.rooted), 0);
         turn(p, hair, wave(t * .17) * 9 * calm + 6 * calm, 0, wave(t * .11) * 10 * calm);
         for (int i = 0; i < 2; i++) turn(p, locks[i], wave(t * .15 + i * .4) * 12 * calm, 0, (i == 0 ? 1 : -1) * (8 + 8 * wave(t * .12 + i * .3)) * calm);
+        if ((m.lost & LOW) != 0 && (m.lost & HOOK) == 0) {
+            // Side on, low, and his weight on what is behind him: the blade lies along the water and points at somebody's knee.
+            float k = s.ready * (1 - s.rooted) * (1 - s.running), g = (float) K, slow = wave(t * .4f);
+            turn(p, hip, 0, -20 * k, 0);
+            turn(p, chest, -9 * k, -34 * k, -4 * k);
+            turn(p, head, 8 * k, 48 * k, 4 * k);
+            move(p, hip, 0, -3 * k, 1.4 * k);
+            s.point[0] = 8 * g;
+            s.point[1] = 2.4f * g;
+            s.point[2] = -4.4f * g;
+            aim(s, handR, s.point, k, 20, -12 + slow * 3, -90);
+            s.point[0] = -6.4f * g;
+            s.point[1] = (3.4f + slow * .5f) * g;
+            s.point[2] = -8 * g;
+            aim(s, handL, s.point, k, 0, -14, -90);
+        }
         if ((m.lost & HOOK) == 0) return;
         // With a pole it takes both hands, and the manners go.
         float k = s.ready * (1 - s.rooted) * (1 - s.running), g = (float) K;

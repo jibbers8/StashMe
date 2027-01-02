@@ -51,6 +51,8 @@ public class StuckTest {
             dice = new Random(seed);
             tale.hands = this;
             tale.begin("road");
+            for (String f : Guests.deal(dice)) tale.raise(f);
+            tale.raise("sup.set");
         }
 
         @Override
@@ -285,7 +287,7 @@ public class StuckTest {
     /** What anybody's words and anybody's hands ask of the game is something that it knows how to do, and every shop has a shelf. */
     @Test
     public void everythingAskedForIsUnderstood() {
-        Set<String> does = new HashSet<String>(java.util.Arrays.asList("osric", "hearth", "learn", "organ", "forge", "west", "dawn", "felled.sorrel", "felled.hald", "felled.fenn", "felled.orla", "felled.amaranth", "freed.kiln", "freed.dirge"));
+        Set<String> does = new HashSet<String>(java.util.Arrays.asList("osric", "hearth", "learn", "organ", "forge", "west", "annis", "dawn", "felled.sorrel", "felled.hald", "felled.fenn", "felled.orla", "felled.amaranth", "freed.kiln", "freed.dirge", "hold.good", "hold.bad", "wear.coat"));
         for (String[] e : all())
             for (String g : e) {
                 if (g.startsWith("+")) continue;

@@ -81,6 +81,11 @@ abstract class Lord extends Mind {
         return 8;
     }
 
+    /** The same for this one of us: 0 is never. */
+    double wakesAt(EntityPlayerMP p) {
+        return wakesAt();
+    }
+
     /** What he does in his seat: one of the moods of {@link Motion}. */
     int sits() {
         return Motion.STAND;
@@ -134,6 +139,10 @@ abstract class Lord extends Mind {
         tells("wakes");
     }
 
+    /** Somebody has heard this line of his, and wants the next. */
+    void heard(int node) {
+    }
+
     /** Somebody has heard him out. */
     void talked(EntityPlayerMP p) {
         if (act == SEAT) rise(p);
@@ -143,8 +152,12 @@ abstract class Lord extends Mind {
     /** Whether the scene of his getting up is being shown. He is not to be struck in it, and he strikes nobody. */
     private boolean shown;
 
+    boolean shown() {
+        return shown;
+    }
+
     /** He gets up with everybody looking, the first time; whoever has seen that is spared it. His scene is words/scenes/<name>.rise. */
-    private void rise(EntityPlayerMP p) {
+    final void rise(EntityPlayerMP p) {
         if (shown) return;
         String seen = "rose." + me.kind.id;
         if (Seats.page(p).getBoolean(seen) || !com.hoard.game.Scenes.has(me.kind.id + ".rise")) {
@@ -289,7 +302,7 @@ abstract class Lord extends Mind {
             does(m.then);
             return;
         }
-        rest = Math.max(rest, 18 - act * 4 + r.nextInt(12));
+        rest = Math.max(rest, 15 - act * 3 + r.nextInt(10));
     }
 
     /** Down on a knee. From here on he is beaten, whatever becomes of us. */
@@ -397,7 +410,7 @@ abstract class Lord extends Mind {
             me.mood = sits();
             if (shown) return;
             EntityPlayer p = nearest();
-            if (p instanceof EntityPlayerMP && p.getDistanceToEntity(me) < wakesAt() && Math.abs(p.posY - me.posY) < 5 && canSee(p) && !com.hoard.game.fight.Fighter.of((EntityPlayerMP) p).unseen() && !speaks((EntityPlayerMP) p)) rise((EntityPlayerMP) p);
+            if (p instanceof EntityPlayerMP && p.getDistanceToEntity(me) < wakesAt((EntityPlayerMP) p) && Math.abs(p.posY - me.posY) < 5 && canSee(p) && !com.hoard.game.fight.Fighter.of((EntityPlayerMP) p).unseen() && !speaks((EntityPlayerMP) p)) rise((EntityPlayerMP) p);
             return;
         }
         if (act == HOME) {
@@ -444,6 +457,7 @@ abstract class Lord extends Mind {
             return;
         }
         if (rest > 0) rest--;
+        rounds();
         fight(gap(), MathHelper.wrapAngleTo180_float(me.yawTo(target.posX, target.posZ) - me.rotationYaw));
     }
 
@@ -474,6 +488,39 @@ abstract class Lord extends Mind {
 
     // ---- what they can all do
 
+    /** Ticks for which whoever he fights has done nothing but walk round him. */
+    private int round;
+
+    private void rounds() {
+        double dx = target.posX - me.posX, dz = target.posZ - me.posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz)), by = Math.abs(Shots.goingX(target) * dz - Shots.goingZ(target) * dx) / l;
+        round = by > 1.8 && l < 6 ? Math.min(60, round + 1) : Math.max(0, round - 2);
+    }
+
+    /** For whoever has gone round him, or does nothing but that: one of those that are meant for it. False if he has none for now. */
+    boolean about(double gap, double side) {
+        if (rest > 5) return false;
+        double all = 0;
+        for (int go = 0; go < 2; go++) {
+            double k = r.nextDouble() * all;
+            for (Foe.Move m : me.kind.moves) {
+                if (m.about == 0 || gap < m.from || gap > m.to || !ready(m.act) || !may(m)) continue;
+                if (Math.abs(side) < m.about && (round < 34 || m.aside != 0)) continue;
+                if (go == 0) all += m.often;
+                else if ((k -= m.often) < 0) {
+                    round = 0;
+                    return does(m.act);
+                }
+            }
+            if (all == 0) return false;
+        }
+        return false;
+    }
+
+    @Override
+    float toward(Foe.Move m) {
+        return m.aside;
+    }
+
     boolean ready(String move) {
         Integer a = again.get(move);
         return me.kind.move(move) != null && (a == null || me.ticksExisted >= a);
@@ -501,9 +548,9 @@ abstract class Lord extends Mind {
     /** One of the moves that are ready and will do from this far, by how often they are meant to come, or null. */
     Foe.Move any(double gap) {
         double all = 0;
-        for (Foe.Move m : me.kind.moves) if (m.often > 0 && gap >= m.from && gap <= m.to && ready(m.act) && may(m)) all += m.often;
+        for (Foe.Move m : me.kind.moves) if (m.often > 0 && m.about == 0 && gap >= m.from && gap <= m.to && ready(m.act) && may(m)) all += m.often;
         double k = r.nextDouble() * all;
-        for (Foe.Move m : me.kind.moves) if (m.often > 0 && gap >= m.from && gap <= m.to && ready(m.act) && may(m) && (k -= m.often) < 0) return m;
+        for (Foe.Move m : me.kind.moves) if (m.often > 0 && m.about == 0 && gap >= m.from && gap <= m.to && ready(m.act) && may(m) && (k -= m.often) < 0) return m;
         return null;
     }
 

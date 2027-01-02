@@ -255,14 +255,24 @@ public final class Hald extends Human {
                 .key(.63, 'i', "chest -20 -22 0 | hip -8 -10 0 | hip+ 0 -9 -6 | head 16 18 0 | handR@ 9 2 -20 -10 146 0 | footL@ 0 0 -14 | jaw -28 0 0")
                 .key(.8, 'o', "chest -24 -26 0 | hip+ 0 -10 -7 | handR@ 8 0 -21 -14 152 0")
                 .key(1.08, 's', "chest -12 -10 0 | hip -4 -4 0 | hip+ 0 -6 -3 | head 8 8 0 | handR@ 12 2 -17 -20 90 0 | footR@ 0 0 -11 | footL@ 0 0 -11.2");
-        // One boot, with all the rest on top of it.
-        act(new Act("stamp", .95, 1.06, 1.9, 3.1, 360))
-                .key(.36, "hip+ -5 -1 1 | hip 0 0 7 | chest 2 0 -9 | head -6 0 4 | footR@ 1 8 -5 0 8 | handR@ 24 4 -8 -40 10 0 | handL@ -24 6 -6 0 30 0 | #grip -1")
-                .key(.74, "hip+ -6 1 2 | hip 6 0 12 | chest 4 0 -14 | head -14 0 8 | footR@ 2 19 -12 0 18 | handR@ 26 8 -4 -50 24 0 | handL@ -26 14 0 0 60 0 | #grip -1 | jaw -20 0 0")
-                .key(.96, 'i', "hip+ 2 -6 -4 | hip -6 0 -4 | chest -16 0 4 | head 12 0 0 | footR@ 3 0 -12 0 0 | handR@ 23 -3 -8 -30 0 0 | handL@ -23 -2 -8 0 10 0 | jaw -32 0 0")
-                .key(1.02, 'l', "hip+ 2 -8 -4 | chest -20 0 4")
-                .key(1.16, 'o', "hip+ 2 -6 -4 | chest -14 0 3")
-                .key(1.5, 's', "hip+ 1.6 -5.4 -2 | hip -2 0 -2 | chest -10 0 2 | head 6 0 0 | jaw -10 0 0 | footR@ 3 0 -12");
+        // One boot, with all the rest on top of it. First the hammer goes down on its end, and everybody in the hall lets go of what they are holding; then he goes
+        // up, arms, cloak and all, as high as the roof allows; and then he comes down.
+        act(new Act("stamp", 1.12, 1.24, 2.15, 3.1, 360))
+                .key(.2, "chest 8 0 3 | hip 2 0 2 | hip+ 1 0 2 | head -4 0 0 | handR@ 20 14 -12 -20 60 0 | #grip -1 | handL@ -20 6 -8 0 20 0")
+                .key(.34, 'i', "chest -14 0 2 | hip -5 0 0 | hip+ 1 -4 0 | head 10 0 0 | handR@ 20 2 -14 -20 70 0 | #grip -1 | handL@ -23 2 -4 0 0 0 | jaw -10 0 0")
+                .key(.62, 's', "hip+ -5 0 2 | hip 4 0 10 | chest 14 0 -14 | head 2 0 6 | footR@ 1 13 -8 0 12 | handR@ 27 20 -2 -60 70 0 | handL@ -25 26 -2 0 80 0 | #grip -1 | jaw -26 0 0")
+                .key(.92, 's', "hip+ -6 3 3 | hip 8 0 13 | chest 20 0 -18 | head 4 0 8 | footR@ 2 24 -12 0 22 | footL@ 0 1.6 0 0 -10 | handR@ 27 32 2 -60 96 0 | handL@ -23 37 0 0 100 0 | #grip -1 | jaw -36 0 0")
+                .key(1.13, 'i', "hip+ 2 -7 -4 | hip -6 0 -4 | chest -20 0 4 | head 14 0 0 | footR@ 3 0 -12 0 0 | footL@ 0 0 0 0 0 | handR@ 24 -3 -8 -30 0 0 | handL@ -24 -4 -8 0 10 0 | #grip -1 | jaw -32 0 0")
+                .key(1.19, 'l', "hip+ 2 -10 -4 | chest -25 0 4")
+                .key(1.34, 'o', "hip+ 2 -7 -4 | chest -16 0 3")
+                .key(1.7, 's', "hip+ 1.6 -5.4 -2 | hip -2 0 -2 | chest -10 0 2 | head 6 0 0 | jaw -10 0 0 | footR@ 3 0 -12 | handR@ 20 -3 -8 -30 0 0 | handL@ -20 -2 -8 0 0 0");
+        // For whoever stands at his back: as a horse does it, and he does not look either.
+        act(new Act("heel", .8, .93, 1.8, 3.9, 90))
+                .key(.3, "chest -6 0 -5 | hip 0 0 5 | hip+ -4 -2 -1 | head 4 40 0 | footR@ 0 8 -10 0 16 | handR@ 22 2 -10 -30 0 0 | handL@ -22 6 -6 0 20 0 | #grip -1")
+                .key(.56, 's', "chest -12 0 -9 | hip -6 0 8 | hip+ -6 -1 -3 | head 6 58 0 | footR@ 1 16 -14 0 30 | handR@ 24 6 -12 -30 10 0 | handL@ -25 16 -8 0 40 0 | #grip -1 | jaw -14 0 0")
+                .key(.81, 'i', "chest -40 0 -8 | hip -18 0 6 | hip+ -6 -3 -10 | head 22 52 0 | footR@ 0 15 34 0 -70 | handR@ 22 -2 -20 -10 -10 0 | handL@ -24 4 -18 0 0 0 | #grip -1 | jaw -30 0 0")
+                .key(.94, 'o', "chest -42 0 -8 | hip+ -6 -3 -11 | footR@ 0 14 36 0 -70")
+                .key(1.3, 's', "chest -12 0 0 | hip -3 0 0 | hip+ 0 -5 0 | head 8 10 0 | footR@ 0 0 8 0 0 | handR@ 18 0 -10 -30 -10 0 | handL@ -20 0 -6 0 0 0 | jaw -6 0 0");
         // Down through the floor with it, to where it is always hot, and there it stays until it has had enough.
         act(new Act("stoke", 1.1, 1.2, 4, 3.4, 50))
                 .key(.4, "chest 10 -10 0 | hip+ 0 -2 3 | head -10 8 0 | handR@ 11 22 -14 0 20 0")

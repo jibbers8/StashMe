@@ -25,7 +25,7 @@ import static org.junit.Assert.assertTrue;
 
 /** The small language of people.txt, things.txt, quests.txt and asides.txt. A word of it that is spelt wrong does nothing and says nothing; here it is found. */
 public class WordsTest {
-    private static final List<String> DOES = Arrays.asList("osric", "hearth", "learn", "organ", "forge", "west", "dawn", "felled.sorrel", "felled.hald", "felled.fenn", "felled.orla", "felled.amaranth", "freed.kiln", "freed.dirge", "shop.smith", "shop.chandler", "shop.inn");
+    private static final List<String> DOES = Arrays.asList("osric", "hearth", "learn", "organ", "forge", "west", "annis", "dawn", "felled.sorrel", "felled.hald", "felled.fenn", "felled.orla", "felled.amaranth", "freed.kiln", "freed.dirge", "shop.smith", "shop.chandler", "shop.inn", "hold.good", "hold.bad", "wear.coat");
     /** The places off the way, and the rest that one can have been to. */
     private static final List<String> BEEN = Arrays.asList("boat", "chalk", "choir", "door", "duel", "grave", "lanterns", "notches", "oak", "scarecrow", "supper", "table", "lodger");
     private final Set<String> wrong = new TreeSet<String>();
@@ -46,7 +46,7 @@ public class WordsTest {
             for (People.Say s : p.says) for (int i = 0; i < s.nodes.size(); i++) {
                 People.Node n = s.nodes.get(i);
                 if (n.effects != null) l.put(s.id + " " + i, n.effects);
-                if (n.answers != null) for (People.Answer a : n.answers) l.put(s.id + " " + a.words, a.effects);
+                if (n.answers != null) for (People.Answer a : n.answers) l.put(s.id + " " + a.words + " " + a.when.words, a.effects);
             }
             for (int i = 0; i < p.small.size(); i++) l.put(p.id + " by the way " + i, p.small.get(i).after);
         }
@@ -104,8 +104,14 @@ public class WordsTest {
         raised.addAll(Arrays.asList("dawn", "burnt", "knight.helped", "knight.paid", "got.knight"));
         for (String d : new String[]{"hawthorn", "dirge", "kiln", "vesper"}) raised.add("freed." + d);
         for (String w : Beaten.LORDS) raised.addAll(Arrays.asList("felled." + w, "down." + w));
-        raised.addAll(Arrays.asList("down.kiln", "down.dirge", "old.kiln", "old.dirge"));
+        raised.addAll(Arrays.asList("judged.kiln", "down.kiln", "down.dirge", "old.kiln", "old.dirge"));
         for (String b : BEEN) raised.add("been." + b);
+        // Done in the captain's yard: game.foe.Inside.
+        raised.add("hold.in");
+        for (Garrison.Errand e : Garrison.errands()) raised.add(e.flag());
+        // Dealt at Lord Fenn's table.
+        raised.addAll(Arrays.asList("sup.set", "sup.rude"));
+        for (String w : Guests.ALL) raised.addAll(Arrays.asList("sup.is." + w, "sup.knows." + w));
         for (int i = 1; i <= 10; i++) raised.add("hearth." + i);
         for (Map.Entry<String, When> o : whens().entrySet()) for (String[] n : o.getValue().names()) {
             String kind = n[1], name = n[2], who = o.getKey() + ": " + o.getValue().words;
@@ -153,6 +159,7 @@ public class WordsTest {
             }
         }
         for (Shops.Ware w : Shops.all()) l.put(w.shop + " " + w.id, w.when);
+        for (com.hoard.rpg.story.Evening.Scene s : com.hoard.rpg.story.Evening.scenes()) l.put("evening " + s.name, s.when);
         for (int i = 0; i < Heard.all().size(); i++) l.put("heard " + i, Heard.all().get(i).when);
         return l;
     }

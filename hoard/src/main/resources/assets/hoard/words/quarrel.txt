@@ -1,0 +1,151 @@
+/ What those on the road and at the six holdings say, to us and to each other, and what the town makes of it afterwards.
+/ what house | line      what: pass (to one of us who goes by), like and cross (the same, if they remember us), hold (at a holding), draw, terms, yes (the other one, to that), turned,
+/ thanks, caught (our hand in their cart), bow (somebody is carried by), won. A house left out is any house.
+
+pass crown | Keep to the side, please. It's got right of way. It's got an *ox*.
+pass crown | Evening. All in order. Well. It's in a line.
+pass crown | We're to be there by nightfall. Nobody has told us when that is.
+pass crown | Mind the wheel. It was mended by somebody with other things on his mind.
+pass marrow | Walk on. It's warmer if you walk.
+pass marrow | This goes up the mountain. Everything goes up the mountain.
+pass marrow | Cold hands? Keep them in your pockets, then. Not in ours.
+pass fenn | Good evening. Forgive the wet.
+pass fenn | After you. We are in no hurry. We have not been for years.
+pass fenn | How kind, to stand aside. So few do.
+pass leavings | We're not soldiers. We used to be. Ask me about my *pension*.
+pass leavings | You never saw us. We never saw you. Nice evening.
+pass leavings | It fell off a cart. This cart. We put it back on.
+pass gilded | Lovely evening. Isn't it? It *is*, though.
+pass gilded | We shall not be long. Nobody is ever long.
+pass gilded | Do come. There is always one more chair.
+
+bride crown | That's the cook's girl. She's marrying a *forge*. Say something nice.
+bride marrow | She's marrying down the hill. She has packed coal.
+bride fenn | She is a little damp. He has been told.
+bride | Throw something. Not that.
+bride | It rained on the cake. There is still *cake*.
+coffin crown | Hats off. He'd have hated this. He hated walking.
+coffin marrow | He goes back in the mountain. They always do.
+coffin fenn | He is only going ahead of us.
+coffin leavings | He was owed eleven years. We're taking him to somebody who can count.
+coffin gilded | He sat down. We cannot think why.
+coffin | Left foot. Left. He's heavier than he looked.
+ram | This is our ram. It has always been our ram.
+ram | If anybody asks, it's a dog.
+ram | It bit the sergeant. We're keeping it.
+home | We had that place. We'd just got the kettle going.
+home | They've kept my good spoon. I want that written down.
+home | It was draughty. I'm *glad*.
+
+like crown | That's the one who helped. Stand up straight.
+like marrow | You. Come to the fire, if you're passing. I'll not say it twice.
+like fenn | We remember you. We are good at it.
+like leavings | Here's that one! Lads, hide nothing.
+like gilded | Oh, it is you. They will be so pleased.
+cross crown | I know that face. So does the sergeant.
+cross marrow | You. Other side of the road.
+cross fenn | We had hoped not to meet again.
+cross leavings | Count the spoons. Count them *now*.
+cross gilded | You were unkind, before. We are trying not to mind.
+
+/ Somebody in the captain's other coat, as his own people see it and as the others do; and one of his own at his own cart.
+coat leavings | There you are. You're late. We said nothing.
+coat leavings | Is it *your* watch? Good. Then it isn't mine.
+coat leavings | New coat? No. Old coat. Good coat.
+coat crown | You're one of *his*. Keep walking. Slower. No, faster.
+coat crown | Tell your captain it's in the post.
+coat marrow | Deserter. You smell of onions.
+coat marrow | You're a long way from your soup.
+fetch leavings | Take it, take it. Saves me carrying it.
+fetch leavings | Mind the corner. It's *sharp*. Ask Hobb.
+
+hold crown | State your business. No? Then mind the step.
+hold crown | This is held for the Queen. She's never seen it. It's a *nice* one.
+hold crown | You can cross. Everybody can cross. I just have to stand here.
+hold marrow | Sit. Warm your hands. Then go.
+hold marrow | It's ours now. It'll have a proper fire, at least.
+hold fenn | Nobody is turned away. Do wipe your feet, though.
+hold fenn | That is four, today. Or is it the same one, four times.
+hold leavings | There's a toll. It's a joke. It was going to be a real one.
+hold leavings | Toll's a button. No buttons? Toll's a *story*. Go on, next time.
+hold leavings | New management. Same draught.
+hold gilded | You are just in time. You are always just in time.
+hold gilded | We have put a lamp out. It did not seem bright enough.
+nobody | There is nobody here. The fire is still warm.
+
+draw crown | That's far enough! In the Queen's name, and so on. *Draw!*
+draw marrow | Enough talk. Hammers.
+draw fenn | I am so sorry about this.
+draw leavings | Twenty years I've wanted to do this. Or nine. *Now!*
+draw gilded | Do hold still. It is only for ever.
+terms crown | We can do this on paper. I've brought *paper*.
+terms marrow | Say a price. Say it once.
+terms fenn | Shall we not fight? It is so tiring, and one is never any deader.
+terms leavings | How much *not* to?
+terms gilded | You may keep the name of it. We only want the view.
+yes crown | Sign here. And here. And that's the other one's hand, never mind.
+yes marrow | Done. Don't count it in front of me.
+yes fenn | How civil. We shall leave the kettle.
+yes leavings | For that? You can have my *boots* as well.
+yes gilded | There. Nobody need ever be upset.
+turned crown | No. And I've a list of who asked.
+turned marrow | No.
+turned fenn | I am afraid not. Do go carefully. It is slippery.
+turned leavings | We'd sell you the roof. Not the floor. We *like* the floor.
+turned gilded | Not yet. It is never quite yet.
+bow crown | Halt. Hats.
+bow marrow | Stand. Let him by.
+bow fenn | Ah. Good evening, sir.
+bow leavings | Shh. Caps off. Cap *off*, Hobb.
+bow gilded | Oh. Is he tired?
+pass | Right of way. Ours. Well. *Half* of it.
+pass | Hands where they are. We're only walking.
+
+won crown | Form up. Is that all of us? (still) Form up anyway.
+won marrow | Pick it up. Walk.
+won fenn | How unpleasant. Somebody close his eyes.
+won leavings | Did we win? We *won*? Tell nobody. They'll want it again.
+won gilded | There. They will feel better in a moment.
+thanks crown | That was neatly done. I'll put it in the report. Here.
+thanks marrow | You needn't have. You did. Take it.
+thanks fenn | You have been a friend. We do not have many who are warm.
+thanks leavings | You fight like somebody who isn't paid! Here. Now you are.
+thanks gilded | How good of you. You shall have a place by the window.
+caught crown | Oi! That's the *Queen's* salt! Or whatever that is!
+caught marrow | Hand off.
+caught fenn | Oh dear. Now we shall have to.
+caught leavings | Thief! (still) I mean. That's *our* word. *Thief!*
+caught gilded | But it is not yours. Nothing is anybody's. Put it *back*.
+take crown | Where did you find it? No, don't. Put it there. Thank you.
+take marrow | That's ours. And you carried it here. Hm. Sit down.
+take fenn | How thoughtful. Do stay. No? People don't.
+take leavings | For us? What's wrong with it? (still) Nothing's wrong with it, lads.
+take gilded | You brought something. Nobody has brought something for such a while.
+gift crown | The sergeant says you're to have this. He says it's from petty cash.
+gift marrow | Here. It's warm.
+gift fenn | We found this at the bottom. You will have more use for it.
+gift leavings | Have a cut. Don't say what of.
+gift gilded | A small thing. We have so many evenings.
+
+/ And at the inn. {by} {to} {hold} {what} {n}: one of them is wrong every time.
+news TAKEN | {by} have got {hold} off {to}. {n} of them, I heard. At *night*.
+news TAKEN | There's been a fight at {hold}. {by} won it. {to} ran all the way home.
+news BOUGHT | {by} *bought* {hold}. Paid {to} for it in {what}. Who does that?
+news BOUGHT | {to} sold {hold} to {by}. For a cow. For *half* a cow.
+news FOUND | {by} walked into {hold} and there was nobody there. The soup was still on.
+news HELD | {by} went to {to} about {hold}. They were told no. {n} times.
+news HELD | {n} of {by} went up to {hold} and came down again. {to} never even stood up.
+news ROBBED | {by} took {what} off {to}, on the open road. In front of an *ox*.
+news ROBBED | {to} have lost a whole cart of {what}. {by} have been seen *smiling*.
+news OURS | Somebody's been in {by}'s cart. All that {what}, gone. One person, they say. With {n} arms.
+news OURS | {by} had some {what} stolen. By a bear, I heard. It thanked them.
+news TERMS | {by} and {to} met on the road and nobody drew. They talked about {what} for an hour.
+news TERMS | {by} shook hands with {to}. Over {what}. I don't like it.
+news BRIDE | One of {by} is marrying into {to}. {n} guests, and nobody took anything off them at the door.
+news BRIDE | Did you see the bride go by? One of {by}, she was. Cried the whole way. That was the *groom*.
+news COFFIN | {by} carried somebody home from {hold}. {n} of them, all in step. I took my hat off.
+news RAM | {by} have got a ram that was {to}'s. It's the *same ram*. It's been stolen {n} times.
+news RAM | There's a ram gone from {hold}. {by} say they've always had it.
+dear smith | It's gone up. Wood has to come past somebody now.
+dear chandler | That's the old price, dear. The new one's on the other side. Wax comes *round*.
+dear innkeep | Fish is dear. It's not the fish's fault. It's the road.

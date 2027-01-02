@@ -137,7 +137,8 @@ public class StoryTest {
         People.Person p = People.of("lord." + who);
         People.Say s = p.news(tale);
         assertEquals(who + " says something first", !Lords.dragon(who), s != null);
-        if (s != null) say(s, choice);
+        // Lord Fenn is not to be hurried: he dines first.
+        for (int i = 0; i < 6 && s != null; i++, s = p.news(tale)) say(s, (choice + i) % 2);
         assertTrue(who, Lords.dragon(who) || tale.flag("met." + who));
         assertEquals(who + " has said it", null, p.news(tale));
         tale.raise("down." + who);
@@ -512,8 +513,8 @@ public class StoryTest {
             }
             assertFalse(p.id + " has nothing for an ordinary evening", p.small.isEmpty() && p.says.isEmpty());
             for (People.Say s : p.says) for (People.Node n : s.nodes) assertTrue(p.id + ": nobody is called " + n.by, n.by == null || People.of(n.by) != null);
-            // Those who fight us bring their own bodies. Runa has hers, and comes in to Kiln with it.
-            assertEquals(p.id + " stands nowhere", p.id.startsWith("lord.") && !p.id.equals("lord.kiln"), p.stands.isEmpty());
+            // Those who fight us bring their own bodies, and so do the captain's people in their yard. Runa has hers, and comes in to Kiln with it.
+            assertEquals(p.id + " stands nowhere", p.id.startsWith("lord.") && !p.id.equals("lord.kiln") || p.id.startsWith("hold."), p.stands.isEmpty());
         }
         for (Quests.Quest q : Quests.all()) {
             assertTrue(q.name, Letters.QUILL.width(q.name) <= 200);
@@ -535,7 +536,9 @@ public class StoryTest {
                 letters(n.line);
             }
             if (n.answers != null) {
-                assertTrue(who, n.answers.size() <= 3);
+                java.util.Set<String> asked = new java.util.HashSet<String>();
+                for (People.Answer a : n.answers) asked.add(a.words);
+                assertTrue(who, asked.size() <= 3);
                 for (People.Answer a : n.answers) {
                     assertEquals(who + ": " + a.words, 1, Letters.PLAIN.wrap(a.words, WIDE - 24).size());
                     letters(a.words);
@@ -606,6 +609,7 @@ public class StoryTest {
             for (String[] a : l) {
                 org.junit.Assert.assertTrue(a[0] + " twice", names.add(a[0]));
                 org.junit.Assert.assertTrue(a[1], com.hoard.engine.glass.Letters.PLAIN.wrap(a[1], 280).size() < 3);
+                org.junit.Assert.assertTrue(a[0] + " is not to be seen", com.hoard.rpg.story.Scene.of(a[2]).steps.size() > 2);
             }
             org.junit.Assert.assertTrue(l.size() > 14);
         }
