@@ -80,6 +80,21 @@ public class ListsTest {
         }
     }
 
+    /** Going round one of the great ones is not a place to be safe in, and not one to be surprised in either. */
+    @Test
+    public void whoeverGoesRoundALordIsAnswered() {
+        for (Foe f : Foe.all()) if (f.way == Foe.Way.LORD) {
+            boolean answered = false;
+            for (Foe.Move m : f.moves) if (m.about > 0) {
+                Act a = Roster.act(Roster.role(f.id), m.act);
+                answered = true;
+                check(a != null && a.strike >= (m.harm < 20 ? .4f : .6f), f.id + ", " + m.act + " is not to be seen coming by somebody who stands beside it");
+                check(m.often > 0, f.id + ", " + m.act + " never comes");
+            }
+            check(answered, f.id + " lets himself be walked round");
+        }
+    }
+
     @Test
     public void everyCampThatIsWaitedForIsThere() {
         List<When> all = new ArrayList<When>();

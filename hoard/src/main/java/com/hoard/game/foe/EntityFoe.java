@@ -616,7 +616,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             return Blow.Outcome.KILLED;
         }
         // In the middle of a blow that this one does not stop it has its feet planted, or it would only be hitting the air it was pushed out of.
-        double give = move != null && broken == 0 && !gives(b) ? .25 : 1;
+        double give = (move != null || kind.way == Foe.Way.LORD && !b.melee) && broken == 0 && !gives(b) ? .25 : 1;
         legs.shove(wx * push * give, wz * push * give);
         if (b.from instanceof EntityPlayerMP && com.hoard.rpg.Bowl.flies(push * give, kind.weight)) legs.thrown((EntityPlayerMP) b.from, com.hoard.rpg.Bowl.lift(push * give, kind.weight, b.heavy));
         if (broken == 0) {
@@ -657,6 +657,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     private boolean gives(Blow b) {
         // Once it is past the half of its swing only something heavy stops it: hammering away is not an answer to everything.
         if (move != null && actTime > act.strike * .2f && actTime < act.spent && (!b.heavy || b.poise < move.steady)) return false;
+        // What comes from across the hall does not hold one of the great ones where he is, or he would never get here.
+        if (kind.way == Foe.Way.LORD && !b.melee && b.from != null && b.from.getDistanceSqToEntity(this) > 4.5 * 4.5) return false;
         if (kind.weight <= 1) return true;
         if (kind.weight <= 3) return b.heavy || act == null && b.poise >= 9;
         return kind.weight == 4 && b.heavy && act == null;
@@ -812,7 +814,14 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             if (at != null && actTime < commit) {
                 // At where we shall be if we simply go on walking. Whoever stops, turns or throws himself aside is not there.
                 double lead = kind.way == Foe.Way.DRAGON ? 0 : Math.min(.45, act.strike - actTime) * .9;
-                turn(yawTo(at.posX + Shots.goingX(at) * lead, at.posZ + Shots.goingZ(at) * lead), move.track * slow());
+                double x = at.posX + Shots.goingX(at) * lead, z = at.posZ + Shots.goingZ(at) * lead;
+                if (move.past > 0) {
+                    // Not at us but by us, on the side of the hand that has the sword in it.
+                    double dx = x - posX, dz = z - posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+                    x += dz / l * move.past;
+                    z -= dx / l * move.past;
+                }
+                turn(yawTo(x, z), move.track * slow());
             }
             if (before < act.strike && actTime >= act.strike) {
                 swings();
@@ -859,12 +868,18 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             // It comes down in front of us, not on our shoulders.
             much = Math.min(much, Math.max(0, left - .5));
         } else if (much > 0) {
-            // Somebody of our own height stays at arm's length: with a shoulder in our eyes there is nothing left to read.
-            much = Math.min(much, Math.max(0, left - (mind instanceof Lord ? .95 : .4)));
+            // Whoever has a face stays at arm's length: with a hat in our eyes there is nothing left to read.
+            if (move == null || move.past == 0) much = Math.min(much, Math.max(0, left - clear()));
             if (!Ways.straight(worldObj, posX, posY, posZ, posX - Math.sin(a) * .8, posZ + Math.cos(a) * .8, 0, 1, true)) much = 0;
         }
         lungeX = -Math.sin(a) * much * 20;
         lungeZ = Math.cos(a) * much * 20;
+    }
+
+    /** How far its breast stays from ours. Whoever bends over us to strike needs a little more of it, and Hald's face is nowhere near. */
+    private double clear() {
+        if (mind instanceof Lord) return height > 2.4f && height < 3 ? 1.3 : .95;
+        return height > 1.7f && height < 2.3f ? .95 : .4;
     }
 
     /** Whether the blow it is striking now would land on somebody: near enough, in front, level with it, and nothing in between. */

@@ -177,6 +177,9 @@ public final class Shots {
         else if (kind.equals("ice")) {
             speed = 18;
             s.drop = 6;
+        } else if (kind.equals("knife")) {
+            speed = 21;
+            s.drop = 5;
         } else if (kind.equals("lantern")) {
             lob = true;
             s.drop = 16;

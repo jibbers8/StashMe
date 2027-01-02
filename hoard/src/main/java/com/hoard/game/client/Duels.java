@@ -26,6 +26,10 @@ final class Duels {
             for (int i = 0; i < 3; i++) trickle(t.getDouble("x" + i), t.getDouble("y" + i), t.getDouble("z" + i));
             return true;
         }
+        if (what.equals("jumps")) {
+            jumps(s, t.getFloat("far"), t.getFloat("for"));
+            return true;
+        }
         if (what.equals("crash")) {
             crash(s);
             return true;
@@ -57,6 +61,24 @@ final class Duels {
             double a = Dust.off(.42), ca = Math.cos(a), sa = Math.sin(a), ux = wx * ca - wz * sa, uz = wz * ca + wx * sa, v = 5 + Dust.R.nextDouble() * 8, up = 2 + Dust.R.nextDouble() * 4.6;
             if (i % 2 == 0) Dust.chip(x, y + .1, z, ux * v, up, uz * v, .025 + Dust.R.nextDouble() * .05, i % 3 == 0 ? 0xB89A6C : i % 3 == 1 ? 0x8A6E4A : c, 0, .9);
             else Dust.mote("smoke", x + ux * .3, y + .2, z + uz * .3, ux * v, up * .55, uz * v, .22 + Dust.R.nextDouble() * .3, 1.5, i % 3 == 0 ? 0xC4A677 : 0x9A7E58, .55, .25, .6, .97, .7 + Dust.R.nextDouble() * .6);
+        }
+    }
+
+    /** Something very heavy has been set down: what lies on the floor as far out as that is in the air for a moment, and the floor itself has begun to give. */
+    private static void jumps(Seen s, float far, float seconds) {
+        EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
+        if (p != null) Feel.rattle((float) Math.max(0, .5 - .04 * p.getDistance(s.x, s.y, s.z)));
+        int c = Dust.ground(s.x, s.y + .1, s.z);
+        double turn = Dust.R.nextDouble() * 6.283;
+        for (int i = 0; i < 9; i++) for (int k = 0; k < 4; k++) {
+            double a = turn + i * .698 + Dust.off(.22), d = far * (.28 + k * .23);
+            Dust.stain("crack", s.x + Math.cos(a) * d, s.y + .05 + k * .004, s.z + Math.sin(a) * d, .75 + .2 * k, 0x1E1614, .8 - k * .12, 0, 3.4);
+        }
+        for (int i = 0; i < 150; i++) {
+            double a = Dust.R.nextDouble() * 6.283, d = far * Math.sqrt(Dust.R.nextDouble()) * 1.04, x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d;
+            if (i % 5 < 2) Dust.chip(x, s.y + .05, z, Dust.off(.5), 3.4 + Dust.R.nextDouble() * 3.2, Dust.off(.5), .03 + Dust.R.nextDouble() * .07, i % 3 == 0 ? 0x5E5654 : c, 0, seconds + .5);
+            else if (i % 5 == 2) Dust.mote("ember", x, s.y + .1, z, Dust.off(.4), 1.6 + Dust.R.nextDouble() * 2.4, Dust.off(.4), .08 + Dust.R.nextDouble() * .07, 0, 0xFF9038, 1, 2, .6, .5, seconds + .6);
+            else Dust.mote("smoke", x, s.y + .1, z, Dust.off(.5), .7 + Dust.R.nextDouble() * 1.1, Dust.off(.5), .25 + Dust.R.nextDouble() * .25, .8, c, .34, .15, .3, .8, seconds + .2);
         }
     }
 
