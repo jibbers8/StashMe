@@ -961,7 +961,7 @@ public final class Pup implements Eyes.Prop {
             vy = 3;
             return;
         }
-        if (age > 1 && Feast.within()) {
+        if (age > 1 && (Feast.within() || Hold.on() && sq(Feast.DOOR_X - x, Feast.DOOR_Z - z) < 9)) {
             // It has no manners and knows it: by the door, until they have risen.
             if (sq(Feast.DOOR_X - x, Feast.DOOR_Z - z) > 2 && walk(Feast.DOOR_X, Feast.DOOR_Z, RUN[age] * .4, w, p)) return;
             slow();

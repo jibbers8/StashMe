@@ -140,4 +140,22 @@ public class GuestsTest {
         assertTrue(Guests.may(new Tale()));
         assertFalse(Guests.on(new Tale()));
     }
+
+    /** Two who come in together look for the same one, whoever of them was dealt what before. */
+    @Test
+    public void twoOfUsSeeTheSame() {
+        for (int i = 0; i < 40; i++) {
+            Tale a = dealt(i), b = new Tale(), c = dealt(i + 100);
+            b.join(a);
+            assertEquals(Guests.alive(a), Guests.alive(b));
+            for (String w : Guests.ALL) for (Guests.Sign s : Guests.Sign.values()) assertEquals(Guests.shows(a, w, s), Guests.shows(b, w, s));
+            a.join(c);
+            c.join(a);
+            assertEquals(Guests.alive(a), Guests.alive(c));
+            b.raise("sup.friend");
+            b.raise("felled.fenn");
+            a.join(b);
+            assertEquals(Guests.beside(a), Guests.alive(a));
+        }
+    }
 }
