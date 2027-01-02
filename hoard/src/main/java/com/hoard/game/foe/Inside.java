@@ -46,8 +46,8 @@ public final class Inside {
     private static boolean stood;
     private static boolean busy;
     private static int alone;
-    /** How many of them there were when it began. */
-    private static int were;
+    /** Who of them has gone down since it began. */
+    private static final java.util.Set<Integer> DOWN = new java.util.HashSet<Integer>();
     private static EntityFoe captain;
 
     private Inside() {
@@ -67,6 +67,8 @@ public final class Inside {
     static void clear() {
         ALL.clear();
         stood = busy = false;
+        DOWN.clear();
+        alone = 0;
         captain = null;
     }
 
@@ -154,7 +156,8 @@ public final class Inside {
         blow(p);
         for (Mate m : mates()) if (m.roused() && m != by) return;
         if (!by.told) says(by.me, "out");
-        for (Mate m : mates()) if (m != by) m.hearOf(p, 12 + (int) (m.me.getDistanceToEntity(by.me) * 4));
+        // Nobody sits at supper with his bow strung.
+        for (Mate m : mates()) if (m != by) m.hearOf(p, 12 + (int) (m.me.getDistanceToEntity(by.me) * 4) + (m.soul.kind.endsWith("bowman") ? 130 : 0));
     }
 
     private static void blow(EntityPlayerMP p) {
@@ -295,9 +298,10 @@ public final class Inside {
         List<Mate> mates = mates();
         boolean up = false;
         for (Mate m : mates) up |= m.roused();
-        if (!up || mates.size() > were) were = mates.size();
+        for (EntityFoe f : Foes.all()) if (f.mind instanceof Mate && f.dying >= 0) DOWN.add(f.getEntityId());
+        if (!up) DOWN.clear();
         // Two of his on the ground, and he has seen enough of it. He has not fed them for eight years for that.
-        else if (near && captain != null && !busy && mates.size() < were - 1) stand(captain);
+        else if (near && captain != null && !busy && DOWN.size() > 1) stand(captain);
         for (Mate m : mates) if (m.soul.who.equals("hold.davy")) m.me.extra = covered(w) ? 1 : 0;
         for (EntityPlayer o : w.playerEntities) {
             if (!(o instanceof EntityPlayerMP)) continue;
@@ -318,7 +322,7 @@ public final class Inside {
             if (g.load.equals("water") && Fighter.of(p).runs && Legs.sq(Shots.goingX(p), Shots.goingZ(p)) > 4) {
                 if ((g.spilt += 4) > 14) drop(p, g);
             } else g.spilt = 0;
-            if (captain != null && !busy && !stood && d < 8.5 && !passes(p)) stand(captain);
+            if (captain != null && !busy && !stood && d < (DOWN.isEmpty() ? 5 : 8.5) && !passes(p)) stand(captain);
             if (passes(p) && d < 9 && !Story.of(p).tale.flag("hold.in")) Story.of(p).tale.raise("hold.in");
             tell(p, g);
         }

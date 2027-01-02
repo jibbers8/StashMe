@@ -36,6 +36,8 @@ final class Sorrel extends Lord {
     private boolean spare = true, reaches, wet;
     /** Which lid he is on his way to, and since when; ticks he has been gone through it; and that he will not try that again. */
     private int hatch = -1, going, below, shut;
+    /** When he may go down there again. */
+    private int dug;
     private final List<EntityFoe> lads = new ArrayList<EntityFoe>();
 
     Sorrel(EntityFoe me, double x, double y, double z, double far) {
@@ -64,7 +66,7 @@ final class Sorrel extends Lord {
         bare = 0;
         rest("sand", 5);
         rest("lantern", 3);
-        rest("hatch", gone("hatch") ? 7 : 12);
+        dug = me.ticksExisted + (gone("hatch") ? 7 : 12) * 20;
     }
 
     /** Whether somebody has been at his things: see {@link Inside}. */
@@ -211,7 +213,7 @@ final class Sorrel extends Lord {
         lid(1 - hatch, true, .7f);
         up();
         if (target != null) me.rotationYaw = me.yawTo(target.posX, target.posZ);
-        rest("hatch", 16);
+        dug = me.ticksExisted + 320;
         rest = 9;
         next = "gut";
         return true;
@@ -359,7 +361,7 @@ final class Sorrel extends Lord {
             me.begin("pick");
             return;
         }
-        if ((act >= 2 || act == 1 && gone("hatch")) && hatch < 0 && shut == 0 && !reaches && next == null && ready("hatch") && (gap > 2.6 || gone("hatch")) && (me.lost & IN_HAND) == 0) {
+        if ((act >= 2 || act == 1 && gone("hatch")) && hatch < 0 && shut == 0 && !reaches && next == null && me.ticksExisted >= dug && (gone("hatch") || gap > 2.6 && (me.lost & IN_HAND) == 0)) {
             double[] a = com.hoard.rpg.Garrison.HATCHES[0], b = com.hoard.rpg.Garrison.HATCHES[1];
             // To whichever is nearer, but for the one that will not open: that one he has to find out about.
             hatch = gone("hatch") || Legs.sq(cx + a[0] - me.posX, cz + a[1] - me.posZ) < Legs.sq(cx + b[0] - me.posX, cz + b[1] - me.posZ) ? 0 : 1;
@@ -369,7 +371,7 @@ final class Sorrel extends Lord {
             double hx = cx + com.hoard.rpg.Garrison.HATCHES[hatch][0], hz = cz + com.hoard.rpg.Garrison.HATCHES[hatch][1];
             if (++going > 90) {
                 hatch = -1;
-                rest("hatch", 8);
+                dug = me.ticksExisted + 160;
             } else if (Legs.sq(hx - me.posX, hz - me.posZ) < 1.3 * 1.3) {
                 me.legs.stop();
                 going = 0;
