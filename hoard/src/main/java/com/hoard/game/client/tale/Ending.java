@@ -112,7 +112,8 @@ final class Ending extends Freed {
             // What is built is known only of the last picture drawn, so one at least is dark.
             if (holds && (waited == 0 || waited < 2 && !com.hoard.game.client.Eyes.built())) {
                 waited += Math.max(step, .001f);
-                t -= step;
+                // Never back over its own beginning: then it would be the one before it again, and that would have to be built, and so on for ever.
+                t = Math.max(t - step, d + begins[Math.min(i, begins.length - 1)]);
                 s.dark = 1;
                 return;
             }

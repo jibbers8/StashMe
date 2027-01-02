@@ -19,8 +19,12 @@ look me to queen
 wait 1.6
 walk queen to 12 -3 within 5.5
 walk me to 12 2.8 within 5.5
-go 10 0 1.5 -> -1 0 2.4 within 5
-wait 4.4
+wait 1.2
+hide queen
+gone me
+cam 4.8 0 1.5 -> -1 0 1.6 fov 40
+go 9.8 0 1.6 -> -1 0 2.3 within 6
+wait 3.8
 dark 1 for .5
 wait .6
 at council table

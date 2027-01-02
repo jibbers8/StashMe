@@ -17,7 +17,7 @@
 @ council 5 | coat=5 | sit
 @ council 5 | siege=1 | sit
 @ door keep 0 -4 | siege>1 siege<6
-@ throne 2 -3 | sun=8
+@ throne 2 -1.8 | sun=8
 @ throne -1 0 | dawn crown.maud | sit
 @ council 5 | dawn crown.none | sit
 @ hearth 3 4 0
@@ -393,7 +393,7 @@ I am aware that people stop talking when I come in. It saves a good deal of time
 @ council 3 | road | sit
 @ council 3 | coat=5 | sit
 @ council 3 | siege=1 | sit
-@ hearth 3 -3 3 | siege>1 siege<6
+@ hearth 3 -3 0.6 | siege>1 siege<6
 @ person tull
 ? road=9 felled.sorrel
 (wave) Ambrose Tull. Wizard. I had a speech, about being careful of Captain Sorrel.
@@ -643,7 +643,7 @@ Osric never cleaned that. I can tell from here.
 ! do:shop.smith
 
 # runa | Runa Marrow | Lord Marrow's daughter
-@ hearth 3 -4 2 | siege=1
+@ hearth 3 -4 0.4 | siege=1
 @ person runa | siege<2 !down.kiln
 @ person runa | siege<2 freed.kiln
 @ person runa | done:siege
@@ -1375,7 +1375,7 @@ Somebody will have to go up and tell the lady on the bank. (still) It should not
 
 # fenn.aunt | Lady Ottoline | the lady with the fan
 @ seat fenn -5.5 -1.75 | sup.set !met.fenn !freed.dirge | table -4.5 3.5
-@ hearth 3 3.2 4 | sup.is.aunt sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.aunt sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.aunt sup.friend siege>1 siege<6
 (nod) I opened the wheel, and walked out by the kitchen. Nobody stopped me. One carries a tray.
 ? sup.is.aunt sup.friend !sup.done
@@ -1418,7 +1418,7 @@ He's waiting for you, dear. Shoulders.
 
 # fenn.bride | Miss Loveday Marsh | the one in white
 @ seat fenn 2.5 -1.75 | sup.set !met.fenn !freed.dirge | table 2 3.5
-@ hearth 3 3.2 4 | sup.is.bride sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.bride sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.bride sup.friend siege>1 siege<6
 (still) I left the veil on his chair. I came out through the sluice, and it was *raining*. I'd forgotten about rain.
 ? sup.is.bride sup.friend !sup.done
@@ -1461,7 +1461,7 @@ Have you been shown to him yet? You have to be shown to him. I was. It was *love
 
 # fenn.captain | Captain Wade | the Captain
 @ seat fenn -1.5 1.75 | sup.set !met.fenn !freed.dirge | table -1.2 -3.5
-@ hearth 3 3.2 4 | sup.is.captain sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.captain sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.captain sup.friend siege>1 siege<6
 (nod) Got the sluice open, and went out with the water. My lot are still in his queue. So I'm stood here, for now.
 ? sup.is.captain sup.friend !sup.done
@@ -1504,7 +1504,7 @@ He's ready for you. Mind his left.
 
 # fenn.fiddler | Jem Tarry | the fiddler
 @ seat fenn 6.6 0 | sup.set !met.fenn !freed.dirge | table -4 0
-@ hearth 3 3.2 4 | sup.is.fiddler sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.fiddler sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.fiddler sup.friend siege>1 siege<6
 (glad) I went out with the water, and the fiddle on my head. (still) Shall I play something? There's *echo* on this hill.
 ? sup.is.fiddler sup.friend !sup.done
@@ -1547,7 +1547,7 @@ He's ready for you. Mind his left.
 
 # fenn.pedlar | Mother Corrie | the pedlar
 @ seat fenn 2.5 1.75 | sup.set !met.fenn !freed.dirge | table 2 -3.5
-@ hearth 3 3.2 4 | sup.is.pedlar sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.pedlar sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.pedlar sup.friend siege>1 siege<6
 (glad) Out by the sluice with nineteen spoons. I rattled like a *cart*. He never looked up. Good of you, that was.
 ? sup.is.pedlar sup.friend !sup.done
@@ -1590,7 +1590,7 @@ See him up the end first, my duck. Then come back. I've *lovely* spoons.
 
 # fenn.steward | Mr. Purslow | the steward
 @ seat fenn -5.5 1.75 | sup.set !met.fenn !freed.dirge | table -4.5 -3.5
-@ hearth 3 3.2 4 | sup.is.steward sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.steward sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.steward sup.friend siege>1 siege<6
 (nod) I locked up after myself. I left the sluice open, and the key on the hook. Nine years, and I *gave notice*.
 ? sup.is.steward sup.friend !sup.done
@@ -1633,7 +1633,7 @@ His lordship will see you now. Do wipe your feet.
 
 # fenn.tides | Doctor Hobday | the Doctor
 @ seat fenn -1.5 -1.75 | sup.set !met.fenn !freed.dirge | table -1.2 3.5
-@ hearth 3 3.2 4 | sup.is.tides sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.tides sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.tides sup.friend siege>1 siege<6
 (glad) Two hours to first light, and I am *sure* of it. I've had Fenn's sluice open since supper. Did you see it run?
 ? sup.is.tides sup.friend !sup.done
@@ -1923,7 +1923,7 @@ Listen. Here it comes. Here it comes... (sigh) Oh. *Nearly*.
 He sits on that step and hears me get it wrong. He's never once said.
 
 # guest child | Perrin | the boy by the post
-@ post evenhall | !freed.vesper
+@ post evenhall 0 -2.6 | !freed.vesper
 ? once !felled.amaranth
 (wave) Am I taller? Look at the notch. Look! Am I?
 > A bit, I think.
@@ -1942,7 +1942,7 @@ It's a good post. I've worn a place in it, with my head.
 * sit 0 -2
 
 # guest 2 | |
-@ post evenhall 2 -1 | !freed.vesper
+@ post evenhall 2 -2.6 | !freed.vesper
 * stand
 
 # guest 3 | |
@@ -2209,7 +2209,7 @@ I bake on the candle. It's a bun a day. We take turns.
 @ person guard 2
 
 # townsman 3/3 | |
-@ person guard 3
+@ person guard 3 0 -3.2 | | stand 0 -12
 
 # townsman 3/4 | |
 @ person guard 4
