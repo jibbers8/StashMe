@@ -568,7 +568,7 @@ public class FitsTest {
                 // Eight is as many as there are on any page.
                 List<Option> some = all.subList(i, Math.min(all.size(), i + 8));
                 List<SettingsBoard.Group> g = new ArrayList<SettingsBoard.Group>();
-                for (String n : new String[]{"Look", "Feel", "Ease", "Sound"}) g.add(new SettingsBoard.Group(n, some));
+                for (String n : new String[]{"Look", "Play", "Comfort", "Sound"}) g.add(new SettingsBoard.Group(n, some));
                 look("settings", new SettingsBoard(g, keys, () -> {
                 }), r);
             }
@@ -694,7 +694,7 @@ public class FitsTest {
             }
             for (Lands.Land l : Lands.all()) {
                 Hud h = hud(r, true);
-                h.place(l.name, l.says);
+                h.place(l.name, l.says, true);
                 told("place", h, r, 2);
             }
             for (Foe f : Foe.all()) {

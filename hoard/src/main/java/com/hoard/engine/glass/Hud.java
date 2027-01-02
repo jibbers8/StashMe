@@ -92,6 +92,9 @@ public final class Hud {
     public final Now now = new Now();
     private final List<Note> notes = new ArrayList<Note>();
     private String place = "", under = "", oldHint;
+    /** Whether this name is told large, and how long ago the last one was. */
+    private boolean grand;
+    private float sinceGrand = 99;
     private float crafty;
     private float placeAge = 99, hintSeen, health = 1, lost = 1, lostWait, focus, stamina = 1, staminaSeen, questAge, coinsAge = 99, time, bossSeen, bossHealth = 1, bossLost = 1, wasHealth = 1, jolt, drunk;
     private int coins = -1, wasFlasks = -1;
@@ -106,7 +109,9 @@ public final class Hud {
         while (notes.size() > 5) notes.remove(notes.size() - 1);
     }
 
-    public void place(String name, String line) {
+    /** Somewhere we have never been is told large, and what people say about it; but not two of those on each other's heels. Everywhere else has its name said, and no more. */
+    public void place(String name, String line, boolean first) {
+        grand = first && sinceGrand > 75;
         place = name;
         under = line == null ? "" : line;
         placeAge = 0;
@@ -554,7 +559,7 @@ public final class Hud {
         questAge += step;
         float in = ease(questAge * 2.2f), calm = Math.max(0, Math.min(1, (questAge - 9) / 2)), out = 1 - bossSeen;
         // The name of a place has the top of the picture to itself.
-        named += ((placeAge > 0 && placeAge < 4.6f && !place.isEmpty() ? 1 : 0) - named) * Math.min(1, step * 6);
+        named += ((grand && placeAge > 0 && placeAge < 4.6f && !place.isEmpty() ? 1 : 0) - named) * Math.min(1, step * 6);
         out *= (1 - named) * told;
         if (out < .02f) return;
         c.push(-20 * (1 - in), 0, in * out);
@@ -697,6 +702,7 @@ public final class Hud {
     }
 
     private void place(Canvas c, int w, int h, float step) {
+        sinceGrand += step;
         // Not while somebody else has the picture.
         if (now.seen < .9f) {
             // Told again afterwards, if there was not time to read it.
@@ -718,6 +724,12 @@ public final class Hud {
         if (busy && placeAge < 4.3f) placeAge = 4.3f;
         placeAge += step;
         if (placeAge > 5 || place.isEmpty()) return;
+        if (!grand) {
+            if (placeAge > 3.4f) return;
+            Letters.QUILL.rimmed(c, place, (w - Letters.QUILL.width(place)) / 2f, 12, Inks.alpha(Inks.PALE, .85f * Math.min(1, Math.min(placeAge * 2, (3.4f - placeAge) * 1.5f))));
+            return;
+        }
+        sinceGrand = 0;
         float a = Math.min(1, Math.min(placeAge * 1.6f, (5 - placeAge) * 1.2f));
         boolean large = Letters.QUILL.width(place) * 2 < w - 16;
         int len = Letters.QUILL.width(place) * (large ? 2 : 1), y = Math.max(24, h / 9);
@@ -762,7 +774,7 @@ public final class Hud {
         if (finds.isEmpty()) return;
         Find f = finds.get(0);
         // It waits its turn: not over the name of a place, nor over a talk, nor over somebody with a knife.
-        if (f.age == 0 && (now.fight || now.seen < .5f || placeAge < 3.5f && !place.isEmpty())) return;
+        if (f.age == 0 && (now.fight || now.seen < .5f || grand && placeAge < 3.5f && !place.isEmpty())) return;
         // As long as it takes to read what of it is shown: of a weapon the first sentence, of anything else all.
         int cut = f.says.indexOf('|'), letters = f.name.length() + (cut < 0 ? f.says.length() : cut + first(f.says.substring(cut + 1)).length());
         float life = Math.max(3.5f, Math.min(7.5f, 2 + letters * .05f));
