@@ -52,7 +52,7 @@ final class Mutter {
         what = h;
         loud = shouts;
         age = 0;
-        last = 34 + h.words.length() * 11 / 10;
+        last = 36 + h.words.length() * 3 / 4;
     }
 
     static boolean busy() {
