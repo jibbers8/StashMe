@@ -102,6 +102,19 @@ public class CandleTest {
         return t - began;
     }
 
+    /** The wall of snow is where the wind begins, and not before or behind it. */
+    @Test
+    public void whatComesDownIsTheGust() {
+        for (double[] w : WAY) for (double t = 8000; t < 8200; t += .05) {
+            double here = Gale.along(w[0], w[1]), n = Gale.last(t, w[0], w[1]);
+            for (int g = 0; g < 2; g++) {
+                double off = Gale.front(t, n + g, w[1]) - here;
+                if (off < 0 && off > -Gale.PACE * .6) assertEquals("not here yet, " + off, 0, Gale.at(t, w[0], w[1]), .01);
+                if (off > Gale.PACE * .5 && off < Gale.PACE * 1.2 && w[1] != WAY[0][1] && w[1] != WAY[6][1] && w[1] != WAY[2][1]) assertTrue("it is here, " + off + " " + w[1], Gale.at(t, w[0], w[1]) > .5);
+            }
+        }
+    }
+
     private static boolean gust(double wind, double open, double back, double speed) {
         Flame f = new Flame();
         f.light();
