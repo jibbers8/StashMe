@@ -826,13 +826,15 @@ public final class Pup implements Eyes.Prop {
 
     private void shoulder(Stage s, EntityPlayerSP p) {
         double r = Math.toRadians(s.yaw);
-        // Out of the picture altogether while it only sits there; when something is the matter it leans out until all of its face is in it, and
-        // turns that to us. Never half of it, which would be a coloured block at the edge of everything.
-        double side = .70 - .12 * lean, on = -.62 + 1.12 * lean, up = -.56 + .08 * lean;
+        // Out of the picture altogether while it only sits there; when something is the matter it comes round and up from
+        // below until all of its face is in it, and turns that to us. Never half of it, which would be a coloured block at the edge of everything.
+        // Through a narrow eye it has to be further off for that.
+        double far = .85 * Math.max(1, Math.tan(Math.toRadians(35)) / Math.tan(Math.toRadians(s.fov / 2)));
+        double side = .70 + .10 * lean, on = -.62 + (.62 + far) * lean, up = -.56 - .24 * lean - .7 * Math.sin(Math.PI * lean);
         x = s.x - Math.sin(r) * on + Math.cos(r) * side;
         z = s.z + Math.cos(r) * on + Math.sin(r) * side;
         y = s.y + up;
-        yaw = s.yaw - 14 + 44 * lean;
+        yaw = s.yaw - 14 + 69 * lean;
         // Not across a fight, except for the moment it has something to add to it.
         lean += ((motion.act != null || petals > 0 && prey == null ? 1 : 0) - lean) * Math.min(1, dt * (motion.act != null ? 7 : 4));
         if (prey != null) {
@@ -843,7 +845,7 @@ public final class Pup implements Eyes.Prop {
             }
         } else if (!listens(p, p.worldObj)) {
             if (nosed > 0) smells(p, p.worldObj);
-            else motion.lookYaw += (-6 - motion.lookYaw) * Math.min(1, dt * 2);
+            else motion.lookYaw += (-6 + 81 * lean - motion.lookYaw) * Math.min(1, dt * 2);
             if (nosed <= 0) notices(p);
             if (nosed <= 0 && motion.act == null && (bored -= dt) < 0) {
                 bored = 7 + Dust.R.nextFloat() * 12;
