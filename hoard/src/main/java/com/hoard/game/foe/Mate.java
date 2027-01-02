@@ -191,10 +191,11 @@ final class Mate extends Mind {
     @Override
     protected void idle() {
         stageFor++;
-        boolean sits = soul.job == Motion.SIT && soul.sharp == 0;
+        boolean sits = soul.job == Motion.SIT && soul.sharp == 0, up = !soul.on.equals(Garrison.MARK);
         if (Inside.aside()) {
             // It is his business now, and they stand round and watch. Who cannot stand sits and watches.
             if (sits) rest();
+            else if (up) watches(Inside.captain());
             else if (walk(cx + soul.asideX, cz + soul.asideZ, me.kind.walk * 1.9)) watches(Inside.captain());
             return;
         }

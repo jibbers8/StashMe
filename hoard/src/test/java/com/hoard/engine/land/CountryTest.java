@@ -264,7 +264,8 @@ public class CountryTest {
         Places.Place at = c.places.one(com.hoard.rpg.Garrison.MARK);
         List<String> wrong = new ArrayList<String>();
         for (com.hoard.rpg.Garrison.Soul s : com.hoard.rpg.Garrison.souls()) {
-            free(wrong, s.who, at, s.dx, s.dz, .6);
+            free(wrong, s.who, c.places.one(s.on), s.dx, s.dz, .6);
+            if (!s.on.equals(com.hoard.rpg.Garrison.MARK)) continue;
             free(wrong, s.who + " aside", at, s.asideX, s.asideZ, .6);
             if (s.walks != null) for (int i = 0; i < s.walks.length; i += 2) free(wrong, s.who + " on the way", at, s.walks[i], s.walks[i + 1], .6);
         }

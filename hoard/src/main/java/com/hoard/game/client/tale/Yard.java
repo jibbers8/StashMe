@@ -243,7 +243,7 @@ public final class Yard implements Eyes.Prop {
             double far = 0;
             for (Heard h : s.lines) {
                 Folk.One o = of(h.who);
-                far = Math.max(far, o == null ? 99 : p.getDistance(o.x, o.y, o.z) + (Math.abs(o.y - p.posY) > 3 ? 9 : 0));
+                far = Math.max(far, o == null ? 99 : p.getDistance(o.x, o.y, o.z) + (Math.abs(o.y - p.posY) > 7 ? 9 : 0));
             }
             // They have to be near each other too, or they would be shouting.
             if (far > 11 || !together(s)) continue;

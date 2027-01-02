@@ -1243,6 +1243,18 @@ If it's strings he's sent you for, which ones?
 ~
 Three more than him. I'd not mention it, but he'd want it kept straight.
 
+# hold.wat | Wat | the one on the wall
+? !felled.sorrel
+Nobody comes up here. What's up here?
+> You are. | | do:hold.good
+  (still) ...I am. Nobody's ever put it like that.
+> A better view. | | do:hold.bad
+  Of *what?*
+> Nothing. | | do:hold.bad
+  (still) That's what I said. They said stay up there anyway.
+~
+I watch the trees. They've not done anything yet.
+
 # hold.ada | Ada | the washerwoman
 ? !felled.sorrel
 I know that stitching, that's mine. Whose coat is that?

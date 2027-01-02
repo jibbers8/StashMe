@@ -27,6 +27,8 @@ public final class Garrison {
         public int stays = 50;
         /** Where they stand and watch when it is the captain's business and nobody else's. */
         public double asideX, asideZ;
+        /** Somewhere else than in the yard: then it is this mark, and not the captain's seat, that he is counted from, and there he stays. */
+        public String on = MARK;
 
         Soul(String who, String kind, int job, double dx, double dz, double yaw) {
             this.who = who;
@@ -114,6 +116,7 @@ public final class Garrison {
         soul("hobb", bill, stand, 8, 3.6, 180).sharp(.9).aside(13, 5);
         soul("sim", bill, stand, -7.4, -6.4, 180).sharp(.6).walks(70, -7.4, -6.4, 3, -9, 12.4, -4.6, 12.6, 9, 12.4, -4.6, 3, -9).aside(12.4, -4.6);
         soul("ada", bill, stand, -1.6, -10.2, -90).sharp(1.1).aside(-3.4, -12 + 1.8);
+        soul("wat", bow, stand, 0, -1, 90).fights().sharp(1.2).on = "sorrel bow 1";
         soul("davy", bill, Motion.SLEEP, 11, 9.6, 90).sharp(0);
         soul("tam", bill, Motion.SLEEP, 6, -9, 90).sharp(.7).aside(11.4, -8.4);
         soul("jem", bill, Motion.SIT, 11.8, -2.2, 80).sharp(0);

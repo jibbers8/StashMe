@@ -198,7 +198,7 @@ public final class Haunts {
         // And those at home, in the captain's own hold. They are about his seat, wherever that is.
         Camp hold = new Camp(Garrison.CAMP, false);
         for (Garrison.Soul s : Garrison.souls()) {
-            One o = one(s.kind, s.job, s.dx, s.dz).by(Garrison.MARK);
+            One o = one(s.kind, s.job, s.dx, s.dz).by(s.on);
             o.who = s.who;
             o.walks = s.walks;
             hold.all.add(o);

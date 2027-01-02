@@ -10,6 +10,12 @@ hold.coyle | *Word*, Dob. No pay.
 hold.dob   | No boots.
 hold.coyle | (nod) There. That's all it is. One says the one, and the other says the other.
 
+= trees | !felled.sorrel
+hold.dob   | Anything?
+hold.wat   | Trees.
+hold.dob   | Same ones?
+hold.wat   | (still) There's one I'm not sure of.
+
 = supper | !felled.sorrel
 hold.marl  | What is it, then?
 hold.hobb  | It's mutton.
@@ -84,6 +90,7 @@ hold.jem   | (shrug) Count it again. I've nowhere to walk to.
 ! looks | *          | Is that one of ours?
 ! looks | hold.coyle | That's not how we walk.
 ! looks | hold.nell  | Do I know that coat?
+! looks | hold.wat   | Who's that, down there?
 ! looks | hold.hobb  | That one's not had a bowl.
 / He gets up, and comes over.
 ! comes | *          | Oi. You.

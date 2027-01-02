@@ -158,7 +158,7 @@ public class GuiseTest {
             x += ux * Math.min(l, speed / 20);
             z += uz * Math.min(l, speed / 20);
             for (Garrison.Soul s : Garrison.souls()) {
-                if (s.job == com.hoard.engine.cast.Motion.SLEEP) continue;
+                if (s.job == com.hoard.engine.cast.Motion.SLEEP || !s.on.equals(Garrison.MARK)) continue;
                 Guise g = all.get(s);
                 if (g == null) all.put(s, g = new Guise());
                 Guise.Sight w = new Guise.Sight();
