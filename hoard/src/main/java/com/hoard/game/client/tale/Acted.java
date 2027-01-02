@@ -401,6 +401,14 @@ public final class Acted implements Hold.Scene {
         return c;
     }
 
+    /** We stand where we stood when it began, and that may be right before the glass: then it is done without us, unless it is us that it is about. */
+    private void clear(Stage s, Camera c) {
+        Player p = cast.get("me");
+        if (p == null || shot.head.contains("me")) return;
+        double dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), yaw = Math.toRadians(c.yaw);
+        if (d < .9 || d < 3.4 && (-dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d > .8) s.actors.remove(p.actor);
+    }
+
     private static double[] out(double[] w, double fx, double fz, double rx, double rz, double turn, double far, double up) {
         return new double[]{w[0] + (fx * Math.cos(turn) + rx * Math.sin(turn)) * far, w[1] + up, w[2] + (fz * Math.cos(turn) + rz * Math.sin(turn)) * far};
     }
@@ -665,6 +673,7 @@ public final class Acted implements Hold.Scene {
             c.yaw += (float) Math.sin(t * .5) * .4f;
             c.pitch += (float) Math.sin(t * .37) * .28f;
             last = c;
+            clear(s, c);
             // Into it and out of it over our own eyes, unless that would be a flight across the country.
             double far = Math.hypot(c.x - s.x, c.z - s.z);
             float in = before == null && t < end && !part ? Camera.smooth(since / .7f) : 1;
