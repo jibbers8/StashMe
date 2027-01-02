@@ -9,6 +9,7 @@ import com.hoard.engine.land.Places;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Pose;
 import com.hoard.game.Hoard;
+import com.hoard.game.client.tale.Feast;
 import com.hoard.game.client.tale.Ours;
 import com.hoard.game.client.ui.Choices;
 import com.hoard.game.client.ui.Controls;
@@ -958,6 +959,13 @@ public final class Pup implements Eyes.Prop {
             landing = false;
             flown = 0;
             vy = 3;
+            return;
+        }
+        if (age > 1 && Feast.within()) {
+            // It has no manners and knows it: by the door, until they have risen.
+            if (sq(Feast.DOOR_X - x, Feast.DOOR_Z - z) > 2 && walk(Feast.DOOR_X, Feast.DOOR_Z, RUN[age] * .4, w, p)) return;
+            slow();
+            idle(p, d);
             return;
         }
         // Behind us and to one side, never between us and where we are looking.

@@ -92,6 +92,9 @@ public final class Feast implements Eyes.Prop {
         return I.laid && I.water > 0 ? I.y + .3 + HIGH * I.water * I.water : -1;
     }
 
+    /** Out of everybody's way, for whoever has wings and a tail. */
+    public static final double DOOR_X = 424.5, DOOR_Z = 760.5;
+
     /** Whether we are down there with them. */
     public static boolean within() {
         EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
@@ -509,7 +512,7 @@ public final class Feast implements Eyes.Prop {
                 Passing.still(4);
                 Noises.at("feast.turn", x, y + 1, z, 1.4f, 1);
                 says("Not at table.");
-            } else if (age - warned > 32) {
+            } else if (age - warned > 60) {
                 NBTTagCompound t = new NBTTagCompound();
                 t.setString("do", "rude");
                 Wire.toServer("supper", t);
@@ -517,6 +520,13 @@ public final class Feast implements Eyes.Prop {
             }
         }
         drawn = strikes;
+    }
+
+    /** Whether this one is looking at us just now. All of them do it if we have forgotten ourselves, or have said something; and one of them has more cause to than the rest. */
+    static boolean stares(Folk.One o) {
+        if (I.flat > 0 || Ours.TALE.flag("sup.done")) return true;
+        float often = o.who.id.equals("fenn." + Guests.alive(Ours.TALE)) ? 4.1f : 8.3f;
+        return (o.motion.time + (o.motion.seed & 7)) % often < 1.3f;
     }
 
     /** Lord Fenn, from where he sits. */

@@ -245,7 +245,7 @@ public final class Folk implements Eyes.Prop {
             }
             if (comes == 1) run(dt, p.worldObj);
             if (placed && who.does.equals("stroll")) stroll(dt, p.worldObj, t != null || far < 3.4 || motion.act != null);
-            if (who.busy()) live(dt, far);
+            if (who.busy() || does != Motion.STAND || motion.mood != Motion.STAND) live(dt, far);
             float to = home;
             if (with != null && !hushed) to = (float) Math.toDegrees(Math.atan2(x - with.x, with.z - z));
             else if ((t != null || far < (hushed ? 6.5 : 3.4)) && !down()) to = (float) Math.toDegrees(Math.atan2(-dx, dz));
@@ -263,8 +263,11 @@ public final class Folk implements Eyes.Prop {
                 up = speaks.eyes();
                 look = MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw);
             }
-            if (Math.abs(look) > 75) look = speaks != null ? Math.signum(look) * 62 : 0;
-            float down = far < 9 ? (float) -Math.toDegrees(Math.atan2(up - eyes(), Math.max(.6, far))) : 0;
+            // At Lord Fenn's nobody is stared at. One is looked at, now and then, over a spoon.
+            boolean polite = t == null && speaks == null && at("seat fenn") && !Feast.stares(this);
+            if (polite) look = (float) Math.sin(m.time * .37 + m.seed) * 16;
+            if (Math.abs(look) > 75) look = speaks != null || at("seat fenn") ? Math.signum(look) * 62 : 0;
+            float down = polite ? 13 : far < 9 ? (float) -Math.toDegrees(Math.atan2(up - eyes(), Math.max(.6, far))) : 0;
             m.lookYaw += (look - m.lookYaw) * Math.min(1, dt * 5);
             m.lookPitch += (MathHelper.clamp_float(down, -35, 35) - m.lookPitch) * Math.min(1, dt * 5);
             if (m.act != null && (m.actTime += dt) >= m.act.end) {
@@ -419,9 +422,10 @@ public final class Folk implements Eyes.Prop {
                 one.z = one.hz = one.gz = z;
                 one.y = at.y;
                 one.home = one.yaw = s.dx == 0 && s.dz == 0 ? at.yaw : (float) Math.toDegrees(Math.atan2(s.dx, -s.dz));
-                String[] to = o.with.split(" ");
+                String with = stand.with.isEmpty() ? o.with : stand.with;
+                String[] to = with.split(" ");
                 // "sit 0 -2": looking at what is there, counted from the same mark.
-                if (o.with.matches("-?[0-9.]+ -?[0-9.]+")) one.home = one.yaw = (float) Math.toDegrees(Math.atan2(s.dx - Double.parseDouble(to[0]), Double.parseDouble(to[1]) - s.dz));
+                if (with.matches("-?[0-9.]+ -?[0-9.]+")) one.home = one.yaw = (float) Math.toDegrees(Math.atan2(s.dx - Double.parseDouble(to[0]), Double.parseDouble(to[1]) - s.dz));
                 one.placed = false;
                 Places.Place door = by ? Hoard.places().one("door high") : null;
                 if (door != null) {
