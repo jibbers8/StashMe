@@ -1,16 +1,14 @@
 #include light.glsl
-uniform vec3 uOrigin, uCell;
-varying vec3 vAt, vFacing, vOwn;
+varying vec3 vAt, vFacing, vOwn, vHeap;
 varying vec4 vLight;
 uniform float uSunThere; // 0 while the sun is not in the sky
-float scatter(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(.06711056, .00583715)))); }
 void main() {
-    // Right in front of the sun there are none: a hole with a ragged edge, further out and never further in, and nothing blinks as we walk.
-    vec3 cell = floor(vOwn - vFacing * .5 + .001) + .5;
-    vec3 middle = vec3(cell.x * uCell.x + uOrigin.x, uOrigin.y, cell.z * uCell.z + uOrigin.z);
-    float rag = fract(sin(dot(floor(cell.xz / 4.0), vec2(12.9898, 78.233))) * 43758.5453);
-    float gone = smoothstep(-.007, .007, dot(normalize(middle), uSunSeen) - .962 + .02 * rag) * uSunThere;
-    if (scatter(gl_FragCoord.xy) < gone) discard;
+    // Right in front of the sun they melt, a great one from the side that is nearest to it and a small one all at once: nothing is left
+    // of any of them that is not still a cloud, and nothing blinks as we walk.
+    vec3 middle = vec3(vHeap.x, max(vAt.y, 1.0), vHeap.y);
+    float near1 = max(dot(normalize(vAt), uSunSeen), dot(normalize(middle), uSunSeen) * fall(9.0, 4.0, vHeap.z));
+    float there = 1.0 - smoothstep(.905, .974, near1) * uSunThere;
+    if (there < .02) discard;
     vec3 dir = normalize(vAt);
     float d = length(vAt.xz), west = .5 + .5 * dot(normalize(vAt.xz), normalize(uSunSeen.xz));
     float facing = max(0.0, dot(vFacing, uSun));
@@ -27,5 +25,5 @@ void main() {
     vec3 c = mix(vec3(.62, .54, .66), vec3(1.0, .86, .74), clamp(.35 + .6 * vLight.x * (.3 + facing) - .25 * vFacing.y * .5 - .35 * vLight.z * step(vFacing.y, -.5), 0.0, 1.0)) * min(vec3(1.0), uSkyColour * .8 + uSunColour * .7);
 #endif
     float lost = max(1.0 - exp(-d * .00021), smoothstep(1900.0, 3000.0, d));
-    gl_FragColor = vec4(squeeze(mood(mix(c, heaven(vec3(dir.x, max(dir.y, 0.0), dir.z)), lost), vAt)), 1.0);
+    gl_FragColor = vec4(squeeze(mood(mix(c, heaven(vec3(dir.x, max(dir.y, 0.0), dir.z)), lost), vAt)), there);
 }
