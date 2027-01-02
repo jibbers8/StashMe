@@ -1,0 +1,22 @@
+at hearth 2
+cast chair as thing.chair at 2 3.4 facing 9 3.4
+cast queen at 2 3.4 facing 9 3.4
+mood queen chair
+cast a1 as smith at 4.6 6.2 facing queen
+cast a2 as reeve at 3 6.6 facing queen
+cast a3 as townsman/5 at 6.2 5.6 facing queen
+cast a4 as ferryman at 5.6 .4 facing queen
+cast a5 as townswoman/2 at 6.8 1.2 facing queen
+cast kid as child at 4.2 2.7 facing queen
+cast kid2 as child/2 at 4.4 4.3 facing queen
+mood kid sit
+mood kid2 sit
+look queen to kid
+look kid to queen
+look kid2 to queen
+look a1 to queen
+look a2 to queen
+look a4 to queen
+act queen nod
+cam 8.4 3.2 2.1 -> 2 3.4 1.2 fov 38
+go 6.8 3.3 1.9 -> 2 3.4 1.2 within 9

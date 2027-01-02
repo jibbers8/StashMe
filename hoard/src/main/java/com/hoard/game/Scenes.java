@@ -23,9 +23,10 @@ import java.util.Set;
 public final class Scenes {
     private static final class Running {
         final int id;
+        int about;
         final Set<Integer> who = new HashSet<Integer>();
         int left;
-        Runnable then;
+        Runnable now, then;
 
         Running(int id) {
             this.id = id;
@@ -47,6 +48,10 @@ public final class Scenes {
                 if (r.who.remove(p.getEntityId())) Fighter.of(p).settle(30);
             }
         });
+        // Whoever it is about gives the word for everybody.
+        Wire.onServer("now", (p, t) -> {
+            for (Running r : new ArrayList<Running>(ON)) if (r.id == t.getInteger("id") && r.now != null && r.about == p.getEntityId()) r.now.run();
+        });
     }
 
     /** Whether there is one of that name. */
@@ -60,6 +65,11 @@ public final class Scenes {
     }
 
     public static void play(EntityPlayerMP about, String scene, Runnable then) {
+        play(about, scene, null, then);
+    }
+
+    /** With something the country does in the middle of it, each time the scene says "now". It may be begun while somebody is still talking, and waits for that. */
+    public static void play(EntityPlayerMP about, String scene, Runnable now, Runnable then) {
         Scene s;
         try {
             s = Scene.of(scene);
@@ -70,8 +80,10 @@ public final class Scenes {
             return;
         }
         Running r = new Running(++last);
+        r.now = now;
         r.then = then;
-        r.left = (int) (s.long_ * 20) + 60;
+        r.about = about.getEntityId();
+        r.left = (int) (s.long_ * 20) + (now == null ? 60 : 900);
         NBTTagCompound t = new NBTTagCompound();
         t.setInteger("id", r.id);
         t.setString("scene", scene);

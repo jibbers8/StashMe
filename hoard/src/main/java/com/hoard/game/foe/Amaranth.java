@@ -174,7 +174,41 @@ final class Amaranth extends Lord {
     }
 
     @Override
+    boolean shuffles() {
+        return false;
+    }
+
+    /** He has asked to be turned round, and somebody has done it. */
+    private boolean facing;
+
+    @Override
+    void heard(int node) {
+        facing |= act == YIELDED;
+    }
+
+    /** Whether he is being taken to where the wall is open, and has the last of his evening there. */
+    private boolean going;
+
+    @Override
+    void talked(EntityPlayerMP p) {
+        Places.Place at = Hoard.places().one("dial evenhall");
+        if (act != YIELDED || at == null || !com.hoard.game.Scenes.has("amaranth.end")) {
+            super.talked(p);
+            return;
+        }
+        if (going) return;
+        going = true;
+        com.hoard.game.Scenes.play(p, "amaranth.end", () -> {
+            // The two of them are where one has seen them, once it is light again.
+            me.setLocationAndAngles(at.x - 7, at.y, at.z - 14.5, 102, 0);
+            p.playerNetServerHandler.setPlayerLocation(at.x - 6.2, at.y, at.z - 12.9, 102, 0);
+        }, () -> super.talked(p));
+    }
+
+    @Override
     void tick() {
+        Places.Place west = facing && act >= YIELDED ? Hoard.places().one("door west") : null;
+        if (west != null && !me.acting()) me.turn(me.yawTo(west.x, west.z), 55);
         sitsOn("chair amaranth");
         if (!set && me.ticksExisted > 2 && act == SEAT) sets();
         if (act >= 1 && act < 3) {

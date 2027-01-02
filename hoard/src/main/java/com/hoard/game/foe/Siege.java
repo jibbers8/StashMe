@@ -560,7 +560,10 @@ public final class Siege {
             String kind = all[i][k];
             if (stage == Stage.HALL) {
                 // On the threshold, with their backs to the hall. Somebody in there has let them by.
-                add(kind, d.x - 7 - k / 3 * 2, d.y, d.z + (k % 3 - 1) * 1.7, -90, false);
+                EntityFoe g = add(kind, d.x - 7 - k / 3 * 2, d.y, d.z + (k % 3 - 1) * 1.7, -90, false);
+                // And there they stay, and mind the door. Whoever has got by them has somebody else to see.
+                g.home(d.x + 1, d.y, d.z + (k % 3 - 1) * 1.7, -90);
+                g.field = 12;
                 continue;
             }
             boolean shoots = Foe.of(kind).way == Foe.Way.RANGED;
@@ -583,10 +586,13 @@ public final class Siege {
     }
 
     private void inside(List<EntityPlayerMP> us) {
-        if (!theirs.isEmpty()) return;
         // What is left is between her and us: see whoever sits at the mark "seat orla".
-        boolean done = !Foe.known("orla");
-        for (EntityPlayerMP p : us) done |= Story.of(p).tale.flag("felled.orla");
+        boolean done = !Foe.known("orla"), hers = false;
+        for (EntityPlayerMP p : us) hers |= Story.of(p).tale.flag("felled.orla");
+        // Nobody holds a door for her after that.
+        if (hers) for (EntityFoe f : new ArrayList<EntityFoe>(theirs)) if (f.health() > 0) f.take(falls(f, null));
+        done |= hers;
+        if (!theirs.isEmpty()) return;
         if (done && ++over > 60) finish();
     }
 }

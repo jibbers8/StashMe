@@ -17,7 +17,7 @@
 @ council 5 | coat=5 | sit
 @ council 5 | siege=1 | sit
 @ door keep 0 -4 | siege>1 siege<6
-@ throne 2 -3 | sun=8
+@ throne 2 -1.8 | sun=8
 @ throne -1 0 | dawn crown.maud | sit
 @ council 5 | dawn crown.none | sit
 @ hearth 3 4 0
@@ -43,12 +43,12 @@ Thank you, Ambrose. Now we have all heard it.
 [townswoman 3] Leave it, ma'am. I taught Osric to hold a sword. Nothing in that wood will give him back.
 (still) Child. What is it that you are holding?
 > It's getting warmer.
-  (point) Then for pity's sake put it in the fire. That is what it is for.
+  (point) Then for pity's sake put it in with the candles. They are all the fire I have.
 > Sir Osric said not to touch it.
-  (point) Sir Osric was told to say that. Put it in the fire, child. That is what it is for.
+  (point) Sir Osric was told to say that. Put it in with the candles, child. They are all the fire I have.
 ! step:road=7
 ? road=7
-(point) The fire, child. It will not mind an egg.
+(point) In with the candles, child. They will not mind an egg.
 ? road=8
 (glad) Well. I have not seen anybody *begin* in eleven years.
 [pell] There is a law about this, Your Majesty. Whoever a dragon wakes for...
@@ -98,7 +98,7 @@ So both of them knew him. Ask what they knew. That ring and that token will get 
 ! give:point.3 finish:fire
 ? fire=8 done:dead
 (glad) The kettle went. In the kitchen, by itself. Then somebody else's, down the hill.
-And then the whole town was *whistling*. I had four thousand candles, and I have put them all *out*.
+And then the whole town was *whistling*. I have had candles in that grate for eleven years. I have put them *out*.
 > Lord Marrow's dead, ma'am.
   (still) He held a door until they were all out. I heard. I could have knelt to a man like that. I never said so.
 > He said Ambrose was on the cliffs, that day.
@@ -108,7 +108,7 @@ And then the whole town was *whistling*. I had four thousand candles, and I have
 (still) Sit down a moment, when you can. I have something to tell this table, and I have put it off.
 ? fire=8
 (glad) The kettle went. In the kitchen, by itself. Then somebody else's, down the hill.
-And then the whole town was *whistling*. I had four thousand candles, and I have put them all *out*.
+And then the whole town was *whistling*. I have had candles in that grate for eleven years. I have put them *out*.
 > Lord Marrow's dead, ma'am.
   (still) He held a door until they were all out. I heard. I could have knelt to a man like that. I never said so.
 > He said Ambrose was on the cliffs, that day.
@@ -393,7 +393,7 @@ I am aware that people stop talking when I come in. It saves a good deal of time
 @ council 3 | road | sit
 @ council 3 | coat=5 | sit
 @ council 3 | siege=1 | sit
-@ hearth 3 -3 3 | siege>1 siege<6
+@ hearth 3 -3 0.6 | siege>1 siege<6
 @ person tull
 ? road=9 felled.sorrel
 (wave) Ambrose Tull. Wizard. I had a speech, about being careful of Captain Sorrel.
@@ -410,7 +410,7 @@ There are four others, grown, and each of them lay down on something. The fire. 
 And where somebody can get anything out of a dragon, there is a lord sitting on it. You will meet them.
 > Who took the sun?
   (still) Vesper. It was... that was a monster. That is what's written down. I wrote it down.
-> Why did somebody want Sir Osric late?
+> Why did somebody want Sir Osric stopped?
   (still) I don't know. I do wish I didn't know. I mean that I don't.
 (point) Captain Sorrel will have had it from somebody. He's in the Rustwood, past the goblins' caravan.
 But you can't go among crossbows with only a bit of iron. There's a ring of stones on the wood road.
@@ -643,7 +643,7 @@ Osric never cleaned that. I can tell from here.
 ! do:shop.smith
 
 # runa | Runa Marrow | Lord Marrow's daughter
-@ hearth 3 -4 2 | siege=1
+@ hearth 3 -4 0.4 | siege=1
 @ person runa | siege<2 !down.kiln
 @ person runa | siege<2 freed.kiln
 @ person runa | done:siege
@@ -765,7 +765,7 @@ No beast thought of this, you know. My shepherds saw her wizard on the west clif
 
 # lord.kiln | Runa Marrow | Runa
 @ lair kiln | down.kiln !freed.kiln
-? down.kiln !freed.kiln
+? down.kiln !judged.kiln !freed.kiln
 (still) Wait. Don't. (still) Look at him.
 He's stopped pulling. He's looking at the door.
 (still) My father's dead of him. I'm not going to tell you that he isn't.
@@ -1148,7 +1148,7 @@ One wagon, on the Downs road, to be late. Nobody hurt. It was most particular ab
   No name to it. A plain hand. No loops. Somebody taught to write by a soldier.
 > Late? Not stopped?
   Late. That was the word. In a plain hand, with no loops. Somebody taught to write by a soldier.
-There's a box under that chair. An eel ring, and a hammer token. Two lords let me through. They'll let you.
+There's a box by my bed, back there. An eel ring, and a hammer token. Two lords let me through. They'll let you.
 (still) So. It's her law you've got in your hand there, and it says rope.
 They're listening, the whole sixty of them. What's it to be?
 > The Queen's rope. | | +sorrel.hanged do:felled.sorrel
@@ -1383,9 +1383,9 @@ You couldn't go and see? It's the house with the lamp lit. It's a bit under the 
 I've not got it. His lordship sent for it. Two men, very civil, wet to the knees. It's on his wall.
 (still) He had my sister's boy up, once. For an evening. He was just the same. (still) He was just *exactly* the same.
 > Where is he?
-  (point) West, under the drowned village. There's a lamp in a window. You go down. You can breathe. He sees to that.
+  (point) North, under the drowned village. There's a lamp in a window. You go down. You can breathe. He sees to that.
 > Will he give it to me?
-  (shrug) He'll offer you anything else first. West, under the drowned village. Lamp in a window. You go down.
+  (shrug) He'll offer you anything else first. North, under the drowned village. Lamp in a window. You go down.
 And when you play it, she'll come. Watch the water. It goes flat just before. Get off the flat bit.
 ! step:dead=4
 ? dead=7
@@ -1412,7 +1412,7 @@ This came up with one of the old ones. It never rusts, and it never dries. Go on
   Every blessed evening. Gets up, goes home, comes back wet. He wants to know if he left the *stove* on.
 > Can't you keep him in?
   I've tried stones. He says *excuse me* to them. He wants to know if he left the stove on, is all.
-(sigh) If somebody would just go and look. The drowned village, east of here. Lamp in the window.
+(sigh) If somebody would just go and look. The drowned village, north of here. Lamp in the window.
 ! begin:stove
 ~ dawn
 (glad) Carrots. I put them in, and nobody's got out.
@@ -1502,9 +1502,31 @@ Somebody will have to go up and tell the lady on the bank. (still) It should not
   (still) Annis. She will talk about the fence. Let her.
 ! do:felled.fenn
 
+# annis | Annis | the lady on the bank
+@ door fenn 6.1 -4 | dead>3 !felled.fenn
+@ door fenn 6.1 -4 | felled.fenn | work
+? once felled.fenn
+(still) You've come up dry. He always did see to that, for a guest. (still) Is he going to be long?
+> He won't be coming up, ma'am.
+  (still) No. (still) No. He said that he'd just see to the water.
+> I'm sorry. I was with him.
+  (still) Then he had somebody to talk to. He'd have liked that. He said that he'd just see to the water.
+(work) That post wants to go in deeper. He was going to do it on the Sunday.
+> Shall I hold it?
+  (glad) Would you? Low down. And mind your thumbs.
+> Who'll mend the fence now?
+  (still) Well, I've got the mallet. (still) You could hold the post. Low down. Mind your thumbs.
+! do:annis
+? dead>3 !felled.fenn
+(work) If you see my husband down there, tell him that his dinner's on. He only went to see to the water.
+~ felled.fenn
+(still) It leans. (still) No, leave it. I like to see which bit was you.
+~
+(work) It was a good fence. Then it was under a lake.
+
 # fenn.aunt | Lady Ottoline | the lady with the fan
 @ seat fenn -5.5 -1.75 | sup.set !met.fenn !freed.dirge | table -4.5 3.5
-@ hearth 3 3.2 4 | sup.is.aunt sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.aunt sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.aunt sup.friend siege>1 siege<6
 (nod) I opened the wheel, and walked out by the kitchen. Nobody stopped me. One carries a tray.
 ? sup.is.aunt sup.friend !sup.done
@@ -1547,7 +1569,7 @@ He's waiting for you, dear. Shoulders.
 
 # fenn.bride | Miss Loveday Marsh | the one in white
 @ seat fenn 2.5 -1.75 | sup.set !met.fenn !freed.dirge | table 2 3.5
-@ hearth 3 3.2 4 | sup.is.bride sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.bride sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.bride sup.friend siege>1 siege<6
 (still) I left the veil on his chair. I came out through the sluice, and it was *raining*. I'd forgotten about rain.
 ? sup.is.bride sup.friend !sup.done
@@ -1590,7 +1612,7 @@ Have you been shown to him yet? You have to be shown to him. I was. It was *love
 
 # fenn.captain | Captain Wade | the Captain
 @ seat fenn -1.5 1.75 | sup.set !met.fenn !freed.dirge | table -1.2 -3.5
-@ hearth 3 3.2 4 | sup.is.captain sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.captain sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.captain sup.friend siege>1 siege<6
 (nod) Got the sluice open, and went out with the water. My lot are still in his queue. So I'm stood here, for now.
 ? sup.is.captain sup.friend !sup.done
@@ -1633,7 +1655,7 @@ He's ready for you. Mind his left.
 
 # fenn.fiddler | Jem Tarry | the fiddler
 @ seat fenn 6.6 0 | sup.set !met.fenn !freed.dirge | table -4 0
-@ hearth 3 3.2 4 | sup.is.fiddler sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.fiddler sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.fiddler sup.friend siege>1 siege<6
 (glad) I went out with the water, and the fiddle on my head. (still) Shall I play something? There's *echo* on this hill.
 ? sup.is.fiddler sup.friend !sup.done
@@ -1676,7 +1698,7 @@ He's ready for you. Mind his left.
 
 # fenn.pedlar | Mother Corrie | the pedlar
 @ seat fenn 2.5 1.75 | sup.set !met.fenn !freed.dirge | table 2 -3.5
-@ hearth 3 3.2 4 | sup.is.pedlar sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.pedlar sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.pedlar sup.friend siege>1 siege<6
 (glad) Out by the sluice with nineteen spoons. I rattled like a *cart*. He never looked up. Good of you, that was.
 ? sup.is.pedlar sup.friend !sup.done
@@ -1719,7 +1741,7 @@ See him up the end first, my duck. Then come back. I've *lovely* spoons.
 
 # fenn.steward | Mr. Purslow | the steward
 @ seat fenn -5.5 1.75 | sup.set !met.fenn !freed.dirge | table -4.5 -3.5
-@ hearth 3 3.2 4 | sup.is.steward sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.steward sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.steward sup.friend siege>1 siege<6
 (nod) I locked up after myself. I left the sluice open, and the key on the hook. Nine years, and I *gave notice*.
 ? sup.is.steward sup.friend !sup.done
@@ -1762,7 +1784,7 @@ His lordship will see you now. Do wipe your feet.
 
 # fenn.tides | Doctor Hobday | the Doctor
 @ seat fenn -1.5 -1.75 | sup.set !met.fenn !freed.dirge | table -1.2 3.5
-@ hearth 3 3.2 4 | sup.is.tides sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
+@ hearth 3 3.2 0.6 | sup.is.tides sup.friend !sup.right !sup.rude felled.fenn siege>1 siege<6
 ? sup.is.tides sup.friend siege>1 siege<6
 (glad) Two hours to first light, and I am *sure* of it. I've had Fenn's sluice open since supper. Did you see it run?
 ? sup.is.tides sup.friend !sup.done
@@ -1803,6 +1825,8 @@ I make it about a minute until he gets up. Do check.
 
 # hester | Dame Hester Vaile | Dame Hester
 @ person hester | dead.sworn siege<2
+@ throne 4 3 | dead.sworn down.orla siege>1
+* stand 15 0
 ? siege=1
 (still) Forty on the wall. I have told them where to stand. They went to the same places.
 ~
@@ -1918,7 +1942,7 @@ D'you see my light? Up there? (sorry) No. Nobody can. It's a lighthouse, pointed
 > Your knees. | | begin:lamp
   (laugh) I'm not even going to say it. Down the cliff, and hold on.
 ? lamp=2 dawn
-(laugh) Oil! Now he brings it! Nell, look, he's brought the *oil*!
+(laugh) Oil! *Now* it comes! Nell, look! The *oil*!
 ! take:item.oil give:charm.hourglass give:point.1 finish:lamp
 ? lamp=2
 (glad) That's it! That's the stuff! It'll do us... well. It'll do us this evening.
@@ -1993,7 +2017,7 @@ He never was any good at being hurt.
 (still) Coll told me I didn't miss much. (still) Do you know, I think I'll go and see.
 ! do:felled.orla
 
-# lord.amaranth | Amaranth | the man at the window
+# lord.amaranth | Amaranth | the Prince
 ? !met.amaranth
 (still) You are out of breath. There is no hurry here. It is the one thing that I have to give anybody.
 (still) Is my mother well?
@@ -2050,7 +2074,7 @@ Listen. Here it comes. Here it comes... (sigh) Oh. *Nearly*.
 He sits on that step and hears me get it wrong. He's never once said.
 
 # guest child | Perrin | the boy by the post
-@ post evenhall | !freed.vesper
+@ post evenhall 0 -2.6 | !freed.vesper
 ? once !felled.amaranth
 (wave) Am I taller? Look at the notch. Look! Am I?
 > A bit, I think.
@@ -2069,7 +2093,7 @@ It's a good post. I've worn a place in it, with my head.
 * sit 0 -2
 
 # guest 2 | |
-@ post evenhall 2 -1 | !freed.vesper
+@ post evenhall 2 -2.6 | !freed.vesper
 * stand
 
 # guest 3 | |
@@ -2196,6 +2220,9 @@ I turned them out on the bank. They didn't know what it was. Then they *did*.
 There's a giant on the Downs, cut in the chalk. He's been looking at my horses for eleven *years*.
 ~
 Hay's eleven years old. They look at me like I did it.
+
+# horse
+@ person groom 4 -4.6 | freed.hawthorn | eat
 
 # townswoman 3 | Dame Orla | the old knight
 @ council 2 | road | sit
@@ -2333,7 +2360,7 @@ I bake on the candle. It's a bun a day. We take turns.
 @ person guard 2
 
 # townsman 3/3 | |
-@ person guard 3
+@ person guard 3 0 -3.2 | | stand 0 -12
 
 # townsman 3/4 | |
 @ person guard 4
@@ -2393,11 +2420,11 @@ I bake on the candle. It's a bun a day. We take turns.
 * stroll
 
 # townswoman 27 | |
-@ kiln folk 13
+@ kiln folk 13 | felled.hald
 * stand
 
 # townsman 26 | |
-@ kiln folk 14
+@ kiln folk 14 | felled.hald
 * stand
 
 # townsman 27 | |

@@ -581,6 +581,7 @@ public class StoryTest {
             for (String[] a : l) {
                 org.junit.Assert.assertTrue(a[0] + " twice", names.add(a[0]));
                 org.junit.Assert.assertTrue(a[1], com.hoard.engine.glass.Letters.PLAIN.wrap(a[1], 280).size() < 3);
+                org.junit.Assert.assertTrue(a[0] + " is not to be seen", com.hoard.rpg.story.Scene.of(a[2]).steps.size() > 2);
             }
             org.junit.Assert.assertTrue(l.size() > 14);
         }

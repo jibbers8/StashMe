@@ -63,6 +63,19 @@ public class HauntsTest {
         assertTrue(wrong.size() + " have nowhere to stand: " + wrong, wrong.isEmpty());
     }
 
+    /** Whoever is put into a wall is lifted until there is room, and that is on the roof. */
+    @Test
+    public void nobodyStandsInAWall() {
+        for (People.Person p : People.all()) for (People.Stand s : p.stands) {
+            Places.Place m = places.one(s.spot.mark);
+            if (m == null) continue;
+            int x = (int) Math.floor(m.x + s.spot.dx), y = (int) Math.floor(m.y + .01), z = (int) Math.floor(m.z + s.spot.dz);
+            if (top(x, y, z) > 15 || top(x, y + 1, z) > 0) wrong.add(p.id + " at " + s.spot.mark + " " + s.spot.dx + " " + s.spot.dz + ": in a wall");
+            else if (top(x, y, z) == 0 && top(x, y - 1, z) == 0 && top(x, y - 2, z) == 0) wrong.add(p.id + " at " + s.spot.mark + " " + s.spot.dx + " " + s.spot.dz + ": on nothing");
+        }
+        assertTrue(wrong.toString(), wrong.isEmpty());
+    }
+
     /** What has no name is back whenever we have rested. Wherever it lives on a stage, or walks over it, nothing is ever played there. */
     @Test
     public void everyStageIsFree() {

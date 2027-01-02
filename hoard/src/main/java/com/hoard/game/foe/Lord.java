@@ -139,6 +139,10 @@ abstract class Lord extends Mind {
         tells("wakes");
     }
 
+    /** Somebody has heard this line of his, and wants the next. */
+    void heard(int node) {
+    }
+
     /** Somebody has heard him out. */
     void talked(EntityPlayerMP p) {
         if (act == SEAT) rise(p);

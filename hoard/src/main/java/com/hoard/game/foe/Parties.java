@@ -589,6 +589,27 @@ public final class Parties {
         Wire.to(p, "quarrel", t);
     }
 
+    /** Whoever falls lets go of what was not his, and if those it came from are still about, it is back on their cart. */
+    public static void fell(EntityPlayerMP p) {
+        if (I == null) return;
+        String had = haul(p);
+        if (had.isEmpty()) return;
+        I.haul(p, "", false, false);
+        Party near = null;
+        double best = 68, a[] = new double[4];
+        for (Party it : I.q.parties) {
+            if (!it.errand.cart || !it.load.isEmpty()) continue;
+            it.spot(I.at(it), 0, 0, a);
+            double far = Math.hypot(a[0] - p.posX, a[2] - p.posZ);
+            if (far < best) {
+                best = far;
+                near = it;
+            }
+        }
+        if (near != null) near.load = had;
+        I.tell(null);
+    }
+
     private void take(EntityPlayerMP p, Party it) {
         if (it == null || it.load.isEmpty() || !it.errand.cart) return;
         double[] a = new double[4];

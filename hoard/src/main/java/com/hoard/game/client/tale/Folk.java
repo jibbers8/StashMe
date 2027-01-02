@@ -338,6 +338,7 @@ public final class Folk implements Eyes.Prop {
         Muster.register();
         Feast.register();
         Ridge.register();
+        Grates.register();
         Yard.register();
         Eyes.PROPS.add(f);
         Glass.TELLERS.add(new Tells());
@@ -663,7 +664,7 @@ public final class Folk implements Eyes.Prop {
         }
         push(p);
         Feast.tick(p);
-        if (Yard.tick(p, pressed, !beset(p)) || lord(p, pressed) || Muster.asks(p, pressed)) return;
+        if (Yard.tick(p, pressed, !beset(p)) || Muster.asks(p, pressed) || lord(p, pressed)) return;
         if (beset(p)) {
             Lessons.tick(p);
             return;
@@ -673,7 +674,7 @@ public final class Folk implements Eyes.Prop {
         com.hoard.rpg.story.Quests.Quest q = Ours.TALE.now();
         String wanted = q == null ? "" : q.step(Ours.TALE.step(q.id)).where;
         for (One o : HERE) {
-            if (o.who.busy()) continue;
+            if (o.who.busy() || o.who.id.startsWith("lord.") && o.who.news(Ours.TALE) == null) continue;
             // Across the table in the council one is heard from the other end of it.
             double s = score(p, o.x, o.y, o.z, lx, lz, o.at("council") ? 7.5 : 3.4) - (wanted.startsWith("who:") && ("," + wanted.substring(4) + ",").contains("," + o.who.id + ",")
                     // Of several it is the one who has not had his yet.
@@ -709,7 +710,7 @@ public final class Folk implements Eyes.Prop {
             near = null;
             if (!touch.thing.open.holds(Ours.TALE)) Glass.hint("It will keep, until they are gone");
             else {
-                Glass.hint("{key.hoard.talk}  " + (touch.thing.id.equals("hearth.3") && Ours.TALE.step("road") == 7 ? "Put the egg in the fire" : touch.thing.words));
+                Glass.hint("{key.hoard.talk}  " + (touch.thing.id.equals("hearth.3") && Ours.TALE.step("road") == 7 ? "Put the egg in with the candles" : touch.thing.words));
                 if (pressed) touch(p, touch);
             }
         } else if (near != null) {

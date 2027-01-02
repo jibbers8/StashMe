@@ -92,12 +92,12 @@ public final class Scene {
 
     /** What there is, and how many words each needs at the least. */
     private static final Map<String, Integer> VERBS = new HashMap<String, Integer>();
-    private static final Set<String> LITTLE = new HashSet<String>(Arrays.asList("at", "as", "to", "->", "facing", "fov", "vol", "pitch", "for", "much", "reach", "colour"));
+    private static final Set<String> LITTLE = new HashSet<String>(Arrays.asList("at", "as", "to", "->", "facing", "fov", "vol", "pitch", "for", "within", "much", "reach", "colour"));
     public static final List<String> SHOTS = Arrays.asList("face", "full", "low", "over", "two", "wide");
 
     static {
-        Object[] v = {"at", 0, "shot", 2, "cam", 0, "go", 0, "own", 0, "cast", 1, "gone", 1, "hide", 1, "walk", 1, "turn", 1, "look", 1, "act", 2, "mood", 2, "dark", 1, "flames", 1, "lamp", 0, "unlit", 1,
-                "silence", 1, "music", 1, "sound", 1, "say", 1, "title", 0, "word", 0, "shake", 1, "wait", 1, "leave", 0, "grey", 1};
+        Object[] v = {"at", 0, "shot", 2, "cam", 0, "go", 0, "own", 0, "cast", 1, "gone", 1, "hide", 1, "walk", 1, "turn", 1, "look", 1, "act", 2, "mood", 2, "body", 3, "dark", 1, "flames", 1, "lamp", 0, "unlit", 1,
+                "silence", 1, "music", 1, "sound", 1, "say", 1, "title", 0, "word", 0, "shake", 1, "wait", 1, "leave", 0, "grey", 1, "now", 0};
         for (int i = 0; i < v.length; i += 2) VERBS.put((String) v[i], (Integer) v[i + 1]);
     }
 
@@ -127,8 +127,10 @@ public final class Scene {
     public static synchronized Scene of(String s) {
         Scene c = BY.get(s);
         if (c == null) {
-            boolean named = s.matches("[a-z0-9.]+");
-            BY.put(s, c = new Scene(named ? s : "", named ? cut(String.join("\n", Texts.read("scenes/" + s))) : cut(s)));
+            boolean named = s.matches("[a-z0-9]+(\\.[a-z0-9]+)+( [a-z0-9.]+)?|[a-z0-9]+");
+            String[] w = s.split(" ");
+            // "after.guest fenn.aunt": the same scene for several people, who are "somebody" in it.
+            BY.put(s, c = new Scene(named ? s : "", cut(!named ? s : w.length < 2 ? String.join("\n", Texts.read("scenes/" + s)) : String.join("\n", Texts.read("scenes/" + w[0])).replace("somebody", w[1]))));
         }
         return c;
     }
@@ -171,7 +173,7 @@ public final class Scene {
             // Whatever is wrong with it is to be found now, and not when somebody stands before a lord.
             if (s.verb.equals("cam") || s.verb.equals("go")) new Where(s.head);
             for (String k : new String[]{"at", "to", "facing"}) if (s.has(k)) s.where(k);
-            for (String k : new String[]{"fov", "vol", "pitch", "for", "much", "reach"}) if (s.has(k)) Float.parseFloat(s.with.get(k).get(0));
+            for (String k : new String[]{"fov", "vol", "pitch", "for", "within", "much", "reach"}) if (s.has(k)) Float.parseFloat(s.with.get(k).get(0));
             if (s.has("colour")) Integer.parseInt(s.after("colour", ""), 16);
             if (Arrays.asList("dark", "flames", "silence", "shake", "wait", "grey").contains(s.verb)) Float.parseFloat(s.word(0));
         } catch (RuntimeException e) {

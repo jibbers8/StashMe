@@ -3,7 +3,7 @@
 uniform sampler2DArray uTiles;
 uniform vec3 uSpring, uEye;
 uniform sampler2D uCountry;
-uniform float uTurned, uFires, uHush;
+uniform float uTurned, uFires, uHush, uEmbers;
 uniform float uThere, uTime;
 uniform float uUnder;
 uniform vec4 uWindow, uPanes; // one window that somebody has lit: its middle, from the eye, and how bright; half its size and the tile of lit glass
@@ -80,10 +80,13 @@ void main() {
 #ifndef DEPTH
     // Nothing burns in the cold north until it may.
     float burn = mix(uFires, 1.0, smoothstep(.1, .4, texture2D(uCountry, ground.xz / 1024.0).a));
+    // A hearth anywhere else is light enough with its candles, but there is nothing in it but ash.
+    bool ash = abs(vLayer.x - uEmbers) < .5 && length(ground.xz - vec2(565.0, 112.0)) > 78.0;
     // Where a face only just touches a pixel these run past their ends.
     vec4 share = clamp(vLight, 0.0, 1.0);
     vec3 lampLight = max(vGlow, 0.0) * burn, tint = paint(c.rgb), n = vFacing, light;
     bool loose = dot(n, n) < .1;
+    if (ash) tint = mix(vec3(dot(tint, vec3(.2, .4, .1))) * vec3(.95, .9, .88) + .012, tint, uFires);
     // Plants have no side of their own: they are lit from above and from where the sun is.
     n = loose ? normalize(vec3(0.0, .7, 0.0) + uSun) : normalize(n);
     if (vKind < 1.5 && (loose || n.y > .5)) {
@@ -155,7 +158,7 @@ void main() {
     }
     if (share.w * burn > 0.01) {
         // What gives light shines by itself where its tile is bright.
-        float own = smoothstep(.3, .8, max(c.r, max(c.g, c.b))) * min(1.0, share.w * 1.4) * burn;
+        float own = smoothstep(.3, .8, max(c.r, max(c.g, c.b))) * min(1.0, share.w * 1.4) * (ash ? uFires : burn);
         tint *= mix(vec3(1.0), vec3(.035, .075, .28), uHush);
 #ifdef RICH
         col = mix(col, tint * (1.5 + 3.0 * share.w), own);
