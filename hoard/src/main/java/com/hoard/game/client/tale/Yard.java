@@ -91,6 +91,13 @@ public final class Yard implements Eyes.Prop {
         return Mine.KIT.armour.equals("coat") && !blown;
     }
 
+    /** Near the captain's hold, as one of them, with nobody any the wiser: then whatever belongs to us keeps out of sight. */
+    public static boolean hushed() {
+        EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
+        Places.Place at = Hoard.places().one(Garrison.MARK);
+        return p != null && at != null && passes() && !aside && !Ours.TALE.flag("felled.sorrel") && Math.hypot(p.posX - at.x, p.posZ - at.z) < 40;
+    }
+
     /** What we have in our arms, or the last thing we had, and how much of it is to be seen. */
     public static String load() {
         return shown;
@@ -201,7 +208,7 @@ public final class Yard implements Eyes.Prop {
         Folk.One j = of("hold.jem");
         if (!jem && j != null && passes() && p.getDistance(j.x, j.y, j.z) < 4.5 && !Mutter.busy()) {
             jem = true;
-            Mutter.say(j, Evening.barks("coat", "hold.jem").get(0), false);
+            Mutter.say(j, Evening.barks(Ours.stage == 1 ? "pocket" : "coat", "hold.jem").get(0), false);
             return;
         }
         if (aside || asks >= 0) {
@@ -277,18 +284,23 @@ public final class Yard implements Eyes.Prop {
                 x = davy.x;
                 z = davy.z;
             }
-            double s = Folk.score(p, x, at.y, z, lx, lz, 2.5);
+            double s = Folk.score(p, x, at.y, z, lx, lz, load.isEmpty() ? 2.5 : 3);
             if (s < best) {
                 best = s;
                 what = e;
             }
         }
+        boolean back = false;
+        if (what == null && !load.isEmpty()) for (Garrison.Errand e : Garrison.errands()) if (e.load.equals(load) && Folk.score(p, at.x + e.fromX, at.y, at.z + e.fromZ, lx, lz, 2.5) < 9) {
+            what = e;
+            back = true;
+        }
         if (what == null) return false;
-        Glass.hint("{key.hoard.talk}  " + (load.isEmpty() ? what.takes : what.gives));
+        Glass.hint("{key.hoard.talk}  " + (back ? "Put it back" : load.isEmpty() ? what.takes : what.gives));
         if (!pressed) return true;
         p.swingItem();
         NBTTagCompound t = new NBTTagCompound();
-        t.setString("do", load.isEmpty() ? "take" : "give");
+        t.setString("do", back ? "back" : load.isEmpty() ? "take" : "give");
         t.setString("id", what.id);
         Wire.toServer("hold", t);
         return true;

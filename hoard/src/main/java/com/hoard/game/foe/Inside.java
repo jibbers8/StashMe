@@ -234,6 +234,9 @@ public final class Inside {
             else g.load = e.load;
             caught(p, e.taken);
             Foes.noise(p.worldObj, e.load.equals("water") ? "splash" : "cloth", p.posX, p.posY + .8, p.posZ, .5f, 1.1f);
+        } else if (what.equals("back")) {
+            if (!g.load.isEmpty()) Foes.noise(p.worldObj, g.load.equals("water") ? "splash" : "land", p.posX, p.posY + .3, p.posZ, .5f, 1);
+            g.load = "";
         } else if (what.equals("give") && !e.load.isEmpty() && g.load.equals(e.load)) {
             double[] to = to(e);
             if (Math.hypot(p.posX - to[0], p.posZ - to[1]) > 4) return;

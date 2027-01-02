@@ -110,6 +110,7 @@ hold.jem   | (shrug) Count it again. I've nowhere to walk to.
 ! out   | hold.ada   | That's nobody's washing *I* do!
 / Jem knows his own coat.
 ! coat  | hold.jem   | (still) Suits you, that. Mind the left pocket. There's a hole.
+! pocket | hold.jem  | (still) Suits you, that. (still) Your left pocket's *breathing*.
 ! knows | hold.jem   | Leave off, that's only Sim's cousin.
 / Somebody has been covered up.
 ! warm  | hold.davy  | (still) ...Thanks, Jem.
