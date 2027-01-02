@@ -90,6 +90,11 @@ public final class Acted implements Hold.Scene {
 
     private static void begin(String scene, int id) {
         Hold.Scene was = Hold.now();
+        // Whoever is saying something is let finish.
+        if (was instanceof Talk && ((Talk) was).going()) {
+            Ours.then(() -> begin(scene, id));
+            return;
+        }
         if (was instanceof Acted) ((Acted) was).done();
         if (Show.now() != null) Show.open(null);
         try {
@@ -105,6 +110,14 @@ public final class Acted implements Hold.Scene {
         NBTTagCompound n = new NBTTagCompound();
         n.setInteger("id", id);
         Wire.toServer("seen", n);
+    }
+
+    /** It has come to what it is about, and the country may do its part of it. */
+    private void tell(String what) {
+        if (id == 0) return;
+        NBTTagCompound n = new NBTTagCompound();
+        n.setInteger("id", id);
+        Wire.toServer(what, n);
     }
 
     // ---- those who are in it
@@ -557,6 +570,9 @@ public final class Acted implements Hold.Scene {
                     Music.only(w.equals("none") ? null : w);
                     music = !w.equals("none");
                 }
+                break;
+            case "now":
+                tell("now");
                 break;
             case "sound": {
                 if (hurried) break;

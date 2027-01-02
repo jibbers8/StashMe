@@ -296,11 +296,20 @@ final class Kiln extends Wyrm {
         since = 0;
         // It is done while one looks on; whoever would not look can still do it himself.
         EntityPlayerMP p = winner();
-        if (p != null) com.hoard.game.Scenes.play(p, loose ? "kiln.pins" : "kiln.end");
+        if (p == null) return;
+        shown = true;
+        com.hoard.game.Scenes.play(p, loose ? "kiln.pins" : "kiln.end", () -> {
+            if (due > 0) strikes();
+        }, () -> {
+            shown = false;
+            since = 0;
+        });
     }
 
     /** Blows that are still wanted, ticks since the last of them, and how long it has been over since. */
     private int due, since, ended;
+    /** While the scene is on it is the scene that says when. */
+    private boolean shown;
 
     @Override
     boolean tapped(Blow b) {
@@ -367,7 +376,7 @@ final class Kiln extends Wyrm {
         }
         if (due > 0) {
             if (me.act == null || !me.act.name.equals("down")) me.begin("down");
-            if (since > (loose ? due == 2 ? 52 : 40 : 96)) strikes();
+            if (!shown && since > 30) strikes();
             settle();
             return;
         }

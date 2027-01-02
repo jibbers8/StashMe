@@ -33,6 +33,7 @@ A place is `[who] [ahead] [right] [up]`, in blocks. `who` is a person's id from 
 | `word "Spring" "It had been under a dragon"` | large words in the middle |
 | `silence 5` | music and air hold their breath: say it first, before the face |
 | `music lord.hald` `music dead` `music none` | a lord's goes on into the fight; others end with the scene |
+| `now` | the country does its part of it at this moment: whatever was given to `Scenes.play` for that |
 | `sound clang at hald vol 1 pitch .9` | without `at`, in our ears |
 | `dark 1 for 1` `dark 0 for 2` `grey .6` | the light goes, and comes back |
 | `flames .2 for 1.5` | every flame in the land lies low: 1 is as always |
