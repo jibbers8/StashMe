@@ -1,6 +1,9 @@
 package com.hoard.game.hero;
 
+import com.hoard.engine.land.Places;
+import com.hoard.game.Hoard;
 import com.hoard.game.coop.Near;
+import com.hoard.game.fight.Fighter;
 import com.hoard.game.net.Wire;
 import com.hoard.game.world.HoardWorld;
 
@@ -44,7 +47,17 @@ public final class Light {
         n.setDouble("y", y);
         n.setDouble("z", z);
         n.setLong("at", p.worldObj.getTotalWorldTime());
+        if (mode == 1 && size > 0 && fire == 3 && p.onGround && lamp(p, s)) Fighter.of(p).camp(p.posX, p.posY, p.posZ, 180);
         Near.others(p, "candle", (NBTTagCompound) n.copy());
+    }
+
+    /** Whether he stands at one of the giants' lamps which burns: that is where he gets up again, should the worst happen on the way. */
+    private static boolean lamp(EntityPlayerMP p, Story s) {
+        for (Places.Place l : Hoard.places().like("long lamp ")) {
+            String n = l.name.substring(10);
+            if (Math.hypot(l.x - p.posX, l.z - p.posZ) < 3.2 && Math.abs(l.y - 2 - p.posY) < 4 && (n.equals("1") || s.tale.flag("lamp." + n))) return true;
+        }
+        return false;
     }
 
     @SubscribeEvent
