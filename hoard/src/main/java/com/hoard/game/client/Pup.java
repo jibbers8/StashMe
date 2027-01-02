@@ -984,17 +984,16 @@ public final class Pup implements Eyes.Prop {
             if (!walk(x + ux * keep, z + uz * keep, RUN[age] * .45, w, p)) walk(x - Math.sin(r) * keep, z + Math.cos(r) * keep, RUN[age] * .45, w, p);
             return;
         }
-        // All of it in the picture or none of it: half a dragon at the edge of everything is a coloured wall. It steps back behind us.
-        if (age > 1) {
-            double wide = Math.toDegrees(Math.atan(Math.tan(Math.toRadians(s.fov / 2)) * mc.displayWidth / Math.max(1, mc.displayHeight))), half = Math.toDegrees(Math.atan(HIGH[age] * .8 / Math.max(1, d)));
-            double off = Math.abs(MathHelper.wrapAngleTo180_double(Math.toDegrees(Math.atan2(p.posX - x, z - p.posZ)) - p.rotationYaw));
-            boolean cut = Math.abs(off - wide) < half;
-            halved = cut || halved > 1.2f && off > wide - half && off < wide + half + 12 ? halved + dt : 0;
-            if (halved > 6) halved = -6;
-            if (halved > 1.2f) {
-                double q = Math.sin(r) * (z - p.posZ) + Math.cos(r) * (x - p.posX) > 0 ? .7 : -.7;
-                if (walk(p.posX + Math.sin(r) * keep * .8 + Math.cos(r) * keep * q, p.posZ - Math.cos(r) * keep * .8 + Math.sin(r) * keep * q, 3.4, w, p)) return;
-            }
+        // All of it in the picture or none of it: half a dragon at the edge of everything is a coloured wall. It steps back behind us, or as
+        // long as it is small a little way out in front and to one side.
+        double high = Math.tan(Math.toRadians(s.fov / 2)), wide = Math.toDegrees(Math.atan(high * mc.displayWidth / Math.max(1, mc.displayHeight))), half = Math.toDegrees(Math.atan(HIGH[age] * .8 / Math.max(1, d)));
+        double off = Math.abs(MathHelper.wrapAngleTo180_double(Math.toDegrees(Math.atan2(p.posX - x, z - p.posZ)) - p.rotationYaw));
+        boolean cut = Math.abs(off - wide) < half || age == 1 && off < wide && 1.65 / Math.max(.1, d) > high;
+        halved = cut || halved > 1.2f && off > wide - half - 8 && off < wide + half + 12 ? halved + dt : 0;
+        if (halved > 6) halved = -6;
+        if (halved > 1.2f) {
+            double q = Math.sin(r) * (z - p.posZ) + Math.cos(r) * (x - p.posX) > 0 ? 1 : -1, on = age == 1 ? Math.max(3, 1.9 / high) : -keep * .8, by = q * (age == 1 ? on * .45 : keep * .7);
+            if (walk(p.posX - Math.sin(r) * on + Math.cos(r) * by, p.posZ + Math.cos(r) * on + Math.sin(r) * by, age == 1 ? 2.2 : 3.4, w, p)) return;
         }
         slow();
         idle(p, d);
@@ -1390,6 +1389,8 @@ public final class Pup implements Eyes.Prop {
         actor.scale = age == 1 && way == Way.SHOULDER ? .62f : 1;
         // Not round our eyes, for as long as we have only just got down from it.
         actor.gone = way == Way.GROUND && age > 1 ? (float) MathHelper.clamp_double(1.6 - Math.sqrt(sq(p.posX - x, p.posZ - z)) / (HIGH[age] * .5), 0, 1) : 0;
+        // Off our shoulder it flies close past the eye, where it would be all there is to see.
+        if (age == 1 && (way == Way.AIR || way == Way.STRIKE)) actor.gone = (float) MathHelper.clamp_double((2.2 - Math.sqrt(sq(s.x - x, s.z - z) + (s.y - y - .3) * (s.y - y - .3))) / .7, 0, 1);
         // In a fight, what of it is right before our eyes thins out, and no more than that.
         float by = way == Way.GROUND && age > 1 && (prey != null || Music.danger() > 0) ? 2 + (float) HIGH[age] : 0;
         actor.near += (by - actor.near) * Math.min(1, dt * 4);
