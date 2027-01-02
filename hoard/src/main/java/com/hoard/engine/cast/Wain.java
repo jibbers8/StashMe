@@ -75,6 +75,35 @@ public final class Wain extends Thing {
         for (int row = 0; row < 3; row++) for (int i = 0; i < 4 - row; i++) x.box(-7.6 + row * 2 + i * 4, row * 3.6, -14 + (row * 5 + i * 7) % 4, 4, 4, 30, bark.side(com.hoard.engine.model.Paint.NORTH, cut).side(com.hoard.engine.model.Paint.SOUTH, cut));
     }
 
+    private static final java.util.Map<String, Model> ARMFULS = new java.util.HashMap<String, Model>();
+
+    /** As much of it as one can carry, standing on the ground. */
+    public static synchronized Model armful(String what) {
+        Model m = ARMFULS.get(what);
+        if (m != null) return m;
+        ARMFULS.put(what, m = new Model("armful " + what, 16));
+        Model.Bone b = m.root("root", 0, 0, 0);
+        Coat dark = Coat.wood(Coat.ramp(0x54402E)), iron = Coat.plate(Coat.ramp(0x5E626C)), rope = Coat.cloth(Coat.ramp(0xC2A876)), brass = Coat.plate(Coat.ramp(0xC89A3E));
+        if (what.equals("toll")) b.box(-7, 0, -4, 14, 9, 8, Coat.wood(Coat.ramp(0x6A4630)).edge(iron)).box(-1.5, 3, -5, 3, 4, 1, brass).over(-7, 6, -4, 14, 1, 8, .4, iron);
+        else if (what.equals("wax")) {
+            Coat wax = Coat.bone(Coat.ramp(0xEADCA8, .6));
+            for (int i = 0; i < 3; i++) {
+                b.box(-8 + i * 5.4, 0, -3, 5, 11, 6, wax.shade(i % 2));
+                for (int n = 0; n < 3; n++) b.box(-7 + i * 5.4 + n * 1.4, 11, -2 + n % 2 * 2, 1, 1, 1, dark);
+            }
+            b.over(-8, 5, -3, 16, 1, 6, .4, rope);
+        } else if (what.equals("salt")) b.box(-7, 0, -4, 14, 6, 9, Coat.cloth(Coat.ramp(0xE6DCC4, .6))).box(-5.5, 5.5, -3, 11, 2, 7, Coat.cloth(Coat.ramp(0xD8CDB2, .6))).box(6.5, 1.5, -1, 3, 3, 3, rope);
+        else if (what.equals("eels")) b.box(-5, 0, -6, 10, 12, 12, Coat.wood(Coat.ramp(0x7A5A3A)).band(2, 1, iron)).box(-6, 2, -5, 12, 8, 10, Coat.wood(Coat.ramp(0x7A5A3A)).band(2, 1, iron));
+        else if (what.equals("fish")) {
+            b.box(-7, 0, -4, 14, 6, 9, Coat.mail(Coat.ramp(0xB08A4E)));
+            for (int n = 0; n < 5; n++) b.box(-6 + n * 2.5, 5, -3, 2, 2, 7, 0, n * 17 % 21 - 10, 0, Coat.plate(Coat.ramp(0x9FB4BC)));
+        } else {
+            Coat bark = Coat.shaft(Coat.ramp(0x5C4636)), cut = Coat.flat(Coat.ramp(0xD2AC74));
+            for (int row = 0; row < 3; row++) for (int i = 0; i < 3 - row; i++) b.box(-11 + (row * 5 + i * 7) % 3, row * 3.7, -6 + row * 2 + i * 4, 21, 4, 4, bark.side(com.hoard.engine.model.Paint.EAST, cut).side(com.hoard.engine.model.Paint.WEST, cut));
+        }
+        return m.done();
+    }
+
     /** What the number is for that, in {@link Motion#extra}. */
     public static int load(String what) {
         for (int i = 0; i < LOADS.length; i++) if (LOADS[i].equals(what)) return i;

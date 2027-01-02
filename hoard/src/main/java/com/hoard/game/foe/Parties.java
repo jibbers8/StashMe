@@ -571,7 +571,7 @@ public final class Parties {
         else if (what.equals("give")) give(p, t.getString("to"));
         else if (what.equals("hello")) {
             tell(p);
-            haul(p, haul(p));
+            haul(p, haul(p), false, false);
         }
     }
 
@@ -580,10 +580,12 @@ public final class Parties {
         return Hero.of(p).page(PAGE).getString("haul");
     }
 
-    private void haul(EntityPlayerMP p, String what) {
+    private void haul(EntityPlayerMP p, String what, boolean got, boolean free) {
         Hero.of(p).page(PAGE).setString("haul", what);
         NBTTagCompound t = new NBTTagCompound();
         t.setString("haul", what);
+        t.setBoolean("got", got);
+        t.setBoolean("free", free);
         Wire.to(p, "quarrel", t);
     }
 
@@ -599,7 +601,7 @@ public final class Parties {
         // One of their own fetches something from their own cart; and what one of Sorrel's does on the road is Sorrel's doing.
         String had = q.robbed(it, sees != null && !coat, coat && !theirs ? House.LEAVINGS : null);
         if (had.isEmpty()) return;
-        haul(p, had);
+        haul(p, had, true, sees == null || theirs);
         if (theirs) {
             if (sees != null) say(sees, Lines.of("fetch", c.house, it.id));
         } else if (sees != null) {
@@ -615,14 +617,14 @@ public final class Parties {
         if (to.equals("inn")) {
             com.hoard.engine.land.Places.Place d = Hoard.places().one("door inn");
             if (d == null || p.getDistance(d.x, d.y, d.z) > 7) return;
-            haul(p, "");
+            haul(p, "", false, false);
             Foes.spill(p, d.x, d.y + 1, d.z, 34);
             return;
         }
         Hold h = Party.hold(to);
         Crew c = h == null ? null : posts.get(h);
         if (c == null || c.first() == null || c.angry() || c.far(p) > 5) return;
-        haul(p, "");
+        haul(p, "", false, false);
         q.brought(c.house);
         say(c, Lines.of("take", c.house, q.clock), 200);
         Foes.spill(p, c.first().posX, c.first().posY + 1, c.first().posZ, 18);

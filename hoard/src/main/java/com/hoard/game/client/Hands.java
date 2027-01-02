@@ -243,8 +243,18 @@ public final class Hands {
         }
     }
 
+    private String hauls = "";
+    private float hauled;
+
     /** Something in our arms that is no weapon. */
     private void load(Stage s, float dt) {
+        String haul = com.hoard.game.client.roam.Feud.haul();
+        hauled = Math.max(0, Math.min(1, hauled + (haul.isEmpty() ? -dt * 4 : dt * 3)));
+        if (!haul.isEmpty()) hauls = haul;
+        if (hauled > 0) {
+            Loads.hold(s, com.hoard.engine.cast.Wain.armful(hauls), Mine.KIT.armour, smooth(hauled), (float) (Feel.stride * Math.PI * 2), Feel.pace * (.35f + .65f * Feel.bob), breath);
+            return;
+        }
         float k = com.hoard.game.client.tale.Yard.carried();
         if (k > 0) Loads.hold(s, com.hoard.game.client.tale.Yard.load(), Mine.KIT.armour, smooth(k), (float) (Feel.stride * Math.PI * 2), Feel.pace * (.35f + .65f * Feel.bob), breath);
     }

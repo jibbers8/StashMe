@@ -1,5 +1,6 @@
 package com.hoard.game.client.roam;
 
+import com.hoard.engine.M4;
 import com.hoard.engine.cast.Motion;
 import com.hoard.engine.cast.Role;
 import com.hoard.engine.cast.Roles;
@@ -58,7 +59,7 @@ public final class Feud implements Eyes.Prop {
     private final List<Voice> voices = new ArrayList<Voice>();
     private World world;
     private float last = -1, came;
-    private boolean heard, keyWas, asked;
+    private boolean heard, keyWas;
     private String haul = "";
 
     private Feud() {
@@ -81,6 +82,11 @@ public final class Feud implements Eyes.Prop {
         return I.heard ? I.q.news : new ArrayList<com.hoard.rpg.quarrel.News>();
     }
 
+    /** What of theirs we have with us, or "". */
+    public static String haul() {
+        return I.haul;
+    }
+
     // ---- what we are told
 
     private void told(NBTTagCompound t) {
@@ -90,9 +96,12 @@ public final class Feud implements Eyes.Prop {
         }
         if (t.hasKey("haul")) {
             String now = t.getString("haul");
-            if (!now.isEmpty() && haul.isEmpty() && asked) Glass.say(taken(now));
+            if (t.getBoolean("got")) {
+                Glass.say(taken(now));
+                // It wants both arms. Whoever draws has it on his back.
+                if (t.getBoolean("free")) com.hoard.game.client.Fight.putAway();
+            }
             haul = now;
-            asked = true;
             return;
         }
         q.read(t.getString("as"));
@@ -134,7 +143,7 @@ public final class Feud implements Eyes.Prop {
             world = mc.theWorld;
             trains.clear();
             voices.clear();
-            heard = asked = false;
+            heard = false;
             haul = "";
             last = -1;
             NBTTagCompound t = new NBTTagCompound();
@@ -194,6 +203,15 @@ public final class Feud implements Eyes.Prop {
             m.walked += step;
             m.forward += ((dt > 0 ? (float) (step / dt) : 0) - m.forward) * Math.min(1, dt * 8);
             m.moodIn = Math.min(1, m.moodIn + dt * 2);
+        }
+
+        private final float[] out = new float[3];
+
+        /** Where that mark of its model is now. */
+        double[] at(String mark) {
+            float[] m = pose.mark(mark);
+            M4.point(M4.turn(M4.identity(), 1, (float) Math.toRadians(180 - yaw)), m[0], m[1], m[2], out);
+            return new double[]{x + out[0], y + out[1], z + out[2]};
         }
 
         /** Nobody can see from over there whether every hand is where it should be. */
@@ -325,7 +343,8 @@ public final class Feud implements Eyes.Prop {
                     guest.m.moodIn = 1;
                     if (!behind) guest.show(s, far, gone);
                 }
-                lamp(s, cx - Math.sin(r) * 1.25 + Math.cos(r) * .5, cy + 2, cz + Math.cos(r) * 1.25 + Math.sin(r) * .5, far, 1 - Math.max(0, 1 - fade));
+                double[] l = wain.at("light");
+                lamp(s, l[0], l[1], l[2], far, fade);
                 if (far < 26 && step > 0 && (creak -= step) < 0) {
                     creak = 1.1f + (float) Math.random() * 1.6f;
                     Noises.at("step.wood", cx, cy + .6, cz, .35f, .55f + (float) Math.random() * .12f);

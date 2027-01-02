@@ -17,8 +17,16 @@ public final class Loads {
 
     /** much: how far up it is, 0 to 1; stride and pace: where our feet are, and how fast. */
     public static void hold(Stage s, String what, String sleeve, float much, float stride, float pace, float breath) {
+        hold(s, what, Yard.model(what), sleeve, much, stride, pace, breath);
+    }
+
+    /** In both arms, before us, whatever it is. */
+    public static void hold(Stage s, Model m, String sleeve, float much, float stride, float pace, float breath) {
+        hold(s, "", m, sleeve, much, stride, pace, breath);
+    }
+
+    private static void hold(Stage s, String what, Model m, String sleeve, float much, float stride, float pace, float breath) {
         float bob = (float) (-Math.abs(Math.sin(stride)) * .03 * pace + Math.sin(breath * 1.7) * .005), roll = (float) (Math.sin(stride) * .02 * pace), low = (1 - much) * .8f;
-        Model m = Yard.model(what);
         RIG.elbows(-.62, -1.1, .25, .62, -1.1, .25);
         if (what.equals("water")) {
             R.set(new Hand(.40 + roll, -.30 + bob - low, -1.02, 0, 12, 90));
