@@ -209,7 +209,8 @@ class Freed implements Hold.Scene {
             // What is built is known only of the last picture drawn, so one at least is dark.
             if (holds && (waited == 0 || waited < 2 && !com.hoard.game.client.Eyes.built())) {
                 waited += Math.max(step, .001f);
-                t -= step;
+                // Never back into the one before it, or the two of them take turns and neither is ever built.
+                t -= Math.min(step, at * .9f);
                 s.dark = 1;
                 break;
             }

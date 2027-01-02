@@ -1,0 +1,5 @@
+at squire's bed
+cast queen at -.6 .5 .55 facing -.6 -9
+mood queen sleep
+cam 1.1 .6 2.4 -> -.7 .7 .6 fov 46
+go .9 .7 2.2 -> -.7 .8 .6 within 9

@@ -54,6 +54,11 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         return now != null && now.who == o && Hold.now() == now && now.out < 0 ? now : null;
     }
 
+    /** Whether there is more to be said. */
+    boolean going() {
+        return !over;
+    }
+
     // ---- what is being said
 
     @Override
@@ -140,7 +145,7 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
         EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
         double ey = who.eyes(), dx = p.posX - who.x, dz = p.posZ - who.z, yaw = Math.atan2(-dx, dz);
         // Who sits does not turn round for us; so we come round to where his face is.
-        if (who.down()) {
+        if (who.down() || fallen()) {
             double to = Math.toRadians(who.yaw), off = Math.IEEEremainder(yaw - to, Math.PI * 2);
             yaw = to + Math.max(-.6, Math.min(.6, off));
         }
@@ -170,6 +175,11 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
             Places.Place table = Hoard.places().one("council table");
             if (table != null) whole = new Camera().at(table.x + .9, table.y + 3.5, table.z + 2.4).towards(whose.x + .1, whose.eyes() - .9, whose.z + 1);
         }
+    }
+
+    /** One of the great ones who has been beaten, and looks wherever he likes now. */
+    private boolean fallen() {
+        return who.lord != null && Ours.TALE.flag("down." + who.lord.foe().kind.id);
     }
 
     /** Degrees to one side of straight before somebody, the best first. */
@@ -218,6 +228,8 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
             c.fov += (plain.fov - c.fov) * g;
         }
         c.ease(s, k);
+        // What he has to say now is between him and us.
+        if (k > .5f && fallen()) com.hoard.game.client.Pup.away(s);
         // It is on its way down.
         if (com.hoard.game.client.Fight.lowered() || t > .4f) s.hands.clear();
         // All the candles in the room, for as long as the room is what one looks at.

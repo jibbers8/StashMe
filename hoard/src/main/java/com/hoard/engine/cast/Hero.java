@@ -203,6 +203,8 @@ public final class Hero extends Person {
     }
 
     private void arm(String weapon) {
+        // With nothing in our hands, for once.
+        if (family.equals("none")) return;
         if (family.equals("bow")) {
             bow = new Bow(model, model.get("handL"), model.get("handR"), Coat.wood(ramp(0x8A5A34)), leather(ramp(0x43332C)), cloth(WOOL), 15);
             Model.Bone q = hipBone.bone("quiver", 4.6, 1, 1).turned(24, 0, 0);
@@ -241,6 +243,9 @@ public final class Hero extends Person {
                 arms(hr, hand(5, 4, -6, 14, 20, 0), hand(7, 2, -1, 0, 0, 0), hand(-7, -.4, -1, 0, 0, 0), hand(-6, 3.6, -6.4, 30, 10, 20), hand(-6.6, 1, -1, 0, 0, 0));
                 draw = dial("draw");
                 nock = dial("nock");
+                break;
+            case "none":
+                arms(hang(1), hang(1), null);
                 break;
             default:
                 arms(hr, hand(6, 3.6, -5.4, 14, 46, 0), hand(7, 1.6, 0, 0, 20, 0), hand(-7, 0, -1, 50, 0, 0), hand(-4, 4.6, -7, 22, 0, 0), hand(-6, 3.6, -4, 36, 0, 0));

@@ -1,0 +1,7 @@
+/ Facing it. It comes in through the great window of his own hall.
+at dial evenhall
+cast alder as amaranth at -2 20 facing -40 20
+body alder lost 4 extra 0
+mood alder yield
+cam 3.8 21.8 1.2 -> -10 19 4.2 fov 50
+go 2.3 21.4 1.5 -> -10 19 4.6 within 9

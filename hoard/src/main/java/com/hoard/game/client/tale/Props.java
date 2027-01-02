@@ -71,11 +71,54 @@ final class Props {
             Coat wax = Coat.flat(WAX);
             Paint wick = Coat.glow(0xFFD070, 250);
             for (int[] a : at) r.box(a[0] - 1, 0, a[2] - 1, 2, a[1], 2, wax).box(a[0] - .5, a[1], a[2] - .5, 1, 2, 1, wick).box(a[0] - 1.5, 0, a[2] - 1.5, 3, 1, 3, wax);
+        } else if (look.equals("grate")) {
+            // As many as went in: the short ones before, the tall ones behind, and what has run down from all of them.
+            Paint wick = Coat.glow(0xFFD070, 250);
+            int n = 0;
+            for (int row = 0; row < 3; row++) for (int i = 0; i < 6 - row % 2; i++) {
+                int q = Coat.pick(i, row, 3, 9), high = 2 + row * 2 + q % 4, wide = 1 + q % 2;
+                double x = i * 2.6 - 6.6 + row % 2 * 1.3, z = -4 + row * 3.6 + q % 3 * .5;
+                Coat wax = Coat.flat(ramp(n++ % 4 == 1 ? 0xD9C79A : 0xE9DDBE));
+                r.box(x, 0, z, wide, high, wide, wax).box(x - .5, 0, z - .5, wide + 1, 1, wide + 1, wax.shade(-1)).box(x + wide / 2.0 - .4, high, z + wide / 2.0 - .5, 1, 2, 1, wick);
+            }
+            r.box(-7, -.5, -4.4, 14, 1, 10, Coat.flat(WAX).shade(-1));
         } else if (look.equals("hat")) {
             // His, on top of the gatepost, and a nail through the brim against the wind.
             Coat felt = Coat.cloth(ramp(0x54402F)), band = Coat.cloth(ramp(0x7A2F2A));
             r.box(-6, 0, -6, 12, 1, 12, 0, 0, 3, felt.torn(1)).box(-3.5, 1, -3.5, 7, 4, 7, 0, 0, 3, felt.shade(1)).over(-3.5, 1, -3.5, 7, 1, 7, .3, 0, 0, 3, band).box(-2.5, 5, -2.5, 5, 1, 5, 0, 0, 3, felt).box(3.6, .6, -4.4, 1, 1, 1, Coat.plate(IRON));
             r.box(-4.4, 1, 1, 1, 7, 1, 0, 0, 26, Coat.flat(ramp(0x6E7078)));
+        } else if (look.equals("chair")) {
+            // Out of somebody's kitchen.
+            Coat wood = Coat.wood(OAK), rush = Coat.fur(ramp(0xB79A5C));
+            r.box(-5, 7, -5, 10, 1, 10, wood).box(-4, 8, -4, 8, 0, 8, rush);
+            for (int i = 0; i < 4; i++) r.box(i % 2 * 8 - 5, 0, i / 2 * 8 - 5, 2, i < 2 ? 7 : 20, 2, wood);
+            r.box(-3, 12, 3.5, 6, 2, 1, wood).box(-3, 16, 3.5, 6, 2, 1, wood);
+        } else if (look.equals("door")) {
+            // New boards, not yet painted, and she has never in her life made a prettier hinge.
+            Coat ash = Coat.wood(ramp(0xA98656)), iron = Coat.plate(IRON);
+            for (int i = 0; i < 5; i++) r.box(-10 + i * 4, 0, -1, 4, 38, 2, ash.shade(i * 7 % 3 - 1));
+            for (int i = 0; i < 2; i++) r.box(-10, 6 + i * 23, -1.6, 15, 2, 1, iron).box(4, 5 + i * 23, -1.6, 2, 4, 1, iron).box(-12, 5 + i * 23, -1.6, 3, 4, 3, iron);
+            r.box(7, 18, -2.4, 1, 4, 1, Coat.plate(BRASS));
+        } else if (look.equals("beans")) {
+            // Three canes and a good deal of hope.
+            Coat cane = Coat.wood(ramp(0x8E7350)), leaf = Coat.fur(ramp(0x5E8A3A));
+            r.box(-7, 0, -7, 14, 1, 14, Coat.fur(ramp(0x3E2C22)));
+            for (int i = 0; i < 3; i++) {
+                Model.Bone c = r.bone("cane" + i, i * 5 - 5, 0, i % 2 * 5 - 2).turned(i % 2 * -8 + 3, 0, 6 - i * 6);
+                c.box(-.5, 0, -.5, 1, 22, 1, cane);
+                for (int k = 0; k < 4 - i; k++) c.box(k % 2 * 2 - 2, 2 + k * 3.5, -1, 3, 2, 2, leaf);
+            }
+        } else if (look.equals("grave")) {
+            Coat stone = Coat.plate(ramp(0x8C8A84)), moss = Coat.cloth(ramp(0x5E6E3A)), cloth = Coat.cloth(ramp(0x2F4A78)), gold = Coat.cloth(ramp(0xC9A25A));
+            r.box(-9, 0, -1, 18, 20, 5, stone).box(-7, 20, -1, 14, 2, 5, stone).box(-10, 0, -3, 20, 2, 9, stone).box(-9.3, 2, -1.2, 4, 3, 5, moss).box(5, 2, -1.2, 4, 2, 5, moss);
+            // His coat, over the corner of it.
+            r.box(5, 20.5, -2, 6, 2, 7, cloth).box(5.5, 9, -2.2, 5, 12, 1, cloth).box(10, 6, -2, 1, 15, 7, cloth).box(6, 7, 4, 4, 14, 1, cloth).box(5.5, 9, -2.4, 5, 1, 1, gold).box(6.5, 22.5, -1.5, 3, 1, 6, gold);
+        } else if (look.equals("fence")) {
+            // Her own work.
+            Coat ash = Coat.wood(ramp(0xA98656));
+            double[] lean = {-4, 9, -7, 15};
+            for (int i = 0; i < 4; i++) r.bone("post" + i, i * 20 - 30, 0, 0).turned(0, 0, lean[i]).box(-1.5, -4, -1.5, 3, 22, 3, ash.shade(i % 2));
+            for (int i = 0; i < 3; i++) for (int k = 0; k < 2; k++) r.bone("rail" + i + k, i * 20 - 20, 6 + k * 7, -2).turned(0, 0, i * 5 - 4 + k * 3).box(-12, -1, -.5, 24, 2, 1, ash.shade(k));
         } else if (look.equals("brazier")) {
             Coat iron = Coat.flat(SOOT), edge = Coat.flat(ramp(0x4A4650));
             for (int i = 0; i < 4; i++) r.box(i % 2 * 9 - 5, 0, i / 2 * 9 - 5, 1, 9, 1, iron).box(i % 2 * 11 - 6, 0, i / 2 * 11 - 6, 1, 1, 1, iron);

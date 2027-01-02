@@ -1,0 +1,5 @@
+at person tull
+cast wizard at 0 0 facing 9 0
+mood wizard sing
+cam 3.2 .5 1.7 -> 0 0 1.5 fov 46
+go 4.4 .7 1.7 -> 0 0 1.6 within 9

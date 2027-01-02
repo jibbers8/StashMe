@@ -1,0 +1,4 @@
+/ The planks by Lord Fenn's door, and nobody on them.
+at door fenn
+cam -7.6 -6 1.9 -> -3.6 -8 1.1 fov 46
+go -7.9 -5.8 2.2 -> -3.6 -8 1.2 within 9

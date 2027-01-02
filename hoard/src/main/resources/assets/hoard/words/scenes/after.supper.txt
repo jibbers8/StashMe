@@ -1,0 +1,7 @@
+/ Whoever was the seventh at Lord Fenn's, and is not any longer. The table is below the picture.
+at seat fenn
+hide fenn
+cast somebody at -5.5 -1.75 facing -5.5 0
+mood somebody table
+cam -4.3 .3 1.5 -> -5.2 -1.75 1.25 fov 36
+go -4.5 .1 1.5 -> -5.2 -1.75 1.28 within 8

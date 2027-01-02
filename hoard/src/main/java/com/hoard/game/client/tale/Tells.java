@@ -48,7 +48,8 @@ final class Tells implements Glass.Teller {
         foes(n, p);
         quest(n, p);
         Mutter.tell(n, partial);
-        // Whoever has something to say has a light over their head.
+        // Whoever has something to say has a light over their head; not while we are shown something.
+        if (com.hoard.game.client.ui.Hold.on()) return;
         for (Folk.One o : Folk.here()) {
             double far = p.getDistance(o.x, o.y, o.z);
             if (far > 40 || far < 2.4 || o.at("seat fenn") || o.who.news(Ours.TALE) == null) continue;

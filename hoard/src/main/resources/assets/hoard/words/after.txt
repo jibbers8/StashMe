@@ -1,58 +1,59 @@
-/ What became of everybody, over the first morning. | who | when | what. The first of a name whose time it is, is the one shown.
-Prince Alder | prince.truth | watched it come up. He had asked to be facing it. His mother knows that he could see the lamp.
-Prince Alder | | was on his way home. He had his coat on. That is what it says on the stone.
-Queen Maud | crown.mine | slept for two days. Nobody woke her, because it was no longer her job.
-Queen Maud | crown.none | has a chair at the long table. It is the one by the window.
-Queen Maud | | told them all of it, in the square. Somebody brought her a chair.
-Dame Orla | dead.sworn | caught them up.
-Dame Orla | | lies in the chapel, in the front pew. Somebody does the dusting.
-The forty | dead.sworn done:forty | stood one more night. Their names are in the east wall, and hers is under them.
-The forty | dead.sworn | stood one more night, and went home in the morning.
-The forty | done:forty | went home when they were told they could. Their names are in the east wall.
-The forty | | went home when they were told they could.
-Chancellor Pell | | closed the book, and opened a window, and was seen to lean out of it.
-Captain Sorrel | sorrel.spared | takes his hat off to a young man called Davy, every morning, until he looks up.
-Captain Sorrel | | was taken home by sixty people who walked in step. They turned their coats back first.
-Kiln | kiln.loose | sits on the ridge, some evenings. Nobody goes near him. Somebody leaves the door open.
-Kiln | | lies where he fell. It is the only place in the mountains where the snow does not settle.
-Runa Marrow | kiln.loose | sits by the hole in the roof. She sleeps there. She says it is the draught.
-Runa Marrow | | has had the hall floor taken up, and a garden put in. It needs no fire under it.
-Marrow | | made a hinge, and a door for it, and went up to hang them both herself.
-Lord Edric Fenn | | is at the bottom of his lake, and nobody has asked him for anything since.
-Lady Ottoline | sup.is.aunt sup.right | stayed to supper.
-Lady Ottoline | sup.is.aunt sup.friend | has taken a house by the lake. She does not say why. She has one chair put out, by the water.
-Doctor Hobday | sup.is.tides sup.right | stayed to supper.
-Doctor Hobday | sup.is.tides sup.friend | has written to say that high water will be on Thursday. It was on Thursday.
-Miss Loveday Marsh | sup.is.bride sup.right | stayed to supper.
-Miss Loveday Marsh | sup.is.bride sup.friend | has sold the veil. She got a boat for it.
-Mr. Purslow | sup.is.steward sup.right | stayed to supper.
-Mr. Purslow | sup.is.steward sup.friend | has a room over the inn. He lays the table there for one, and then he sits down at it himself.
-Captain Wade | sup.is.captain sup.right | stayed to supper.
-Captain Wade | sup.is.captain sup.friend | saw eleven men off along the planks, by name, and then did not know where to put his hands.
-Mother Corrie | sup.is.pedlar sup.right | stayed to supper.
-Mother Corrie | sup.is.pedlar sup.friend | is two valleys off by now. So are the spoons.
-Jem Tarry | sup.is.fiddler sup.right | stayed to supper.
-Jem Tarry | sup.is.fiddler sup.friend | has made a tune out of it. He says that it is a slow one, and then that it isn't.
-The seventh guest | sup.nobody !sup.friend | got up when Lord Fenn did, and was home before it was light. Nobody has said who it was.
-Annis | | has a new fence. It leans. She will not have it touched.
-Wenna | | got to the end of the tune.
-Ambrose Tull | done:letter | climbed the stairs.
-Ambrose Tull | | sings out of his window in the evenings. He is mostly sure that nobody is listening.
-Reeve Moll | burnt | has started a new ledger. It has one page.
-Reeve Moll | | wrote "Wednesday" on a clean page, and had to sit down.
-Pip | done:laces | is asleep. Both feet.
-Pip | | is asleep, and it is the right time to be.
-Fennel Ash | done:bees | told the bees.
-Fennel Ash | | is listening.
-Osk | | took the last of them over, and rowed back alone, and did not mind.
-Mother Lull | | has nobody to look after. She has planted beans.
-Garrick Stull | done:cards | sleeps by the wall again. He has made her give him the good pillow.
-Garrick Stull | | still leaves the door on the latch.
-Tansy Wick | done:samples | was seen giving candles away. She denies it.
-Tansy Wick | | has eleven years of candles left, and is not worried. She is a little worried.
-Nub | done:soup | is head chef. There is a queue.
-Nub | | has asked them for thyme again. They brought him the other boot.
-Hob Lantry | done:lamp | put the light out, and went to bed.
-Hob Lantry | | put the light out. It took him three goes.
-Sir Osric Vane | dead.sworn | was on time.
-Sir Osric Vane | | would have done it louder.
+/ What became of everybody, over the first morning. | who | when | what | the scene (words/scenes) one sees meanwhile.
+/ The first of a name whose time it is, is the one shown.
+Prince Alder | prince.truth | watched it come up. He had asked to be facing it. His mother knows that he could see the lamp. | after.alder
+Prince Alder | | was on his way home. He had his coat on. That is what it says on the stone. | after.road
+Queen Maud | crown.mine | slept for two days. Nobody woke her, because it was no longer her job. | after.maud.bed
+Queen Maud | crown.none | has a chair at the long table. It is the one by the window. | after.maud.table
+Queen Maud | | told them all of it, in the square. Somebody brought her a chair. | after.maud.square
+Dame Orla | dead.sworn | caught them up. | after.orla.march
+Dame Orla | | lies in the chapel, in the front pew. Somebody does the dusting. | after.orla.pew
+The forty | dead.sworn done:forty | stood one more night. Their names are in the east wall, and hers is under them. | after.forty.wall
+The forty | dead.sworn | stood one more night, and went home in the morning. | after.forty.wall
+The forty | done:forty | went home when they were told they could. Their names are in the east wall. | after.forty.wall
+The forty | | went home when they were told they could. | after.forty.wall
+Chancellor Pell | | closed the book, and opened a window, and was seen to lean out of it. | after.pell
+Captain Sorrel | sorrel.spared | takes his hat off to a young man called Davy, every morning, until he looks up. | after.sorrel.hat
+Captain Sorrel | | was taken home by sixty people who walked in step. They turned their coats back first. | after.sorrel.home
+Kiln | kiln.loose | sits on the ridge, some evenings. Nobody goes near him. Somebody leaves the door open. | after.kiln.ridge
+Kiln | | lies where he fell. It is the only place in the mountains where the snow does not settle. | after.kiln.lies
+Runa Marrow | kiln.loose | sits by the hole in the roof. She sleeps there. She says it is the draught. | after.runa.roof
+Runa Marrow | | has had the hall floor taken up, and a garden put in. It needs no fire under it. | after.runa.garden
+Marrow | | made a hinge, and a door for it, and went up to hang them both herself. | after.marrow
+Lord Edric Fenn | | is at the bottom of his lake, and nobody has asked him for anything since. | after.fenn
+Lady Ottoline | sup.is.aunt sup.right | stayed to supper. | after.supper fenn.aunt
+Lady Ottoline | sup.is.aunt sup.friend | has taken a house by the lake. She does not say why. She has one chair put out, by the water. | after.guest fenn.aunt
+Doctor Hobday | sup.is.tides sup.right | stayed to supper. | after.supper fenn.tides
+Doctor Hobday | sup.is.tides sup.friend | has written to say that high water will be on Thursday. It was on Thursday. | after.guest fenn.tides
+Miss Loveday Marsh | sup.is.bride sup.right | stayed to supper. | after.supper fenn.bride
+Miss Loveday Marsh | sup.is.bride sup.friend | has sold the veil. She got a boat for it. | after.guest fenn.bride
+Mr. Purslow | sup.is.steward sup.right | stayed to supper. | after.supper fenn.steward
+Mr. Purslow | sup.is.steward sup.friend | has a room over the inn. He lays the table there for one, and then he sits down at it himself. | after.guest fenn.steward
+Captain Wade | sup.is.captain sup.right | stayed to supper. | after.supper fenn.captain
+Captain Wade | sup.is.captain sup.friend | saw eleven men off along the planks, by name, and then did not know where to put his hands. | after.guest fenn.captain
+Mother Corrie | sup.is.pedlar sup.right | stayed to supper. | after.supper fenn.pedlar
+Mother Corrie | sup.is.pedlar sup.friend | is two valleys off by now. So are the spoons. | after.guest fenn.pedlar
+Jem Tarry | sup.is.fiddler sup.right | stayed to supper. | after.supper fenn.fiddler
+Jem Tarry | sup.is.fiddler sup.friend | has made a tune out of it. He says that it is a slow one, and then that it isn't. | after.guest fenn.fiddler
+The seventh guest | sup.nobody !sup.friend | got up when Lord Fenn did, and was home before it was light. Nobody has said who it was. | after.seventh
+Annis | | has a new fence. It leans. She will not have it touched. | after.annis
+Wenna | | got to the end of the tune. | after.wenna
+Ambrose Tull | done:letter | climbed the stairs. | after.tull.stairs
+Ambrose Tull | | sings out of his window in the evenings. He is mostly sure that nobody is listening. | after.tull.sings
+Reeve Moll | burnt | has started a new ledger. It has one page. | after.moll
+Reeve Moll | | wrote "Wednesday" on a clean page, and had to sit down. | after.moll
+Pip | done:laces | is asleep. Both feet. | after.pip
+Pip | | is asleep, and it is the right time to be. | after.pip
+Fennel Ash | done:bees | told the bees. | after.fennel
+Fennel Ash | | is listening. | after.fennel
+Osk | | took the last of them over, and rowed back alone, and did not mind. | after.osk
+Mother Lull | | has nobody to look after. She has planted beans. | after.lull
+Garrick Stull | done:cards | sleeps by the wall again. He has made her give him the good pillow. | after.garrick.wall
+Garrick Stull | | still leaves the door on the latch. | after.garrick.door
+Tansy Wick | done:samples | was seen giving candles away. She denies it. | after.tansy.gives
+Tansy Wick | | has eleven years of candles left, and is not worried. She is a little worried. | after.tansy.counts
+Nub | done:soup | is head chef. There is a queue. | after.nub.queue
+Nub | | has asked them for thyme again. They brought him the other boot. | after.nub.boot
+Hob Lantry | done:lamp | put the light out, and went to bed. | after.hob
+Hob Lantry | | put the light out. It took him three goes. | after.hob
+Sir Osric Vane | dead.sworn | was on time. | after.osric
+Sir Osric Vane | | would have done it louder. | after.osric

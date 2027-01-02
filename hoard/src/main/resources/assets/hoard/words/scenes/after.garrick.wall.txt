@@ -1,0 +1,8 @@
+at person mab
+cast miner at -1.6 -1.8 facing -1.6 9
+mood miner sleep
+cast mab as penn at 1.2 .6 facing miner
+look mab to miner
+lamp at .4 -2.2 1.8 colour ffb060 much 1 reach 7
+cam 2 -3.4 1.7 -> -1.5 -1.5 .5 fov 46
+go 1.5 -3.4 1.5 -> -1.5 -1.5 .5 within 9

@@ -10,7 +10,7 @@ final class Voices {
         if (who.startsWith("goblin")) return "goblin";
         if (who.startsWith("child")) return "high";
         switch (who) {
-            case "queen": case "chandler": case "beekeeper": case "penn": case "sexton": case "smith": case "reeve": case "groom": case "runa": case "lord.kiln": case "picket": case "lord.orla":
+            case "annis": case "queen": case "chandler": case "beekeeper": case "penn": case "sexton": case "smith": case "reeve": case "groom": case "runa": case "lord.kiln": case "picket": case "lord.orla":
                 return "high";
             default:
                 return who.startsWith("townswoman") ? "high" : "low";

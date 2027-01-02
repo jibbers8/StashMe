@@ -1,0 +1,22 @@
+at lair kiln 0 -7
+cast runa at 1.2 .9 facing 3 0
+act runa work
+lamp at 2 0 6 colour dfe8ff much 1.6 reach 14
+cast p0 as thing.beans at -1.5 -2.4 facing 30 -2.4
+cast p1 as thing.beans at -1.5 -0.8 facing 30 -0.8
+cast p2 as thing.beans at -1.5 -4 facing 30 -4
+cast p3 as thing.beans at -1.5 2.4 facing 30 2.4
+cast p4 as thing.beans at 0 -2.4 facing 30 -2.4
+cast p5 as thing.beans at 0 -0.8 facing 30 -0.8
+cast p6 as thing.beans at 0 -4 facing 30 -4
+cast p7 as thing.beans at 0 2.4 facing 30 2.4
+cast p8 as thing.beans at 3 -2.4 facing 30 -2.4
+cast p9 as thing.beans at 3 -0.8 facing 30 -0.8
+cast p10 as thing.beans at 3 0.8 facing 30 0.8
+cast p11 as thing.beans at 3 2.4 facing 30 2.4
+cast p12 as thing.beans at 4.5 -2.4 facing 30 -2.4
+cast p13 as thing.beans at 4.5 -0.8 facing 30 -0.8
+cast p14 as thing.beans at 4.5 0.8 facing 30 0.8
+cast p15 as thing.beans at 4.5 2.4 facing 30 2.4
+cam 7.6 1.6 2 -> 1.4 0 1.2 fov 46
+go 6.4 .8 1.7 -> 1.4 0 1.2 within 9

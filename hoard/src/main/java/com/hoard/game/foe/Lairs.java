@@ -56,7 +56,8 @@ public final class Lairs {
                         Deeds.tell((EntityPlayerMP) o, Deeds.FREED, "dirge");
                     }
                 }
-                if (what.equals(Deeds.FREED) && which.equals("kiln") && HERE.get("kiln") != null && HERE.get("kiln").mind instanceof Kiln) ((Kiln) HERE.get("kiln").mind).settled(com.hoard.game.hero.Story.of(who).tale.flag("kiln.loose"));
+                // What is left to do about him begins at once. It is over when it is over, and only then does anybody hear of it: see Kiln.over.
+                if ((what.equals(Deeds.JUDGED) || what.equals(Deeds.FREED)) && which.equals("kiln") && HERE.get("kiln") != null && HERE.get("kiln").mind instanceof Kiln) ((Kiln) HERE.get("kiln").mind).settled(com.hoard.game.hero.Story.of(who).tale.flag("kiln.loose"));
                 // Whoever falls in a dream wakes where he fell asleep anyway.
                 if (what.equals(Deeds.DIED) && who.getUniqueID().equals(dreamer)) {
                     over();

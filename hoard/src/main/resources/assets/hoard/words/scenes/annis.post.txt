@@ -1,0 +1,22 @@
+/ Two blows, and then a look along it.
+at door fenn -4 -6.4
+cast annis at 0 .3 facing 3 .2
+cast me as us at .2 -1.5 facing .6 -.2
+mood me cower
+act annis work
+cam -2.2 -2.9 1.6 -> .2 -.3 1 fov 44
+go -1.6 -2.9 1.4 -> .2 -.3 1 within 7
+wait .7
+sound hit.wood at annis vol 1
+wait .8
+sound hit.wood at annis vol 1 pitch .94
+wait 1.2
+mood me stand
+look me to .6 2 .8
+look annis to .6 2 .8
+wait 1
+cam 3.5 -1.1 1.5 -> 0 -.6 1.25 fov 42
+look me to 1.5 -.5 .9
+look annis to 1.5 -.9 .9
+wait 1.2
+say annis "It leans."

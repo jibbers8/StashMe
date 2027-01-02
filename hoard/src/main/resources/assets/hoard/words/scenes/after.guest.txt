@@ -1,0 +1,7 @@
+/ Whoever was the seventh at Lord Fenn's, up on the bank, in the first morning there has been.
+at door fenn
+cast somebody at -4.6 -7.6 facing 8 -12
+body somebody bare 1 lost 1 extra .5
+mood somebody stand
+cam -7.6 -6 1.9 -> -3.6 -8 1.5 fov 46
+go -7.9 -5.8 2.2 -> -3.6 -8 1.6 within 9
