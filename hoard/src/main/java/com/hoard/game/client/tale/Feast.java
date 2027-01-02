@@ -492,7 +492,8 @@ public final class Feast implements Eyes.Prop {
     // ---- each tick
 
     private boolean was, drawn;
-    private int warned = -1, age;
+    /** How often he has had to say it, and when a weapon was last swung: one long burst of it is one rudeness, not ten. */
+    private int warned, struck = -99, age;
 
     /** Manners. And nobody walks through a table. */
     static void tick(EntityPlayerSP p) {
@@ -504,7 +505,7 @@ public final class Feast implements Eyes.Prop {
         if (was && laid && !on()) Passing.arms(true);
         if (!in) {
             was = false;
-            warned = -1;
+            warned = 0;
             return;
         }
         age++;
@@ -525,20 +526,20 @@ public final class Feast implements Eyes.Prop {
             else p.motionZ = push;
         }
         boolean strikes = Passing.strikes();
-        if (strikes && !drawn) {
-            if (warned < 0) {
-                warned = age;
+        if (strikes && !drawn && age - struck > 40) {
+            if (++warned < 3) {
                 flat = 2.4f;
                 Passing.still(4);
-                Noises.at("feast.turn", x, y + 1, z, 1.4f, 1);
-                says("Not at table.");
-            } else if (age - warned > 60) {
+                Noises.at("feast.turn", x, y + 1, z, 1.4f, warned == 1 ? 1 : .8f);
+                says(warned == 1 ? "Not at table." : "I have said it once. Put that away, or we shall both stand up.");
+            } else {
                 NBTTagCompound t = new NBTTagCompound();
                 t.setString("do", "rude");
                 Wire.toServer("supper", t);
-                warned = age;
+                warned = 0;
             }
         }
+        if (strikes) struck = age;
         drawn = strikes;
     }
 

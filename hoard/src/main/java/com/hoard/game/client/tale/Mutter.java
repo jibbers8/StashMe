@@ -108,9 +108,17 @@ final class Mutter {
     static void tell(Hud.Now n, float partial) {
         if (who == null) return;
         float[] at = Glass.see(who.x, who.eyes() + .55, who.z);
-        if (at[2] < .5f) return;
+        net.minecraft.client.gui.ScaledResolution r = new net.minecraft.client.gui.ScaledResolution(net.minecraft.client.Minecraft.getMinecraft());
+        int w = r.getScaledWidth(), h = r.getScaledHeight();
+        // What is said to us across a hall is read as well if our back is to it, and then it has to say who it was.
+        boolean away = at[2] < .5f || at[0] < 30 || at[0] > w - 30 || at[1] < 56 || at[1] > h - 66;
+        if (away && !loud) return;
+        if (away) {
+            at[0] = w / 2f;
+            at[1] = h * .66f;
+        }
         float t = age + partial;
-        n.heard = what.words;
+        n.heard = away ? who.who.name + ": " + what.words : what.words;
         n.heardX = at[0];
         n.heardY = at[1];
         n.heardSeen = Math.min(1, Math.min(t / 5, (last - t) / 10));
