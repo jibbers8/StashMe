@@ -140,6 +140,15 @@ townswoman 27 | !felled.hald   | It's only kneeling. You kneel to light a fire, 
 townsman 26  | !felled.hald    | No axes past the step. No swords. You can bring a light.
 townsman 26  | freed.kiln      | I'm on the door. (shrug) There's no door. She's had it off. I still come.
 townsman 27  | freed.kiln      | That's the first log we've *cut* for eleven years. I'd forgotten it was work.
+townswoman 20 | light.brought !felled.hald | (still) Don't *run* with it. Let me see.
+townsman 20  | light.brought !felled.hald | That's come up the stair. In that wind. (still) Look at it.
+townswoman 21 | light.brought !felled.hald | (still) It's so *quiet*. It doesn't make him scream, that one.
+townsman 21  | light.brought !felled.hald | Get up. Get up, you. Somebody's brought one.
+townsman 22  | light.brought !felled.hald | You're giving it? (still) You don't want us to kneel?
+townswoman 23 | light.brought !felled.hald | My mother had one that colour. In the window.
+townsman 23  | light.brought !felled.hald | I'm meant to be at the bellows. (still) In a minute.
+townswoman 26 | light.brought !felled.hald | She's left the door. She's *never* left the door.
+townsman 24  | light.brought !felled.hald | I'm not going down there again. Not tonight. He can whistle.
 townsman 28  | !freed.kiln     | I can't sit with my back to that wall. Some can.
 / Those who stayed out.
 guest 1      | !felled.amaranth | We're just sitting down. (still) We are always just sitting down.

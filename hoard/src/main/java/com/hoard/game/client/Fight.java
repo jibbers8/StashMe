@@ -363,6 +363,24 @@ public final class Fight {
             sprint(false);
             return;
         }
+        if (Candle.held()) {
+            // Four feet of candle and two hands to hold it: no blade, no shield, no flask, no spell. The button that strikes sets it down.
+            if (attack && !attackWas) Candle.letGo(p);
+            queued = 0;
+            fresh = ours = bends = false;
+            if (drawing || move != null) stop();
+            if (guard) guard(false, false);
+            feet(p, rides, sneakKey);
+            attackWas = attack;
+            useWas = use;
+            sneakWas = sneakKey;
+            jumpWas = jump;
+            drinkWas = drinkKey;
+            firstWas = first;
+            secondWas = second;
+            inspectWas = look;
+            return;
+        }
         Family family = weapon().family;
         if (attack && !attackWas) {
             // After the contact it waits for as long as the blow still takes, however slow the weapon is.
@@ -755,7 +773,7 @@ public final class Fight {
         }
         if (move != null || drawing || guard || attack || Spells.busy()) drawn(true);
         // For a talk as well: down out of the picture, and up again when it is over.
-        down = put || com.hoard.game.client.ui.Hold.on() ? Math.min(1, down + dt * 4) : Math.max(0, down - dt * 9);
+        down = put || Candle.held() || com.hoard.game.client.ui.Hold.on() ? Math.min(1, down + dt * 4) : Math.max(0, down - dt * 9);
         if (swap >= 0) {
             swap += dt;
             if (swap > .13f && !shown.equals(Mine.KIT.hand[swapTo])) {
@@ -1915,7 +1933,7 @@ public final class Fight {
         p.stepHeight = 1.05f;
         p.setSprinting(false);
         double fast = !sprints ? 1 : SPRINT * (runs > 3 && knows(Skill.STRIDE) ? 1.14 : 1) * (Mine.KIT.wears(Armour.RUSTLEAF) ? 1.1 : Mine.KIT.wears(Armour.PLATE) ? .93 : 1);
-        p.getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(.1301 * fast * light(weapon()) * Halls.wades(p));
+        p.getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(.1301 * fast * (Candle.held() ? Candle.pace(p) : light(weapon())) * Halls.wades(p));
         if (dying >= 0) {
             p.motionX = p.motionZ = 0;
             return;
@@ -1963,7 +1981,7 @@ public final class Fight {
         if (p.isInWater() && p.onGround && !p.isInsideOfMaterial(net.minecraft.block.material.Material.water)) {
             // Wading is heavy going, but it is not swimming. Left to itself water would hold us to the same crawl whether we walk or run.
             double f = p.movementInput.moveForward, a = p.movementInput.moveStrafe, l = Math.sqrt(f * f + a * a), yaw = Math.toRadians(p.rotationYaw), v = Math.sqrt(p.motionX * p.motionX + p.motionZ * p.motionZ);
-            double most = .1301 * fast * light(weapon()) * 2.16 * (Mine.KIT.wears(Armour.DROWNED) ? 1 : com.hoard.rpg.Rise.WADES), k = most * Math.min(1, l) / Math.max(.01, l);
+            double most = .1301 * fast * (Candle.held() ? Candle.pace(p) : light(weapon())) * 2.16 * (Mine.KIT.wears(Armour.DROWNED) ? 1 : com.hoard.rpg.Rise.WADES), k = most * Math.min(1, l) / Math.max(.01, l);
             // Whoever is thrown goes on being thrown.
             double soon = v > most * 1.15 ? .12 : .5;
             p.motionX += ((a * Math.cos(yaw) - f * Math.sin(yaw)) * k - p.motionX) * soon;

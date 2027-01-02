@@ -21,6 +21,16 @@ import net.minecraft.util.Vec3;
  */
 final class Hald extends Lord {
     private static final Foe.Move BELOW = new Foe.Move("below", 24, 36, 6).red();
+    /** Somebody has carried a light through his hall, and all three hundred have got up for it. Now he calls for the bellows, and there is nobody at them. */
+    private boolean alone() {
+        for (Object o : me.worldObj.playerEntities) if (o instanceof EntityPlayerMP && me.getDistanceToEntity((EntityPlayerMP) o) < 80 && com.hoard.game.hero.Story.of((EntityPlayerMP) o).tale.flag("light.brought")) return true;
+        return false;
+    }
+
+    /** As hot as it gets by itself. */
+    private static final float DULL = .34f;
+    private boolean alone;
+
     /** 0 cold, 1 white. */
     private float heat;
     private boolean chained, done, second;
@@ -289,16 +299,18 @@ final class Hald extends Lord {
             if (t < 1.15f) return;
             if (!done) {
                 done = true;
+                alone = alone();
+                if (alone) com.hoard.game.hero.Light.nobody(me);
                 Foes.noise(me.worldObj, "hit.stone.heavy", me.posX, me.posY, me.posZ, 2.4f, .5f);
                 below(1);
             }
             // In the second half of it the whole of the floor is answering.
             if (t < 3.05f) {
-                heat = Math.min(1, heat + .05f / 1.8f);
-                if (me.ticksExisted % 14 == 0) erupts(3 + r.nextDouble() * 6);
+                heat = Math.min(alone ? DULL : 1, heat + .05f / 1.8f);
+                if (!alone && me.ticksExisted % 14 == 0) erupts(3 + r.nextDouble() * 6);
             } else if (!second && t > 3.36f) {
                 second = true;
-                slag(5, 6);
+                if (!alone) slag(5, 6);
             }
             shows();
         } else if (a.equals("turn3")) {
@@ -397,7 +409,7 @@ final class Hald extends Lord {
     void tick() {
         super.tick();
         // While he has it out of the fire, what he took it out of does not go to sleep again.
-        if (act == 2 && target != null && heat > .1f && !me.isBroken() && actFor % 110 == 60) {
+        if (act == 2 && !alone && target != null && heat > .1f && !me.isBroken() && actFor % 110 == 60) {
             double x = target.posX + r.nextGaussian() * 2.5, z = target.posZ + r.nextGaussian() * 2.5;
             if (!Ways.solid(me.worldObj, x, me.posY + .8, z)) Shots.erupt(me, "vent", x, Ways.floor(me.worldObj, x, me.posY + 1, z, 3), z, 1.3, Rise.FLARE.wide, me.blow(BELOW, 1));
         }

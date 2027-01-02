@@ -13,7 +13,7 @@ public final class Asked {
 
     /** Whether it may write that down in the tale. The story's own names are not its business. */
     public static boolean flag(String name) {
-        return FLAGS.contains(name) || name.matches("(aside|play)\\.[a-z .]{1,32}");
+        return FLAGS.contains(name) || name.matches("(aside|play)\\.[a-z .]{1,32}|lamp\\.[2-5]|light\\.(here|stands)");
     }
 
     /** Whether it can have come upon that: "aside oak". */

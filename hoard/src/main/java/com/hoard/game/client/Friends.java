@@ -68,6 +68,7 @@ public final class Friends implements Eyes.Prop {
         int id = t.getInteger("who");
         Friend f = all.get(id);
         if (f == null) all.put(id, f = new Friend());
+        f.id = id;
         f.seen = 0;
         return f;
     }
@@ -237,7 +238,7 @@ public final class Friends implements Eyes.Prop {
     private final class Friend {
         final Hud.Word word = new Hud.Word();
         String weapon = "squire", armour = "quilt";
-        int stage;
+        int stage, id;
         float health = 1, seen;
         boolean down, guard, kneels;
         /** On his knees: seconds he has left, and how far he is up again, 0 to 1. */
@@ -325,10 +326,11 @@ public final class Friends implements Eyes.Prop {
         /** The body, made again whenever he has put on or taken up something else. */
         private void dress() {
             Weapon w = Weapons.of(weapon);
-            String is = armour + " " + w.id;
+            float light = Candle.of(id);
+            String is = armour + " " + (light >= 0 ? "longcandle" : w.id);
             if (is.equals(made)) return;
             made = is;
-            role = Hero.of(armour, w.family.name().toLowerCase(Locale.ROOT), w.id);
+            role = light >= 0 ? Hero.of(armour, "candle", "longcandle") : Hero.of(armour, w.family.name().toLowerCase(Locale.ROOT), w.id);
             actor = new Stage.Actor(new Pose(role.model()));
             motion.act = motion.was = null;
             motion.wasLeft = 0;
@@ -485,6 +487,10 @@ public final class Friends implements Eyes.Prop {
             role.pose(actor.pose, m);
             m.felt.clear();
             s.actors.add(actor);
+            if (made.endsWith(" longcandle")) {
+                float[] wick = actor.pose.mark("tip");
+                if (wick != null) Candle.friend(s, id, world(wick));
+            }
             if (went > 0 && ground && !rides && (steps += went) > 1.9) {
                 steps = 0;
                 Noises.step(e, .5f, .94f + Fx.R.nextFloat() * .12f);

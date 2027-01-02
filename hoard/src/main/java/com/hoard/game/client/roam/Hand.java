@@ -75,6 +75,7 @@ public final class Hand implements Eyes.Prop {
         FMLCommonHandler.instance().bus().register(I);
         Passing.struck = I::swung;
         Mill.register();
+        Bellows.register();
         Wire.onClient("roam", I::joined);
     }
 

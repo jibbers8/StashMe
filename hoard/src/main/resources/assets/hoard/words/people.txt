@@ -647,6 +647,19 @@ Osric never cleaned that. I can tell from here.
 @ person runa | siege<2 !down.kiln
 @ person runa | siege<2 freed.kiln
 @ person runa | done:siege
+? fire=3 light.here
+(still) Stop there. (still) That's a light. That's *lit*.
+(still) I watched it from the door, all the way up. I thought, whoever that is, they'll turn round.
+> It's for your door.
+  (still) Nobody's brought one up that stair in eleven years. They come to take some away.
+> What are the names, in the ice?
+  (still) The winter before. Sixty-two. He cut every one of them himself. He won't walk past it.
+Three hundred, in there. They sleep like stones. I don't. (still) Put your hand on the step. Flat. There.
+When they work the bellows, he breathes in. (still) He doesn't always breathe out.
+> What does your father say?
+  That it's the mountain. He says it looking at me.
+(still) Keep hold of it. Carry it in. All the way up, past every one of them. I want them to *see* it.
+! +light.brought take:item.longcandle do:forge step:fire=4
 ? fire=3
 (still) Stop there. (still) Is that a light?
 > It's for your door.
@@ -663,6 +676,8 @@ When they work the bellows, he breathes in. (still) He doesn't always breathe ou
 (still) Well. You brought a light. I've to let you in. It's the only law up here that I still like.
 Go on. He'll stand up when he sees you. He does that for everybody.
 ! take:item.longcandle do:forge step:fire=4
+? fire=4 light.brought !light.stands !felled.hald
+(still) Go on. Slowly. (still) I'm not on the door, just now. I'm watching.
 ? fire=4 !felled.hald
 (still) Go on in. I'm on the door. (still) I'm always on the door.
 ? !felled.hald
@@ -713,6 +728,21 @@ People come up to get warm. I say, you've a fire at home now. They say, yes. The
 (still) My aunt says I get it from her. The not sleeping. I said I get it from the floor.
 
 # lord.hald | Lord Hald Marrow | Lord Marrow
+? !met.hald light.brought !freed.kiln
+(still) They got up. (still) All of them. I didn't ask them to. Nobody has got up for anything in this hall but me.
+You carried that up my stair, in that wind, in your two hands. Then you went by the ice.
+> I read the names.
+  (still) Sixty-two. I dug for all of them. Nobody else could get a spade in. And then I couldn't.
+> There's a dragon under this floor.
+  (still) There is. He is in pain. I know it, and I weigh it, every evening. One of him. Three hundred and eleven.
+(still) It's a good light. It would warm four people, if they sat close. I have to think of the others.
+I make one offer, and it's a kind one. Kneel, and be warm. Send for your mother.
+> No, my lord. | | +met.hald
+  (still) No. (still) I think the better of you. I wish that it were any use to either of us.
+> Kneel. | | +met.hald +knelt
+  (still) There. Was it so hard? Now give me your word that there is nothing under my floor.
+Everybody back to the wall. Take the little ones out of the way. (still) Somebody see to the bellows.
+! +met.hald
 ? !met.hald freed.kiln
 (still) Come nearer. There is no fire. You will know about that. We sit close.
 They could all have gone down to the valley, where it is warm. They asked me what I would do.

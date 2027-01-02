@@ -1,0 +1,88 @@
+package com.hoard.game.client.roam;
+
+import com.hoard.engine.cast.Motion;
+import com.hoard.engine.gl.Stage;
+import com.hoard.game.client.Candle;
+import com.hoard.game.client.Passing;
+import com.hoard.game.foe.EntityFoe;
+import com.hoard.game.net.Wire;
+import com.hoard.rpg.Foe;
+
+import net.minecraft.client.entity.EntityPlayerSP;
+
+/** Those who have come up into the high hall after the light, and stand round it by the wall. They ought to be at the bellows. */
+final class Bellows extends Aside {
+    private static final double[][] STAND = {{-2.1, .9}, {-1.1, 2.2}, {.5, 2.5}, {1.9, 1.7}, {2.6, .1}, {-3.1, 2.6}, {3.4, 2.4}};
+    private static final String[] WHO = {"townsman 24", "townswoman 23", "townsman 22", "townswoman 20", "townsman 23", "townswoman 27", "townsman 21"};
+    private static final String[] CALLS = {"Bellows!", "Who is at the bellows?"}, ANSWERS = {"No, my lord.", "Nobody, my lord. We're up here."};
+    private static Bellows one;
+    private Body lord;
+    private int calls;
+    private float since = 99;
+
+    Bellows() {
+        super("bellows");
+        mark = "seat hald";
+        finds = 0;
+        one = this;
+    }
+
+    static void register() {
+        Wire.onClient("bellows", t -> {
+            if (one.lord == null || one.calls >= CALLS.length) return;
+            one.calls++;
+            one.since = 0;
+        });
+    }
+
+    @Override
+    void set() {
+        calls = 0;
+        since = 99;
+        lord = new Body("townsman 1", x, y, z, yaw);
+        lord.hidden = lord.held = true;
+        lord.girth = 0;
+        lord.carries = 60;
+        cast.add(lord);
+    }
+
+    private static boolean wanted() {
+        return Passing.flag("light.stands") && !Passing.flag("freed.kiln");
+    }
+
+    @Override
+    void play(float dt, EntityPlayerSP p) {
+        if (wanted() != cast.size() > 1) {
+            while (cast.size() > 1) cast.remove(1);
+            double[] c = Candle.before();
+            if (wanted() && c != null) for (int i = 0; i < STAND.length; i++) {
+                Body b = new Body(WHO[i], c[0] + STAND[i][0], c[1], c[2] + STAND[i][1], 0);
+                b.held = true;
+                b.girth = .5;
+                b.carries = 60;
+                b.mood(Motion.STAND);
+                b.yaw = b.face = 180 + i * 7 - 20;
+                cast.add(b);
+            }
+        }
+        for (int i = 1; i < cast.size(); i++) {
+            Body b = cast.get(i);
+            // The light first, and then whatever makes the noise.
+            b.watches = Passing.beset(40);
+            if (!b.busy() && Math.random() < dt * .03) b.act("nod");
+        }
+        for (Object o : p.worldObj.loadedEntityList) if (o instanceof EntityFoe && ((EntityFoe) o).kind.way == Foe.Way.LORD) {
+            lord.x = ((EntityFoe) o).posX;
+            lord.y = ((EntityFoe) o).posY + 1.2;
+            lord.z = ((EntityFoe) o).posZ;
+        }
+        float was = since;
+        since += dt;
+        if (was < .2f && since >= .2f) lord.say(CALLS[calls - 1]);
+        if (was < 2.6f && since >= 2.6f && cast.size() > 1) cast.get(calls).say(ANSWERS[calls - 1]);
+    }
+
+    @Override
+    void show(Stage s, float dt) {
+    }
+}

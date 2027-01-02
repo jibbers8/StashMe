@@ -107,7 +107,7 @@ final class Spells {
             boolean rested = Mine.KIT.ready(i) != null && Mine.ready(Mine.KIT.ready(i)) >= 1;
             if (rested && RESTING[i] && Music.danger() > 0 && Fight.I.dying < 0) Noises.near("focus.full", .2f, 1.5f);
             RESTING[i] = Mine.KIT.ready(i) != null && !rested;
-            boolean down = Keys.down(Keys.SPELLS[i]) && !Reckon.on() && Fight.I.dying < 0;
+            boolean down = Keys.down(Keys.SPELLS[i]) && !Reckon.on() && Fight.I.dying < 0 && !Candle.held();
             if (down && !WAS[i] && Mine.KIT.ready(i) != null) {
                 wanted = i;
                 wait = .35f;

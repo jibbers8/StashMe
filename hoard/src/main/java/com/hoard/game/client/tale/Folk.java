@@ -136,6 +136,18 @@ public final class Folk implements Eyes.Prop {
             } else motion.moodIn = Math.min(1, motion.moodIn + dt * 2.5f);
         }
 
+        private boolean rose;
+
+        private void rises(boolean light, float dt) {
+            rose = light || motion.mood != does || motion.moodIn < 1;
+            int want = light ? Motion.STAND : does;
+            if (motion.mood != want) {
+                if ((motion.moodIn -= dt * 1.3f) > 0) return;
+                motion.mood = want;
+                motion.moodIn = 0;
+            } else motion.moodIn = Math.min(1, motion.moodIn + dt * 1.6f);
+        }
+
         /** Whether that is where they are now. */
         boolean at(String mark) {
             return stand != null && stand.spot != null && stand.spot.mark.startsWith(mark);
@@ -245,16 +257,20 @@ public final class Folk implements Eyes.Prop {
             }
             if (comes == 1) run(dt, p.worldObj);
             if (placed && who.does.equals("stroll")) stroll(dt, p.worldObj, t != null || far < 3.4 || motion.act != null);
-            if (who.busy()) live(dt, far);
+            // Somebody comes through the hall with a light, and they get up for it. Nobody has told them to.
+            boolean light = t == null && comes == 0 && com.hoard.game.client.Candle.hall() && com.hoard.game.client.Candle.burns() && far < 15 && !motion.swimming;
+            if (light || rose) rises(light, dt);
+            else if (who.busy()) live(dt, far);
             float to = home;
             if (with != null && !hushed) to = (float) Math.toDegrees(Math.atan2(x - with.x, with.z - z));
             else if ((t != null || far < (hushed ? 6.5 : 3.4)) && !down()) to = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            if (light) to = (float) Math.toDegrees(Math.atan2(-dx, dz));
             float turn = MathHelper.wrapAngleTo180_float(to - yaw), most = dt * 200;
             float was = yaw;
             // Eased, so that nobody spins round like a weathercock.
             yaw += MathHelper.clamp_float(turn * Math.min(1, dt * 5), -most, most);
             m.turning = dt > 0 ? (yaw - was) / dt : 0;
-            float look = does == Motion.SLEEP || who.busy() && far > 5 && far < 9 || with != null && !hushed ? 0 : far < 9 ? MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw) : (float) Math.sin(m.time * .21 + m.seed) * 30;
+            float look = light ? MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw) : does == Motion.SLEEP || who.busy() && far > 5 && far < 9 || with != null && !hushed ? 0 : far < 9 ? MathHelper.wrapAngleTo180_float((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw) : (float) Math.sin(m.time * .21 + m.seed) * 30;
             // While somebody else at the table has the word they look at him.
             if (speaks != null) {
                 dx = speaks.x - x;
@@ -284,7 +300,7 @@ public final class Folk implements Eyes.Prop {
                 if ((next -= dt) < 0) {
                     boolean at = who.does.equals("work");
                     next = at ? 2.5f + (float) Math.random() * 2 : 5 + (float) Math.random() * 9;
-                    if (pace < .1f && !down() && !hushed && does != Motion.TALK) act(far <= (at ? 2.5 : 4) ? "nod" : !at && Math.random() < .4 && Roster.act(role, "rest") != null ? "rest" : "work");
+                    if (pace < .1f && !down() && !light && !hushed && does != Motion.TALK) act(far <= (at ? 2.5 : 4) ? "nod" : !at && Math.random() < .4 && Roster.act(role, "rest") != null ? "rest" : "work");
                 }
             }
             actor.at(x, y, z, yaw);
@@ -646,6 +662,7 @@ public final class Folk implements Eyes.Prop {
         while (Controls.TALK.isPressed()) pressed = true;
         if (mc.currentScreen != null || Hold.on() || com.hoard.game.client.Mine.busy() || com.hoard.game.client.ui.Curtain.down()) return;
         push(p);
+        if (com.hoard.game.client.Candle.key(p, pressed)) return;
         if (lord(p, pressed) || Muster.asks(p, pressed)) return;
         if (beset(p)) {
             Lessons.tick(p);
