@@ -429,7 +429,7 @@ public final class Foe {
         f.does("slash", 42, 30, 5).at(0, 3).often(3, 0).lunge(1.3).track(230).steady(60).then("return", .7);
         f.does("return", 40, 28, 5).at(0, 3).often(0, 0).lunge(.9).track(190).steady(60).then("rush", .3);
         f.does("scoop", 45, 36, 6).at(0, 3.2).often(2.6, 1).lunge(1.4).track(210).steady(60).then("hew", .45);
-        f.does("hew", 59, 56, 9).at(0, 4.4).often(2.2, 5).lunge(2.4).track(150).steady(140).red().sure(.45);
+        f.does("hew", 59, 56, 9).at(0, 4.4).often(2.2, 5).lunge(2.4).track(150).steady(140).red().sure(.55);
         f.does("spin", 47, 36, 8).at(0, 3.2).often(2, 4).lunge(.6).about(55, 0).track(200).steady(90);
         f.does("rush", 52, 40, 8).at(3, 7).often(2, 3).lunge(3.6).track(150).steady(90).sure(.2);
         f = add("gilded mirror", "One Who Holds the Light", Way.DUEL, 110, 400, 3).body(1.1, 1.6, "gilded", "armour").pace(0, 0, 90, 3).worth(0, 0);
