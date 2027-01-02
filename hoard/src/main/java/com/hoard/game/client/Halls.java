@@ -328,8 +328,8 @@ final class Halls {
                 much[i] = (i == 0 || i == 6 ? 0 : i == 5 ? .22f : .38f) * pulse;
                 more[i] = i == 0 || i == 6 ? 0 : .6f;
             }
-            s.ribbons.add(new Stage.Ribbon(along, wide, much, 1, .7f, .32f, 1.1f));
-            s.ribbons.add(new Stage.Ribbon(along, thin, more, 1, .88f, .6f, 1.4f));
+            s.ribbons.add(new Stage.Ribbon(along, wide, much, 1, .42f, .14f, 1.1f));
+            s.ribbons.add(new Stage.Ribbon(along, thin, more, 1, .72f, .36f, 1.4f));
             s.lamps.add(new Stage.Lamp(b[0], b[1], b[2], 1.3f, .92f, .4f, 7));
             for (float n = dt * 12; n > Dust.R.nextFloat(); n--) {
                 double k = Dust.R.nextDouble() * 1.6 - .5;

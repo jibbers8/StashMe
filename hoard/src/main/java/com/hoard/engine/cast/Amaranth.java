@@ -108,7 +108,8 @@ public final class Amaranth extends Gilded {
         // What comes in between two shutters, late in the afternoon, and lies across the floor; and he has picked it up.
         Model.Bone l = model.get("handR").bone("light", 0, 0, 0);
         // Only the heart of it: what it throws about it is no box and is put there by whoever draws it.
-        l.box(-.5, -.5, -44, 1, 1, 60, Coat.glow(0xFFF6D8, 252)).box(-.5, -.9, -26, 1, 1, 12, Coat.glow(0xFFE2A0, 235)).box(-.9, -.5, -10, 1, 1, 15, Coat.glow(0xFFE2A0, 235));
+        // His hall is cream and gold, so it is the red of the last of it along the edge that one sees coming.
+        l.box(-.5, -.5, -44, 1, 1, 60, Coat.glow(0xFFD27A, 252)).box(-.5, .4, -41, 1, 1, 50, Coat.glow(0xC8341A, 240)).box(-.5, -1.4, -36, 1, 1, 42, Coat.glow(0xC8341A, 240));
         model.mark("tip 3", l, 0, 0, -44).mark("root 3", l, 0, 0, -18).mark("eyes", headBone, 0, 4.5, -4.5).mark("mouth", headBone, 0, 1.5, -4.5).mark("sun", d, 0, 6, -1).mark("palm", model.get("handL"), 0, -2, 0).mark("hand", model.get("handR"), 0, -2, 0);
         ready();
         legs(4, 2);
