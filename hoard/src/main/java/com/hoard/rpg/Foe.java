@@ -419,7 +419,7 @@ public final class Foe {
         f.does("tide", 45, 56, 13).at(2, 20).often(0, 12).track(60).steady(200).shot("own");
         // ---- Amaranth, and those who hold the light for him
         f = add("amaranth", "Amaranth", Way.LORD, 4800, 560, 4).body(.9, 2.6, "gilded", "armour").pace(1.4, 5, 280, 3.4).worth(240, 0).boss(4.5, 60);
-        f.does("stab", 48, 30, 6).at(2, 6.2).often(3, 1.6).lunge(1.5).track(180).steady(90).then("again", .45);
+        f.does("stab", 43, 30, 6).at(2, 6.2).often(3, 1.6).lunge(1.5).track(180).steady(90).red().sure(.45).then("again", .45);
         f.does("again", 42, 26, 5).at(0, 6.2).often(0, 0).lunge(1).track(150).steady(90);
         f.does("round", 47, 40, 9).at(0, 4.4).often(2, 5).about(60, 0).track(120).steady(140);
         f.does("sweep", 44, 40, 9).at(0, 4.8).often(3, 2).lunge(.5).track(120).steady(120).then("stab", .4);
@@ -429,7 +429,7 @@ public final class Foe {
         f.does("slash", 42, 30, 5).at(0, 3).often(3, 0).lunge(1.3).track(230).steady(60).then("return", .7);
         f.does("return", 40, 28, 5).at(0, 3).often(0, 0).lunge(.9).track(190).steady(60).then("rush", .3);
         f.does("scoop", 45, 36, 6).at(0, 3.2).often(2.6, 1).lunge(1.4).track(210).steady(60).then("hew", .45);
-        f.does("hew", 59, 56, 9).at(0, 4.4).often(1.6, 5).lunge(2.4).track(150).steady(140);
+        f.does("hew", 59, 56, 9).at(0, 4.4).often(2.2, 5).lunge(2.4).track(150).steady(140).red().sure(.45);
         f.does("spin", 47, 36, 8).at(0, 3.2).often(2, 4).lunge(.6).about(55, 0).track(200).steady(90);
         f.does("rush", 52, 40, 8).at(3, 7).often(2, 3).lunge(3.6).track(150).steady(90).sure(.2);
         f = add("gilded mirror", "One Who Holds the Light", Way.DUEL, 110, 400, 3).body(1.1, 1.6, "gilded", "armour").pace(0, 0, 90, 3).worth(0, 0);
