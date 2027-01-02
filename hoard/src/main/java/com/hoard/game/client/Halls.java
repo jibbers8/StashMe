@@ -166,8 +166,8 @@ final class Halls {
         if (unheard++ > 4) wants = 0;
         level += Math.max(-dt * 1.5, Math.min(dt * 1.1, wants - level));
         // While they are at supper it stands to the ceiling, and then all of that has to go somewhere.
-        double full = com.hoard.game.client.tale.Feast.surface() - y;
-        boolean runs = full > level && unheard < 9;
+        double top = com.hoard.game.client.tale.Feast.surface(), full = top - y;
+        boolean runs = top > 0 && unheard < 9;
         if (runs) level = full;
         if (full > 13) return;
         if (level < .012 && WAVES.isEmpty()) {

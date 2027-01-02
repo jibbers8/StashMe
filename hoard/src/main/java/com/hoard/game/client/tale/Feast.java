@@ -38,7 +38,7 @@ public final class Feast implements Eyes.Prop {
     /** The table: its ends, half its width, and how high it is. */
     private static final double WEST = -7.9, EAST = 5.6, HALF = 1, TOP = .92;
     /** How high the hall is, and seconds until all of it has run out. */
-    private static final double HIGH = 13.6, DRAINS = 2.8;
+    private static final double HIGH = 13.6, DRAINS = 3.4;
     private static final Random R = new Random();
     private static final Feast I = new Feast();
 
@@ -252,6 +252,7 @@ public final class Feast implements Eyes.Prop {
         swim(s, dt);
         rises(s, dt);
         drifts(s, k);
+        curtain(s, water * water);
     }
 
     private static Folk.One find(String id) {
@@ -290,7 +291,7 @@ public final class Feast implements Eyes.Prop {
         if (!alive) m.extra = Math.max(0, m.extra - dt * .6f);
         float[] mouth = o.one.pose.mark("mouth");
         double mx = mouth[0], my = mouth[1], mz = -mouth[2] + .05;
-        double wx = o.one.x + rx * mx + fx * mz, wy = o.one.y + my, wz = o.one.z + rz * mx + fz * mz;
+        double b = Math.toRadians(o.one.yaw), wx = o.one.x - Math.cos(b) * mx - Math.sin(b) * mz, wy = o.one.y + my, wz = o.one.z - Math.sin(b) * mx + Math.cos(b) * mz;
         if (gives > 0 && Guests.shows(Ours.TALE, o.who, Sign.BREATH)) for (float n = gives * dt; n > R.nextFloat(); n--) bubble(wx, wy, wz, .035 + R.nextDouble() * .05);
         // Under the steward's cover there is something that has not been told.
         if (o.who.equals("steward")) {
@@ -306,7 +307,7 @@ public final class Feast implements Eyes.Prop {
         float lifts = Guest.lifts(m.time);
         o.cup.clear().move("wine", 0, o.full * 2.6, 0);
         if (o.full < .05f) o.cup.grow("wine", .001, .001, .001);
-        if (lifts > .08f && m.act == null) for (String b : new String[]{"root"}) o.cup.grow(b, .001, .001, .001);
+        if (lifts > .08f && m.act == null) o.cup.grow("root", .001, .001, .001);
         o.cup.settle();
         set(s, o.plates, gx + fx * (1.05 + out), y + TOP, gz + fz * (1.05 + out), yaw, gone);
         set(s, o.cups, gx + fx * (1.12 + out) + rx * .44, y + TOP, gz + fz * (1.12 + out) + rz * .44, yaw, gone);
@@ -472,6 +473,22 @@ public final class Feast implements Eyes.Prop {
         }
     }
 
+    /** It stands in the doorway like a curtain, and does not come out. */
+    private void curtain(Stage s, double k) {
+        double near = Math.max(0, Math.min(1, (Math.abs(s.x - x - 17.6) - .8) / 2.4));
+        if (k * near <= 0 || Math.abs(s.x - x) > 60) return;
+        float t = s.time;
+        for (int i = 0; i < 24; i++) {
+            double w = i % 3 - 1, h = i / 3;
+            float a = (float) ((.13 + .06 * Math.sin(t * .9 + h * 1.1 + w * 2)) * k * near);
+            s.motes.add(new Stage.Mote("glow", x + 17.6 + .12 * Math.sin(t * .7 + h), y + .6 + h * 1.25, z + w * 2 + .3 * Math.sin(t * .5 + h * 1.7), 3.1f, 0, .2f, .62f, .52f, a, .8f));
+        }
+        for (int i = 0; i < 7; i++) {
+            double up = (t * (.5 + i * .07) + i * 2.3) % 9.5;
+            s.motes.add(new Stage.Mote("bubble", x + 17.5, y + up, z + (i - 3) * .9 + .15 * Math.sin(t * 3 + i), .07f + i % 3 * .03f, 0, .8f, .95f, .9f, (float) (.7 * k * near), .45f));
+        }
+    }
+
     // ---- each tick
 
     private boolean was, drawn;
@@ -493,7 +510,10 @@ public final class Feast implements Eyes.Prop {
         age++;
         if (in(p.posX, p.posY + 1, p.posZ) > .5) {
             // One does not come in to supper with that in one's hand.
-            if (!was) Passing.arms(false);
+            if (!was) {
+                Passing.arms(false);
+                passes(p);
+            }
             was = true;
         }
         double dx = p.posX - x, dz = p.posZ - z, lx = dx - WEST + .3, rx = EAST + .3 - dx, nz = dz + HALF + .3, sz = HALF + .3 - dz;
@@ -520,6 +540,12 @@ public final class Feast implements Eyes.Prop {
             }
         }
         drawn = strikes;
+    }
+
+    /** In through the curtain: it closes behind us with a sound of its own. */
+    private void passes(EntityPlayerSP p) {
+        Noises.near("feast.gasp", .5f, .7f);
+        for (int i = 0; i < 26; i++) bubble(p.posX + R.nextDouble() - .5, p.posY + R.nextDouble() * 1.8, p.posZ + R.nextDouble() * 1.4 - .7, .02 + R.nextDouble() * .05);
     }
 
     /** Whether this one is looking at us just now. All of them do it if we have forgotten ourselves, or have said something; and one of them has more cause to than the rest. */

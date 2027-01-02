@@ -91,8 +91,10 @@ public class GuestsTest {
             t.raise("sup.done");
             People.Say s = fenn.news(t);
             assertEquals(fenn.says.get(3), s);
+            People.Node first = s.nodes.get(0);
+            for (People.Node n : s.nodes) if (first.answers == null) first = n;
             int open = 0;
-            for (People.Answer a : s.nodes.get(0).answers) if (a.when.holds(t)) open++;
+            for (People.Answer a : first.answers) if (a.when.holds(t)) open++;
             assertEquals(how, 1, open);
             // Whatever is answered to his last question is the end of supper.
             People.Node last = null;
