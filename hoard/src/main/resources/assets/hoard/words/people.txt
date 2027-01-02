@@ -1243,7 +1243,7 @@ If it's strings he's sent you for, which ones?
 ~
 Three more than him. I'd not mention it, but he'd want it kept straight.
 
-# hold.wat | Wat | the one on the wall
+# hold.ned | Ned | the one on the wall
 ? !felled.sorrel
 Nobody comes up here. What's up here?
 > You are. | | do:hold.good

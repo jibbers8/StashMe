@@ -106,6 +106,12 @@ public final class Inside {
         return passes(p) || !of(p).blown && t.flag("met.sorrel") || t.flag("felled.sorrel");
     }
 
+    /** Before the gate. Whoever stands about out there is no business of theirs until he does something, or comes in. */
+    static boolean outside(EntityPlayerMP p) {
+        Places.Place at = Hoard.places().one(Garrison.MARK);
+        return at != null && !of(p).blown && (p.posX - at.x < -14.6 || Legs.sq(p.posX - at.x, p.posZ - at.z) > 26 * 26);
+    }
+
     /** It is the captain's business now, and they stand round and watch. */
     static boolean aside() {
         return busy || stood;

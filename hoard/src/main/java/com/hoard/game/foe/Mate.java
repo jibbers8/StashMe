@@ -24,6 +24,9 @@ final class Mate extends Mind {
     int stage;
     private int stageFor, hush, stop, stopFor, goesFor, does, scared, aside;
     EntityPlayerMP whom;
+    /** Somebody before the gate who is none of them: he is looked at, and told. */
+    private EntityPlayerMP stranger;
+    private int tells;
     private final Guise.Sight s = new Guise.Sight();
     final double cx, cy, cz;
 
@@ -46,7 +49,7 @@ final class Mate extends Mind {
 
     @Override
     protected boolean fair(Entity e) {
-        return !(e instanceof EntityPlayerMP && (Inside.aside() || Inside.trusted((EntityPlayerMP) e))) && super.fair(e);
+        return !(e instanceof EntityPlayerMP && (Inside.aside() || Inside.trusted((EntityPlayerMP) e) || Inside.outside((EntityPlayerMP) e))) && super.fair(e);
     }
 
     @Override
@@ -80,7 +83,7 @@ final class Mate extends Mind {
 
     @Override
     protected Entity stares() {
-        return stage != HOME ? whom : scared > 0 ? target : Inside.aside() ? Inside.captain() : null;
+        return stage != HOME ? whom : scared > 0 ? target : Inside.aside() ? Inside.captain() : stranger;
     }
 
     @Override
@@ -88,10 +91,13 @@ final class Mate extends Mind {
         if (Inside.aside()) return;
         super.watch();
         if (hush > 0) hush--;
+        if (tells > 0) tells--;
         if (at != At.IDLE) {
             stage = HOME;
+            stranger = null;
             return;
         }
+        if ((me.ticksExisted + me.getEntityId()) % 8 == 0) strangers();
         EntityPlayerMP most = null;
         float worst = 0;
         for (EntityPlayer o : me.worldObj.playerEntities) {
@@ -143,6 +149,21 @@ final class Mate extends Mind {
             turnTo(COMES, most);
             Inside.says(me, "comes");
         }
+    }
+
+    private void strangers() {
+        stranger = null;
+        if (me.mood == Motion.SLEEP || soul.sharp <= 0) return;
+        double near = 15;
+        for (EntityPlayer o : me.worldObj.playerEntities) {
+            double d = o.getDistanceToEntity(me);
+            if (d > near || !(o instanceof EntityPlayerMP) || Inside.trusted((EntityPlayerMP) o) || !Inside.outside((EntityPlayerMP) o) || me.facing(o.posX - me.posX, o.posZ - me.posZ) < 0 || !canSee(o)) continue;
+            near = d;
+            stranger = (EntityPlayerMP) o;
+        }
+        if (stranger == null || tells > 0 || near > 11 || Inside.of(stranger).talking || !soul.who.equals("hold.dob")) return;
+        tells = 500;
+        Inside.says(me, "gate");
     }
 
     private void turnTo(int to, EntityPlayerMP who) {

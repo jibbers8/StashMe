@@ -26,7 +26,7 @@ final class Leavings {
             case "hold.marl": return new LeavingBillman(who, 0x9A6A48, 0x4A3422, 0x2E2622, false, 2, false, true);
             case "hold.pim": return new LeavingBowman(who, 0xD0A080, 0x4A6A8A, 0xB98A4A, false, 0, true);
             case "hold.nell": return new LeavingBowman(who, 0xC08A64, 0x5A4A2E, 0x6A3422, false, 0, true);
-            case "hold.wat": return new LeavingBowman(who, 0xB98562, 0x3E4A5A, 0x3A302A, true, 0, true);
+            case "hold.ned": return new LeavingBowman(who, 0xB98562, 0x3E4A5A, 0x3A302A, true, 0, true);
             // Up in the lofts, and nobody has asked.
             case "hold.lad": return new LeavingBowman(who, 0xC49474, 0x4A4A3A, 0x5A4230, false, 0, false);
             case "hold.hobb": return hobb();
