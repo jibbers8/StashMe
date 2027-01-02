@@ -474,7 +474,8 @@ public final class Quarrel {
         if (had.isEmpty()) return "";
         p.load = "";
         p.marks |= Party.ROBBED;
-        if (seen) mind(p.house, -1);
+        // That is one thing they have against us, and not two if they draw for it.
+        if (seen) struck(p);
         tell(News.Kind.OURS, p.house, p.house, Party.hold(p.from), had);
         return had;
     }

@@ -114,7 +114,7 @@ public final class Feud implements Eyes.Prop {
             case "salt": return "A sack of salt. It's heavy, and it isn't mine.";
             case "eels": return "A barrel of eels. They know something's wrong.";
             case "fish": return "A basket of fish. Nobody is going to lose me in the dark.";
-            default: return "Firewood. I've stolen *firewood*.";
+            default: return "Firewood. I have stolen firewood.";
         }
     }
 

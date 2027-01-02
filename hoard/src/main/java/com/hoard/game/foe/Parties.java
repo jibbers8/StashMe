@@ -47,7 +47,8 @@ public final class Parties {
         Hold h;
         /** Ticks until somebody has something to say again, and until they calm down. */
         int quiet, cross;
-        boolean fought;
+        /** They have drawn on each other; they would have gone for us in any case. */
+        boolean fought, foes;
         String said = "";
 
         Crew(House house) {
@@ -293,8 +294,8 @@ public final class Parties {
             if (Math.hypot(m.posX - m.homeX, m.posZ - m.homeZ) > 7) behind = true;
         }
         if (c.angry()) {
-            q.struck(p);
-            calm(c, busy, f);
+            if (!c.foes) q.struck(p);
+            calm(c, busy);
         }
         boolean draws = p.way == Party.Way.DRAW && (p.state == Party.State.MEET || p.state == Party.State.CLAIM);
         Crew o = draws ? p.state == Party.State.MEET ? crews.get(p.with) : posts.get(Party.hold(p.to)) : null;
@@ -312,10 +313,13 @@ public final class Parties {
 
     private Crew of(Party p, double[] a, Facts f) {
         Crew c = p.errand == Party.Errand.HOME ? idle(p.house, a[0], a[2]) : null;
-        if (c == null) c = new Crew(p.house);
+        // However many are left of them, those are the ones who go home.
+        if (c != null) p.men = Math.min(p.men, c.men.size());
+        else c = new Crew(p.house);
         c.p = p;
         c.h = null;
         boolean hostile = q.regard(p.house) <= -2 && !p.errand.mild();
+        if (c.men.isEmpty()) c.foes = hostile;
         double[] s = new double[2];
         while (c.men.size() > p.men) {
             EntityFoe m = c.men.remove(c.men.size() - 1);
@@ -377,10 +381,12 @@ public final class Parties {
     }
 
     /** Nobody of ours is there to be angry with any more. */
-    private void calm(Crew c, boolean busy, Facts f) {
+    private void calm(Crew c, boolean busy) {
         c.cross = busy ? 200 : Math.max(0, c.cross - 20);
         if (busy || c.cross > 0) return;
-        for (EntityFoe m : c.men) if (on(m) && !m.peaceful() && q.regard(c.house) > -2) m.atPeace();
+        if (q.regard(c.house) <= -2) return;
+        c.foes = false;
+        for (EntityFoe m : c.men) if (on(m) && !m.peaceful()) m.atPeace();
     }
 
     private void strays() {
@@ -407,7 +413,7 @@ public final class Parties {
 
     /** Where the so-manieth of those who have it stands when nothing is the matter: at the fire, by the pole, and where he can see the road. */
     public static double[] stand(Hold h, int i) {
-        double a = Math.toRadians(h.yaw()), fx = -Math.sin(a), fz = Math.cos(a), ahead = i == 0 ? 2.3 : i == 1 ? .4 : 4.2, right = i == 0 ? 1.5 : i == 1 ? -1.6 : -1;
+        double a = Math.toRadians(h.yaw()), fx = -Math.sin(a), fz = Math.cos(a), ahead = i == 0 ? 2.3 : i == 1 ? .4 : i == 2 ? 4.2 : 3.7, right = i == 0 ? 1.5 : i == 1 ? -1.6 : i == 2 ? -1 : 1.3;
         double x = h.x() + fx * ahead - fz * right, z = h.z() + fz * ahead + fx * right;
         // The one at the fire looks into it, which is two steps before the pole.
         double yaw = i == 0 ? Math.toDegrees(Math.atan2(-(h.x() + fx * 2.3 - x), h.z() + fz * 2.3 - z)) : h.yaw();
@@ -423,7 +429,7 @@ public final class Parties {
             if (c == null) c = new Crew(q.has(h));
             c.p = null;
             c.h = h;
-            while (c.men.size() > 3) strays.add(c.men.remove(3));
+            if (c.men.isEmpty()) c.foes = q.regard(c.house) <= -2;
             for (int i = c.men.size(); i < q.guard(h); i++) {
                 // Whoever comes to make up their number comes when nobody looks.
                 if (i > 0 && near < 30) break;
@@ -468,8 +474,8 @@ public final class Parties {
         boolean busy = false;
         for (EntityFoe m : c.men) if (on(m) && (m.mind.at == Mind.At.FIGHT || m.mind.at == Mind.At.SEARCH)) busy = true;
         if (c.angry()) {
-            if (c.cross == 0 && busy) q.struck(c.h);
-            calm(c, busy, f);
+            if (c.cross == 0 && busy && !c.foes) q.struck(c.h);
+            calm(c, busy);
         }
         Crew o = to == null ? null : crews.get(to.id);
         if (c.fought && c.living() > 0 && (o == null || o.living() == 0)) {
