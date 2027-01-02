@@ -17,6 +17,8 @@ final class LongStair extends Home {
     }
 
     void build() {
+        foot();
+        head();
         cutting();
         bowl(1, 551, 312);
         bowl(2, 552, 286);
@@ -28,6 +30,29 @@ final class LongStair extends Home {
         bowl(5, 560, 166);
         int[][] poles = {{557, 305}, {557, 293}, {557, 279}, {557, 266}, {559, 232}, {564, 222}, {567, 211}, {567, 198}, {567, 187}};
         for (int i = 0; i < poles.length; i++) rag(i + 1, poles[i][0], poles[i][1]);
+    }
+
+    /** The ground runs on level to the lowest notch, and does not stand before it in a heap. */
+    private void foot() {
+        for (int z = 309; z <= 316; z++) for (int x = 548; x <= 560; x++) {
+            int want = (z <= 313 ? 108 : z == 314 ? 107 : 106) + Math.max(0, x - 556), g = ground(x, z);
+            if (g < want) continue;
+            for (int y = want; y <= g + 4; y++) set(x, y, z, AIR);
+            set(x, want - 1, z, x > 556 ? Mix.of(Vox.GRANITE) : Mix.of(Vox.SNOW));
+            if (x < 556 && luck(x, want, z) < .5) set(x, want, z, Vox.SNOW, Form.layer(1));
+        }
+    }
+
+    /** The last three notches, up to the landing. */
+    private void head() {
+        for (int z = 268; z >= 266; z--) for (int x = 545; x <= 555; x++) {
+            int top = x < 554 ? 149 : 147 + 268 - z;
+            for (int y = 144; y <= 149 + 20; y++) {
+                if (y > top) set(x, y, z, AIR);
+                else if (x < 554) set(x, y, z, Mix.FORGE);
+                else set(x, y, z, y == top ? Vox.FORGE_TRIM : Vox.FORGE, y == top ? Form.STAIR_N : Form.FULL);
+            }
+        }
     }
 
     /** From the landing at the top of the stair up through the ice to the flat, half a block at a time, as somebody cut it who had to carry things. */
