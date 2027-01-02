@@ -461,6 +461,8 @@ public final class Acted implements Hold.Scene {
             }
             case "shot": case "cam": case "go":
                 if (s.verb.equals("shot")) for (int i = 1; i < s.head.size(); i++) if (s.head.get(i).equals("me")) player("me", null);
+                // Straight on from a shot nobody has had a frame of yet: that is where it sets out from.
+                if (shot != null && since == 0) last = eye(shot, 0);
                 if (last != null) from.at(last.x, last.y, last.z);
                 if (last != null) {
                     from.yaw = last.yaw;
