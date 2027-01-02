@@ -21,6 +21,12 @@ public final class Lords {
         return s == null || !s.ready() ? null : new Lords(s);
     }
 
+    /** Whether one of them is this near. */
+    public static boolean by(net.minecraft.entity.Entity p, double far) {
+        for (Object o : p.worldObj.loadedEntityList) if (o instanceof EntityFoe && !((EntityFoe) o).isDead && com.hoard.rpg.Lord.of(((EntityFoe) o).kind.id) != null && p.getDistanceSqToEntity((EntityFoe) o) < far * far) return true;
+        return false;
+    }
+
     public EntityFoe foe() {
         return seen.foe;
     }

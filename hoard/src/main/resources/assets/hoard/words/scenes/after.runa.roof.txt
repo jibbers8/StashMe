@@ -1,0 +1,6 @@
+at lair kiln
+cast runa at 3 2 facing 9 2
+mood runa sleep
+lamp at 4 2 6 colour bcd0ff much 1.5 reach 11
+cam 7.4 .4 1.1 -> 3 2 .6 fov 42
+go 7 -.2 2.6 -> 3.4 2 1.2 within 9

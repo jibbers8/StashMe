@@ -1,0 +1,60 @@
+/ Thirty-nine, two and two, down the ramp into the morning, the first of them round the corner already; and one more, running.
+at door gate
+cast orla as townswoman/3 at -1 -.2 facing 30 -.2
+walk orla to 16 -.1 within 9
+cast f0 as forty/0 at 5.0 -0.85 facing 60 -0.85
+body f0 extra 1 lost 1
+walk f0 to 13.0 -0.85 within 9
+cast f1 as forty/1 at 5.0 0.85 facing 60 0.85
+body f1 extra 1 lost 1
+walk f1 to 13.0 0.85 within 9
+cast f2 as forty/2 at 6.5 -0.85 facing 60 -0.85
+body f2 extra 1 lost 1
+walk f2 to 14.5 -0.85 within 9
+cast f3 as forty/3 at 6.5 0.85 facing 60 0.85
+body f3 extra 1 lost 1
+walk f3 to 14.5 0.85 within 9
+cast f4 as forty/4 at 8.0 -0.85 facing 60 -0.85
+body f4 extra 1 lost 1
+walk f4 to 16.0 -0.85 within 9
+cast f5 as forty/5 at 8.0 0.85 facing 60 0.85
+body f5 extra 1 lost 1
+walk f5 to 16.0 0.85 within 9
+cast f6 as forty/6 at 9.5 -0.85 facing 60 -0.85
+body f6 extra 1 lost 1
+walk f6 to 17.5 -0.85 within 9
+cast f7 as forty/7 at 9.5 0.85 facing 60 0.85
+body f7 extra 1 lost 1
+walk f7 to 17.5 0.85 within 9
+cast f8 as forty/8 at 11.0 -0.85 facing 60 -0.85
+body f8 extra 1 lost 1
+walk f8 to 19.0 -0.85 within 9
+cast f9 as forty/9 at 11.0 0.85 facing 60 0.85
+body f9 extra 1 lost 1
+walk f9 to 19.0 0.85 within 9
+cast f10 as forty/10 at 12.5 -0.85 facing 60 -0.85
+body f10 extra 1 lost 1
+walk f10 to 20.5 -0.85 within 9
+cast f11 as forty/11 at 12.5 0.85 facing 60 0.85
+body f11 extra 1 lost 1
+walk f11 to 20.5 0.85 within 9
+cast f12 as forty/12 at 14.0 -0.85 facing 60 -0.85
+body f12 extra 1 lost 1
+walk f12 to 22.0 -0.85 within 9
+cast f13 as forty/13 at 14.0 0.85 facing 60 0.85
+body f13 extra 1 lost 1
+walk f13 to 22.0 0.85 within 9
+cast f14 as forty/14 at 15.5 -0.85 facing 60 -0.85
+body f14 extra 1 lost 1
+walk f14 to 23.5 -0.85 within 9
+cast f15 as forty/15 at 15.5 0.85 facing 60 0.85
+body f15 extra 1 lost 1
+walk f15 to 23.5 0.85 within 9
+cast f16 as forty/16 at 17.0 -0.85 facing 60 -0.85
+body f16 extra 1 lost 1
+walk f16 to 25.0 -0.85 within 9
+cast f17 as forty/17 at 17.0 0.85 facing 60 0.85
+body f17 extra 1 lost 1
+walk f17 to 25.0 0.85 within 9
+cam .5 2.4 2.6 -> 14 -.4 .4 fov 46
+go 3 2 2.9 -> 16 -.4 .2 within 9

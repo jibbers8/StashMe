@@ -287,7 +287,7 @@ public class StuckTest {
     /** What anybody's words and anybody's hands ask of the game is something that it knows how to do, and every shop has a shelf. */
     @Test
     public void everythingAskedForIsUnderstood() {
-        Set<String> does = new HashSet<String>(java.util.Arrays.asList("osric", "hearth", "learn", "organ", "forge", "west", "dawn", "felled.sorrel", "felled.hald", "felled.fenn", "felled.orla", "felled.amaranth", "freed.kiln", "freed.dirge", "hold.good", "hold.bad", "wear.coat"));
+        Set<String> does = new HashSet<String>(java.util.Arrays.asList("osric", "hearth", "learn", "organ", "forge", "west", "annis", "dawn", "felled.sorrel", "felled.hald", "felled.fenn", "felled.orla", "felled.amaranth", "freed.kiln", "freed.dirge", "hold.good", "hold.bad", "wear.coat"));
         for (String[] e : all())
             for (String g : e) {
                 if (g.startsWith("+")) continue;

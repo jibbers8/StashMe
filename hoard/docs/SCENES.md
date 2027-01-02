@@ -7,12 +7,13 @@ A scene is a few lines of text: who stands where, what the eye sees, light, sile
 - **On the client** (package `game.client.tale`): `Acted.play("hald.rise")`. Seen by us alone, changes nothing.
 - What is between the quotes is a file, `words/scenes/hald.rise.txt`; or, if there is more than one word, the scene itself: `Scenes.play(p, "shot face hald for 2; say hald \"Sit down.\"; title hald")`. Lines or semicolons, it is all the same.
 - In the driver: `scene hald.rise` (or the words), and `film` before it. Space held hurries any scene, so nothing that matters may happen in one: put that into the Runnable.
+- `after.guest fenn.aunt` is the file `after.guest` with `fenn.aunt` wherever it says `somebody`: one scene for several people.
 - One file to a scene, so that two people never edit the same one. `SceneTest` reads them all.
 
-Each line happens when the one before it is done. `for 2` at its end is how long the next one waits; without it a line takes no time (`say` takes as long as it takes to read, `title` and `word` 4.5 s, unless `for` says otherwise: `title hald for 0` goes on at once and stands there meanwhile).
+Each line happens when the one before it is done. `for 2` at its end is how long the next one waits; without it a line takes no time (`say` takes as long as it takes to read, `title` and `word` 4.5 s, unless `for` says otherwise: `title hald for 0` goes on at once and stands there meanwhile). `within 3` in its place takes the three seconds as well, but nobody waits for it: two who walk side by side.
 
 ## Places
-A place is `[who] [ahead] [right] [up]`, in blocks. `who` is a person's id from people.txt, the kind of a foe (`hald`, `goblin_cutter`), somebody the scene has put there, `me`, or nobody: then it counts from the mark the scene is `at`. Ahead is the way that one faces (the way the mark looks). Up is from his feet, `~.2` from his eyes. `-> hald` alone looks at his eyes.
+A place is `[who] [ahead] [right] [up]`, in blocks. `who` is a person's id from people.txt, the kind of a foe (`hald`, `goblin_cutter`), somebody the scene has put there, `me`, or nobody: then it counts from the mark the scene is `at`. Ahead is the way that one faces (the way the mark looks). Without an up, whoever is cast stands on whatever there is to stand on. Up is from his feet, `~.2` from his eyes. `-> hald` alone looks at his eyes.
 
 ## What there is
 | | |
@@ -33,6 +34,7 @@ A place is `[who] [ahead] [right] [up]`, in blocks. `who` is a person's id from 
 | `word "Spring" "It had been under a dragon"` | large words in the middle |
 | `silence 5` | music and air hold their breath: say it first, before the face |
 | `music lord.hald` `music dead` `music none` | a lord's goes on into the fight; others end with the scene |
+| `now` | the country does its part of it at this moment: whatever was given to `Scenes.play` for that |
 | `sound clang at hald vol 1 pitch .9` | without `at`, in our ears |
 | `dark 1 for 1` `dark 0 for 2` `grey .6` | the light goes, and comes back |
 | `flames .2 for 1.5` | every flame in the land lies low: 1 is as always |

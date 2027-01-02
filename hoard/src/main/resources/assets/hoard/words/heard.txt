@@ -104,7 +104,7 @@ queen        | dead.freed !done:siege | Forty. (nod) Good evening, gentlemen. Go
 ghost.knight | !freed.dirge     | In my day a queue had a *front*. (cross) One could see it.
 townswoman 5 | !dawn            | Eleven years of suppers. I've nothing left to do to a turnip.
 townsman 5   |                  | She never. (laugh) She *never*.
-townsman 6   | !dawn            | That's my side of the fire. It's been my side for years.
+townsman 6   | !dawn            | That's my side of the hearth. It's been my side for years.
 townsman 7   |                  | It's turnip. (sigh) I don't know what I expected.
 townswoman 6 | !dawn            | Out, damp. Go on. Out. (sigh) It lives here.
 townswoman 7 | freed.hawthorn   | There. That's a bud, that is. Nobody *touch* it.

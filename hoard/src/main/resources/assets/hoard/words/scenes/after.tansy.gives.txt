@@ -1,0 +1,14 @@
+at hearth 2
+cast chandler at 2 3.2 facing 4 4
+cast kid as child/2 at 3.7 3.6 facing chandler
+cast kid2 as child/3 at 3.3 4.9 facing chandler
+cast kid3 as child at 4.9 4.6 facing chandler
+cast c1 as stuff.candle at 2.9 3.3 1
+cast c2 as stuff.candle at 2.7 4.2 1
+look chandler to kid
+look kid to chandler
+look kid2 to chandler
+look kid3 to chandler
+act chandler point
+cam 4.2 1 1.3 -> 2.9 3.8 1 fov 46
+go 4.4 1.5 1.3 -> 2.9 3.8 1.05 within 9

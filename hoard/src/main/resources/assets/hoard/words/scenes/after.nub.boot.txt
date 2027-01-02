@@ -1,0 +1,7 @@
+at camp rustwood 1 13 3
+cast nub as goblin.cook at 0 0 facing 2 0
+cast g1 as goblin/cutter at 1.7 .1 facing 0 0
+look nub to 1.1 0 .6
+act nub sigh
+cam .9 3 1.5 -> .9 0 1 fov 44
+go .9 2.5 1.4 -> .9 0 1 within 9
