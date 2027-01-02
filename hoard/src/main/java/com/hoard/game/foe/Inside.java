@@ -34,6 +34,8 @@ public final class Inside {
         /** Who is standing in front of him and wants to know something, and how often he has said the wrong thing. */
         Mate asker;
         int wrong, far, spilt;
+        /** How often he has given them a good answer, and for how long nobody else gets up to ask the next thing. */
+        int right, quiet;
         /** Somebody has put in a word for us, which he does once. */
         boolean vouched;
         private String sent = "";
@@ -174,8 +176,12 @@ public final class Inside {
             says(j.me, "knows");
         }
         m.answered(good);
+        g.quiet = good ? 700 : 300;
         if (good) {
             g.wrong = 0;
+            g.right++;
+            // Whoever stood near has heard it too.
+            for (Mate o : mates()) if (o.me.getDistanceToEntity(m.me) < 12) o.of(p).doubt *= .4f;
             return;
         }
         if (++g.wrong > 1) {
@@ -188,7 +194,14 @@ public final class Inside {
     /** He was asked something, and went, or stood there and said nothing. */
     static void unanswered(EntityPlayerMP p, Mate m) {
         says(m.me, "again");
-        answered(p, false);
+        if (m.stage == Mate.ASKS) answered(p, false);
+        else {
+            // We may not have heard him. The others have.
+            of(p).asker = null;
+            of(p).quiet = 200;
+            m.answered(false);
+            for (Mate o : mates()) if (o != m && o.me.getDistanceToEntity(m.me) < 12) o.of(p).caught(.15f * (float) o.soul.sharp);
+        }
     }
 
     /** Something one of them says out loud, by what it is about: see evening.txt. */
@@ -280,14 +293,15 @@ public final class Inside {
             double d = at == null ? 999 : Math.sqrt(Legs.sq(p.posX - at.x, p.posZ - at.z));
             // Gone for a good while: then it was somebody else.
             g.far = d > 45 ? g.far + 4 : 0;
+            g.quiet = Math.max(0, g.quiet - 4);
             if (g.far > 900) {
                 g.blown = false;
-                g.wrong = 0;
+                g.wrong = g.right = 0;
                 g.load = "";
             }
             if (!g.load.isEmpty() && (d > 30 || !coat(p) || Fighter.of(p).isDying())) drop(p, g);
             // A full bucket does not run.
-            if (g.load.equals("water") && Legs.sq(Shots.goingX(p), Shots.goingZ(p)) > 27) {
+            if (g.load.equals("water") && p.isSprinting() && Legs.sq(Shots.goingX(p), Shots.goingZ(p)) > 16) {
                 if ((g.spilt += 4) > 14) drop(p, g);
             } else g.spilt = 0;
             if (captain != null && !busy && !stood && d < 8.5 && !passes(p)) stand(captain);

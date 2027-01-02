@@ -117,13 +117,13 @@ final class Mate extends Mind {
             // Whoever has turned his head has turned his eyes.
             s.his = Math.cos(Math.toRadians(net.minecraft.util.MathHelper.wrapAngleTo180_float(me.yawTo(p.posX, p.posZ) - me.rotationYaw - me.lookYaw * .7f)));
             s.ours = (Math.sin(a) * dx - Math.cos(a) * dz) / l;
-            s.runs = speed > 5;
+            s.runs = p.isSprinting() && speed > 4;
             s.sneaks = p.isSneaking();
             s.armed = !in.away;
             s.laden = !in.load.isEmpty();
             s.odd = Garrison.odd(p.posX - cx, p.posZ - cz, p.posY - cy);
             // While we stand there and answer, nobody thinks the worse of us for it.
-            if (!in.talking) g.look(s, soul.sharp);
+            if (!in.talking) g.look(s, soul.sharp / (1 + .4 * in.right));
             if (g.doubt > worst) {
                 worst = g.doubt;
                 most = p;
@@ -144,8 +144,10 @@ final class Mate extends Mind {
             if (r.nextInt(3) > 0) Inside.says(me, "looks");
         }
         Inside.Guest in = Inside.of(most);
-        if (worst >= Guise.COMES && hush == 0 && in.asker == null && !in.talking && Math.abs(most.posY - me.posY) < 1.5) {
+        if (worst >= Guise.COMES && hush == 0 && in.asker == null && in.quiet == 0 && !in.talking && Math.abs(most.posY - me.posY) < 1.5) {
             in.asker = this;
+            // Whatever he has in his hands can wait.
+            me.drop();
             turnTo(COMES, most);
             Inside.says(me, "comes");
         }
@@ -306,6 +308,14 @@ final class Mate extends Mind {
 
     private void rest() {
         goesFor = 0;
+        if (soul.job == Motion.SIT && soul.sharp == 0) {
+            // Whoever jostles him puts him back. He cannot do it himself.
+            me.mood = soul.job;
+            me.legs.stop();
+            if (Legs.sq(me.homeX - me.posX, me.homeZ - me.posZ) > .01) me.setPosition(me.posX + (me.homeX - me.posX) * .2, me.posY, me.posZ + (me.homeZ - me.posZ) * .2);
+            me.turn(me.homeYaw, 160);
+            return;
+        }
         if (Legs.sq(me.homeX - me.posX, me.homeZ - me.posZ) > 1.1) {
             me.mood = Motion.STAND;
             me.legs.go(me.homeX, me.homeY, me.homeZ, me.kind.walk * 1.3, .6);
