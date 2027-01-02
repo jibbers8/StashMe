@@ -1,7 +1,7 @@
 at council table
-cast queen at 6 0 facing 2 0
-cast pell at 4 -4 facing 4 0
-cast wizard at 2 4 facing 2 0
+cast queen at 6 0 0 facing 2 0
+cast pell at 4 -4 0 facing 4 0
+cast wizard at 2 4 0 facing 2 0
 mood queen chair
 mood pell chair
 mood wizard chair
@@ -9,4 +9,4 @@ look queen to 4 -8 2
 look pell to queen
 look wizard to queen
 cam 1 1.6 1.9 -> 6 0 1.2 fov 46
-go 2.2 1.2 1.6 -> 6 0 1.2 for 8
+go 2.2 1.2 1.6 -> 6 0 1.2 over 8

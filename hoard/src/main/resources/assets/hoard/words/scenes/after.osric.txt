@@ -1,4 +1,4 @@
 at view hearth
 cast osric as ghost.knight at 0 0 facing -20 0
-walk osric to -16 0 for 12
+walk osric to -16 0 over 12
 cam 5 2 1.5 -> -2 0 1.4 fov 46

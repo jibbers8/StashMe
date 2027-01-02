@@ -36,7 +36,7 @@
 2 | Find the knight in the queue | who:ghost.knight | | There's a queue. Of course there's a queue.
 3 | Find the sexton, on the barrows | who:sexton | | He knows who it was. He won't say. He said it was bad manners. | give:armour.plate
 4 | Ask Lord Fenn for the organ pipe | seat fenn | felled fenn | There's a lord under the lake, and he's very polite. Everybody has told me that, and nobody smiled.
-5 | Put the pipe back at Saint Orrin's | organ | opened lair dirge | I told Annis. She asked who'd mend the fence now. I said I would. I don't know how to mend a fence. | give:item.pipe
+5 | Put the pipe back at Saint Orrin's | organ | opened lair dirge | He was polite all the way down. Somebody has to go and tell Annis. It shouldn't be a letter. | give:item.pipe
 6 | Lay Dirge to rest | lair dirge | freed dirge | I played it. One note. It's the only one I know.
 7 | Tell the sexton | who:sexton | | They went up. All at once, like somebody had opened a window.
 8 | Tell the Queen | who:queen | | They found the Prince. He wouldn't come. I've got to say that to her, in that hall.

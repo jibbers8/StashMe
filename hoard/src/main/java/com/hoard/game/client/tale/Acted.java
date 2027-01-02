@@ -275,8 +275,10 @@ public final class Acted implements Hold.Scene {
                 p.z += dz / far * step;
                 m.walked += step / p.scale;
                 m.forward = p.pace / p.scale;
-                double f = Ways.floor(Minecraft.getMinecraft().theWorld, p.x, p.y + 1, p.z, 4);
-                p.y += (f - p.y) * Math.min(1, dt * 12);
+                if (p.role != null) {
+                    double f = Ways.floor(Minecraft.getMinecraft().theWorld, p.x, p.y + 1, p.z, 4);
+                    p.y += (f - p.y) * Math.min(1, dt * 12);
+                }
             }
         }
         float was = p.yaw, turn = MathHelper.wrapAngleTo180_float(p.home - p.yaw);
@@ -418,7 +420,7 @@ public final class Acted implements Hold.Scene {
 
     private void does(Scene.Step s, boolean hurried) {
         String w = s.word(0);
-        float in = Math.max(.05f, s.number("for", .6f));
+        float in = Math.max(.05f, s.number("over", s.number("for", .6f)));
         switch (s.verb) {
             case "at": {
                 // The last three may be numbers; the rest is the name of the mark.
@@ -450,7 +452,7 @@ public final class Acted implements Hold.Scene {
                 shot = s;
                 since = 0;
                 side = 0;
-                moves = s.verb.equals("go") && last != null ? Math.max(.05f, s.lasts) : 0;
+                moves = s.verb.equals("go") && last != null ? Math.max(.05f, s.number("over", s.lasts)) : 0;
                 break;
             case "own": shot = null; since = 0; break;
             case "cast": {
@@ -458,8 +460,9 @@ public final class Acted implements Hold.Scene {
                 if (s.has("at")) {
                     double[] to = at(s.where("at"), false);
                     p.x = to[0];
-                    p.y = to[1];
                     p.z = to[2];
+                    // On whatever there is to stand on, unless it says how high.
+                    p.y = s.where("at").high ? to[1] : Ways.floor(Minecraft.getMinecraft().theWorld, to[0], to[1], to[2], 4);
                     p.yaw = p.home = oyaw;
                 }
                 if (s.has("facing")) {
@@ -477,9 +480,10 @@ public final class Acted implements Hold.Scene {
                 p.goX = to[0];
                 p.goZ = to[2];
                 double far = Math.hypot(p.goX - p.x, p.goZ - p.z);
-                p.pace = (float) (s.has("for") ? far / in : 1.25 * p.scale);
+                p.pace = (float) (s.has("for") || s.has("over") ? far / in : 1.25 * p.scale);
                 p.walks = true;
-                p.m.mood = Motion.STAND;
+                // Whoever carries something goes on carrying it.
+                if (p.m.mood != Motion.CARRY && p.m.mood != Motion.HAUL && p.m.mood != Motion.LEAD) p.m.mood = Motion.STAND;
                 break;
             }
             case "turn": {

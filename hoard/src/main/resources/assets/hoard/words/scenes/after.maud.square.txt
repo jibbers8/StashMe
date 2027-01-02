@@ -16,4 +16,4 @@ mood queen chair
 look queen to kid
 act queen nod
 cam 9.4 1 2.3 -> 2 0 1.2 fov 42
-go 7.8 .4 2 -> 2 0 1.2 for 8
+go 7.8 .4 2 -> 2 0 1.2 over 8

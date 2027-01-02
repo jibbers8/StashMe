@@ -5,4 +5,4 @@ cast b2 as thing.beans at 2.6 1.6 facing 9 0
 cast b3 as thing.beans at 2.6 -1.6 facing 9 0
 act sexton work
 cam 5 2.4 1.5 -> 1.6 0 .9 fov 46
-go 4.2 1.8 1.5 -> 1.6 0 .9 for 8
+go 4.2 1.8 1.5 -> 1.6 0 .9 over 8

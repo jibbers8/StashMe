@@ -2,7 +2,7 @@
 at throne
 silence 14
 hide dragon
-cast queen at -1 0 facing 6 0
+cast queen at -1 0 0 facing 6 0
 mood queen chair
 cast me as us at -.5 -1.1 facing 6 -1.1
 look queen to 9 0 1

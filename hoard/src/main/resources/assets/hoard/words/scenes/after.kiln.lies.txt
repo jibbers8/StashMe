@@ -3,4 +3,4 @@ cast kiln at 0 0 facing 0 9
 mood kiln sleep
 body kiln extra .12
 cam 11 6 3.4 -> 0 0 1.5 fov 50
-go 9 5 2.6 -> 0 0 1.6 for 9
+go 9 5 2.6 -> 0 0 1.6 over 9

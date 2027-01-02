@@ -2,4 +2,4 @@ at hearth 2
 cast kid as child at 1.6 1.4 facing 0 0
 mood kid sleep
 cam 3.6 2.8 1.2 -> 1.6 1.4 .3 fov 42
-go 3.2 2.3 1 -> 1.6 1.4 .3 for 8
+go 3.2 2.3 1 -> 1.6 1.4 .3 over 8

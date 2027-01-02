@@ -725,6 +725,7 @@ public final class Story implements Tale.Hands {
                 o.show("dawn");
             }
         }
+        if (which.equals("annis")) com.hoard.game.Scenes.play(p, "annis.post");
         if (which.equals("organ")) Deeds.tell(p, Deeds.OPENED, "lair dirge");
         if (which.equals("west")) Deeds.tell(p, Deeds.OPENED, "lair vesper");
     }

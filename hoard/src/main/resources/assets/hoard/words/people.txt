@@ -1325,8 +1325,31 @@ Somebody will have to go up and tell the lady on the bank. (still) It should not
   (still) Annis. She will talk about the fence. Let her.
 ! do:felled.fenn
 
+# annis | Annis | the lady on the bank
+@ door fenn 4 -5 | dead>3 !felled.fenn
+@ door fenn 4 -5 | felled.fenn | work
+? once felled.fenn
+(still) You've come up dry. He always did see to that, for a guest. (still) Is he going to be long?
+> He won't be coming up, ma'am.
+  (still) No. (still) No. He said that he'd just see to the water.
+> I'm sorry. I was with him.
+  (still) Then he had somebody to talk to. He'd have liked that. He said that he'd just see to the water.
+(work) That post wants to go in deeper. He was going to do it on the Sunday.
+> Shall I hold it?
+  (glad) Would you? Low down. And mind your thumbs.
+> Who'll mend the fence now?
+  (still) Well, I've got the mallet. (still) You could hold the post. Low down. Mind your thumbs.
+! do:annis
+? dead>3 !felled.fenn
+(work) If you see my husband down there, tell him that his dinner's on. He only went to see to the water.
+~ felled.fenn
+(still) It leans. (still) No, leave it. I like to see which bit was you.
+~
+(work) It was a good fence. Then it was under a lake.
+
 # hester | Dame Hester Vaile | Dame Hester
 @ person hester | dead.sworn siege<2
+@ throne 4 3 | dead.sworn down.orla siege>1
 ? siege=1
 (still) Forty on the wall. I have told them where to stand. They went to the same places.
 ~
@@ -1917,11 +1940,11 @@ I bake on the candle. It's a bun a day. We take turns.
 * stroll
 
 # townswoman 27 | |
-@ kiln folk 13
+@ kiln folk 13 | felled.hald
 * stand
 
 # townsman 26 | |
-@ kiln folk 14
+@ kiln folk 14 | felled.hald
 * stand
 
 # townsman 27 | |

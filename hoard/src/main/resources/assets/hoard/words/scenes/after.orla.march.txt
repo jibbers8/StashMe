@@ -1,66 +1,66 @@
 / Thirty-nine and one, two and two, into the morning; and one more, running.
 at view gap
 cast orla as townswoman/3 at 9 .3 facing -40 .3
-walk orla to -24 .3 for 11
+walk orla to -24 .3 over 11
 cast f0 as forty/0 at -3.0 -.8 facing -60 -.8
 body f0 extra 1 lost 1
-walk f0 to -17.0 -.8 for 11
+walk f0 to -17.0 -.8 over 11
 cast f1 as forty/1 at -3.0 .9 facing -60 .9
 body f1 extra 1 lost 1
-walk f1 to -17.0 .9 for 11
+walk f1 to -17.0 .9 over 11
 cast f2 as forty/2 at -4.9 -.8 facing -60 -.8
 body f2 extra 1 lost 1
-walk f2 to -18.9 -.8 for 11
+walk f2 to -18.9 -.8 over 11
 cast f3 as forty/3 at -4.9 .9 facing -60 .9
 body f3 extra 1 lost 1
-walk f3 to -18.9 .9 for 11
+walk f3 to -18.9 .9 over 11
 cast f4 as forty/4 at -6.8 -.8 facing -60 -.8
 body f4 extra 1 lost 1
-walk f4 to -20.8 -.8 for 11
+walk f4 to -20.8 -.8 over 11
 cast f5 as forty/5 at -6.8 .9 facing -60 .9
 body f5 extra 1 lost 1
-walk f5 to -20.8 .9 for 11
+walk f5 to -20.8 .9 over 11
 cast f6 as forty/6 at -8.7 -.8 facing -60 -.8
 body f6 extra 1 lost 1
-walk f6 to -22.7 -.8 for 11
+walk f6 to -22.7 -.8 over 11
 cast f7 as forty/7 at -8.7 .9 facing -60 .9
 body f7 extra 1 lost 1
-walk f7 to -22.7 .9 for 11
+walk f7 to -22.7 .9 over 11
 cast f8 as forty/8 at -10.6 -.8 facing -60 -.8
 body f8 extra 1 lost 1
-walk f8 to -24.6 -.8 for 11
+walk f8 to -24.6 -.8 over 11
 cast f9 as forty/9 at -10.6 .9 facing -60 .9
 body f9 extra 1 lost 1
-walk f9 to -24.6 .9 for 11
+walk f9 to -24.6 .9 over 11
 cast f10 as forty/10 at -12.5 -.8 facing -60 -.8
 body f10 extra 1 lost 1
-walk f10 to -26.5 -.8 for 11
+walk f10 to -26.5 -.8 over 11
 cast f11 as forty/11 at -12.5 .9 facing -60 .9
 body f11 extra 1 lost 1
-walk f11 to -26.5 .9 for 11
+walk f11 to -26.5 .9 over 11
 cast f12 as forty/12 at -14.399999999999999 -.8 facing -60 -.8
 body f12 extra 1 lost 1
-walk f12 to -28.4 -.8 for 11
+walk f12 to -28.4 -.8 over 11
 cast f13 as forty/13 at -14.399999999999999 .9 facing -60 .9
 body f13 extra 1 lost 1
-walk f13 to -28.4 .9 for 11
+walk f13 to -28.4 .9 over 11
 cast f14 as forty/14 at -16.299999999999997 -.8 facing -60 -.8
 body f14 extra 1 lost 1
-walk f14 to -30.299999999999997 -.8 for 11
+walk f14 to -30.299999999999997 -.8 over 11
 cast f15 as forty/15 at -16.299999999999997 .9 facing -60 .9
 body f15 extra 1 lost 1
-walk f15 to -30.299999999999997 .9 for 11
+walk f15 to -30.299999999999997 .9 over 11
 cast f16 as forty/16 at -18.2 -.8 facing -60 -.8
 body f16 extra 1 lost 1
-walk f16 to -32.2 -.8 for 11
+walk f16 to -32.2 -.8 over 11
 cast f17 as forty/17 at -18.2 .9 facing -60 .9
 body f17 extra 1 lost 1
-walk f17 to -32.2 .9 for 11
+walk f17 to -32.2 .9 over 11
 cast f18 as forty/18 at -20.099999999999998 -.8 facing -60 -.8
 body f18 extra 1 lost 1
-walk f18 to -34.099999999999994 -.8 for 11
+walk f18 to -34.099999999999994 -.8 over 11
 cast f19 as forty/19 at -20.099999999999998 .9 facing -60 .9
 body f19 extra 1 lost 1
-walk f19 to -34.099999999999994 .9 for 11
+walk f19 to -34.099999999999994 .9 over 11
 cam 12 2.2 1.5 -> -6 0 1.6 fov 46
-go 10 1.6 1.8 -> -10 0 1.9 for 9
+go 10 1.6 1.8 -> -10 0 1.9 over 9
