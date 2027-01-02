@@ -52,23 +52,40 @@ final class Bellows extends Aside {
         return Passing.flag("light.stands") && !Passing.flag("freed.kiln");
     }
 
+    /** Turned to the light. */
+    private static float round(Body b, double[] c) {
+        return (float) Math.toDegrees(Math.atan2(b.x - c[0], c[2] - b.z));
+    }
+
     @Override
     void play(float dt, EntityPlayerSP p) {
         if (wanted() != cast.size() > 1) {
             while (cast.size() > 1) cast.remove(1);
             double[] c = Candle.before();
+            // Somebody has just set it down: then they come in after it. Otherwise they have been here for some time.
+            boolean come = c != null && t > 3 && Math.hypot(p.posX - c[0], p.posZ - c[2]) < 14;
             if (wanted() && c != null) for (int i = 0; i < STAND.length; i++) {
-                Body b = new Body(WHO[i], c[0] + STAND[i][0], c[1], c[2] + STAND[i][1], 0);
-                b.held = b.loud = true;
-                b.girth = .5;
+                double wx = c[0] + STAND[i][0], wz = c[2] + STAND[i][1];
+                Body b = new Body(WHO[i], come ? x + (i % 2) * 2 - 1 : wx, c[1], come ? z + 27.6 + i * .8 : wz, 180);
+                b.held = !come;
+                b.loud = true;
+                b.girth = come ? 0 : .5;
                 b.carries = 60;
                 b.mood(Motion.STAND);
-                b.yaw = b.face = 180 + i * 7 - 20;
+                if (come) b.go(wx, wz, 1.9 + .25 * (i * 5 % 3));
+                else b.yaw = b.face = round(b, c);
                 cast.add(b);
             }
         }
         for (int i = 1; i < cast.size(); i++) {
             Body b = cast.get(i);
+            if (!b.held) {
+                if (!b.there()) continue;
+                double[] c = Candle.before();
+                b.face = c == null ? b.yaw : round(b, c);
+                if (Math.abs(net.minecraft.util.MathHelper.wrapAngleTo180_float(b.face - b.yaw)) < 4) b.held = true;
+                b.girth = .5;
+            }
             // The light first, and then whatever makes the noise.
             b.watches = Passing.beset(40);
             if (!b.busy() && Math.random() < dt * .03) b.act("nod");

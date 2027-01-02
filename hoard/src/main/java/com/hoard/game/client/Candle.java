@@ -262,19 +262,19 @@ public final class Candle implements Eyes.Prop {
             Noises.near("ui.equip", .4f, .7f);
             return;
         }
-        double a = Math.toRadians(p.rotationYaw), d = .9;
-        x = p.posX - Math.sin(a) * d;
-        z = p.posZ + Math.cos(a) * d;
-        // Not into a wall, and not over an edge.
-        if (Ways.solid(p.worldObj, x, p.posY + 1.3, z) || !Ways.sees(p.worldObj, p.posX, p.posY + 1.2, p.posZ, x, p.posY + 1.3, z)) {
-            x = p.posX;
-            z = p.posZ;
-        }
-        y = Ways.floor(p.worldObj, x, p.posY + 1.1, z, 4);
-        if (Double.isNaN(y) || Math.abs(y - p.posY) > 1.6) {
-            x = p.posX;
-            y = p.posY;
-            z = p.posZ;
+        // Beside where one is looking, where it is in nobody's way; but not into a wall, and not over an edge.
+        x = p.posX;
+        y = p.posY;
+        z = p.posZ;
+        for (int off : new int[]{38, -38, 70, -70, 0}) {
+            double a = Math.toRadians(p.rotationYaw + off), px = p.posX - Math.sin(a) * 1.5, pz = p.posZ + Math.cos(a) * 1.5;
+            if (Ways.solid(p.worldObj, px, p.posY + 1.5, pz) || !Ways.sees(p.worldObj, p.posX, p.posY + 1.4, p.posZ, px, p.posY + 1.5, pz)) continue;
+            double py = Ways.floor(p.worldObj, px, p.posY + 1.2, pz, 4);
+            if (Double.isNaN(py) || Math.abs(py - p.posY) > 1.1) continue;
+            x = px;
+            y = py;
+            z = pz;
+            break;
         }
         mode = STANDS;
         setBefore = true;
@@ -564,12 +564,18 @@ public final class Candle implements Eyes.Prop {
             float k = i / (float) (n - 1), q = k * k;
             double wave = Math.sin(s.time * 13 - k * 4 + z) * .018 * k * big;
             float wide = (.15f + .10f * size) * big * (float) (Math.pow(1 - k, .7) * (.55 + 1.5 * k) + .12);
-            s.motes.add(new Stage.Mote("dot", x + dx * high * (k * .8 + q * .6) + wave, y + high * k * (1 - .45 * Math.min(1, flat) * k), z + dz * high * (k * .8 + q * .6), wide * still, 0,
-                    1, .40f + .44f * (1 - k), .06f + .36f * (1 - k) * (1 - k), .9f, .95f + .75f * (1 - k)));
+            shines(s, !own, "dot", x + dx * high * (k * .8 + q * .6) + wave, y + high * k * (1 - .45 * Math.min(1, flat) * k), z + dz * high * (k * .8 + q * .6), wide * still,
+                    .40f + .44f * (1 - k), .06f + .36f * (1 - k) * (1 - k), .9f, .95f + .75f * (1 - k));
         }
-        s.motes.add(new Stage.Mote("glow", x, y + high * .35, z, (.9f + 1.5f * size) * big * still, 0, 1, .62f, .24f, .34f * (.4f + .6f * size), 1.1f));
+        shines(s, !own, "glow", x, y + high * .35, z, (.9f + 1.5f * size) * big * still, .62f, .24f, .34f * (.4f + .6f * size), 1.1f);
         float l = (.35f + .95f * size) * still;
         s.lamps.add(new Stage.Lamp(x, y + .25, z, .84f * l, .45f * l, .18f * l, 6 + 9 * size));
+    }
+
+    /** What is in our own hands is drawn that much nearer and smaller, which looks the same, so that no wall and no wing gets between us and it. */
+    private static void shines(Stage s, boolean hand, String picture, double x, double y, double z, float size, float green, float blue, float alpha, float glow) {
+        float k = hand ? .3f : 1;
+        s.motes.add(new Stage.Mote(picture, s.x + (x - s.x) * k, s.y + (y - s.y) * k, s.z + (z - s.z) * k, size * k, 0, 1, green, blue, alpha, glow));
     }
 
     /** A bowl of fire as broad as a shield; and from far off, a light. */
