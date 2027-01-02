@@ -194,7 +194,8 @@ public final class Haunts {
         // There is a boulder beside the way up. It breathes.
         wild("wild troll", 506, 246, one("stone troll", SLEEP, 0, 0).hides(6.5));
         wild("wild imps 2", 470, 226, one("frost imp", STAND, 0, 0), one("frost imp", STAND, 3, 3), one("frost imp", EAT, -2, 3));
-        wild("wild doormen", 0, 0, one("armour captain", STILL, 0, 7).by("door forge").hides(7), one("hollow armour", STILL, 5, 9).by("door forge").hides(5));
+        // Near enough to be walked into, and not so near that there is no way round: whoever comes up without a light has Runa to get to behind them.
+        wild("wild doormen", 0, 0, one("armour captain", STILL, 0, 7).by("door forge").hides(3.2), one("hollow armour", STILL, 5, 9).by("door forge").hides(2.8));
         // In step, two by two, round and round after the one with the lamp.
         post("wild gilded 1", 204, 470, "felled.amaranth", one("gilded lamp", STAND, -2, 1).walks(-2, 1, -22, 7), one("gilded pike", STAND, 0, 0).walks(0, 0, -20, 6), one("gilded pike", STAND, 0, 2).walks(0, 2, -20, 8), one("gilded knight", STAND, 2.4, 1).walks(2.4, 1, -17.6, 7),
                 one("gilded archer", STAND, 4.6, 0).walks(4.6, 0, -15.4, 6));
