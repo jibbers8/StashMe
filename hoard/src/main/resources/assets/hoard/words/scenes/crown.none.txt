@@ -40,8 +40,8 @@ cam 2.4 .2 1.9 -> 6 -1.6 1.15 fov 48
 dark 0 for .6
 wait 3.2
 look queen to pell
-cam -1.6 0 2.8 -> 4 0 .9 fov 64
-go -3.6 0 3.5 -> 4 0 .7 within 6
+cam -2.4 0 3.4 -> 3.6 0 .7 fov 66
+go -3.7 0 4.3 -> 3.4 0 .5 within 6
 wait 4.4
 dark 1 for 1.6
 wait 1.7

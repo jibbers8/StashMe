@@ -18,5 +18,5 @@ look smith to 9 0 14
 look osk to 9 2 14
 look w to -6 3 14
 look m to -6 -3 14
-cam 8.6 .2 1.1 -> 2 0 1.9 fov 56
-go 9.6 0 1.5 -> 1 0 4.6 within 9
+cam 10.6 0 1.6 -> 2 0 1.9 fov 56
+go 11.2 0 1.8 -> 1 0 3.5 within 10
