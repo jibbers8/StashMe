@@ -64,7 +64,7 @@ final class Sorrel extends Lord {
         bare = 0;
         rest("sand", 5);
         rest("lantern", 3);
-        rest("hatch", 12);
+        rest("hatch", gone("hatch") ? 7 : 12);
     }
 
     /** Whether somebody has been at his things: see {@link Inside}. */
@@ -359,7 +359,7 @@ final class Sorrel extends Lord {
             me.begin("pick");
             return;
         }
-        if (act >= 2 && hatch < 0 && shut == 0 && !reaches && next == null && ready("hatch") && (gap > 2.6 || gone("hatch")) && (me.lost & IN_HAND) == 0) {
+        if ((act >= 2 || act == 1 && gone("hatch")) && hatch < 0 && shut == 0 && !reaches && next == null && ready("hatch") && (gap > 2.6 || gone("hatch")) && (me.lost & IN_HAND) == 0) {
             double[] a = com.hoard.rpg.Garrison.HATCHES[0], b = com.hoard.rpg.Garrison.HATCHES[1];
             // To whichever is nearer, but for the one that will not open: that one he has to find out about.
             hatch = gone("hatch") || Legs.sq(cx + a[0] - me.posX, cz + a[1] - me.posZ) < Legs.sq(cx + b[0] - me.posX, cz + b[1] - me.posZ) ? 0 : 1;

@@ -722,7 +722,8 @@ public final class Hud {
             return;
         }
         boolean busy = now.fight;
-        if (placeAge == 0 && busy) return;
+        // Nor beside what has just been found: that was first.
+        if (placeAge == 0 && (busy || !finds.isEmpty() && finds.get(0).age > 0)) return;
         // It gets out of the way of whoever is coming.
         if (busy && placeAge < 4.3f) placeAge = 4.3f;
         placeAge += step;

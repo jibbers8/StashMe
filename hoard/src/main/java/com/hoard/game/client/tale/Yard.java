@@ -284,7 +284,7 @@ public final class Yard implements Eyes.Prop {
                 x = davy.x;
                 z = davy.z;
             }
-            double s = Folk.score(p, x, at.y, z, lx, lz, load.isEmpty() ? 2.5 : 3);
+            double s = Folk.score(p, x, at.y, z, lx, lz, load.isEmpty() ? 2.8 : 3);
             if (s < best) {
                 best = s;
                 what = e;
