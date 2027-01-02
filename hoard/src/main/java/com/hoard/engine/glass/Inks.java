@@ -2,7 +2,7 @@ package com.hoard.engine.glass;
 
 /** The colours everything on the glass is made of: ink, vellum, candle-wax and iron, and what each spell and danger looks like. */
 public final class Inks {
-    public static final int INK = 0xFF1C1520, INK_SOFT = 0xFF4A3A3C, INK_FAINT = 0xFF836A54,
+    public static final int INK = 0xFF1C1520, INK_SOFT = 0xFF4A3A3C, INK_FAINT = 0xFF67513F,
             VELLUM = 0xFFDEC79A, VELLUM_LIGHT = 0xFFEFDDB4, VELLUM_SHADE = 0xFFC4A677, VELLUM_STAIN = 0xFFA07F54, VELLUM_EDGE = 0xFF6E5138,
             WAX = 0xFFA82C26, WAX_LIGHT = 0xFFD9543F, WAX_DARK = 0xFF68171C, TALLOW = 0xFFE9DDBE, TALLOW_SHADE = 0xFFB9A584,
             IRON = 0xFF2A2B34, IRON_DARK = 0xFF15151C, IRON_LIGHT = 0xFF565B6B, IRON_EDGE = 0xFF8C93A4,

@@ -15,10 +15,10 @@ import java.util.Random;
  * made once, and one square of them repeats for ever as they drift.
  */
 final class Clouds {
-    static final String[] ATTRIBUTES = {"aAt", "aLight"};
+    static final String[] ATTRIBUTES = {"aAt", "aLight", "aHeap"};
     /** Blocks to one of their cells, across and up, and how many cells there are. */
     static final int WIDE = 24, HIGH = 11, N = 256, H = 26, PIECE = 32, BASE = 330;
-    private static final int STRIDE = 12;
+    private static final int STRIDE = 20;
     private final int[] first = new int[N / PIECE * (N / PIECE) + 1];
     private final int buffer;
     int draws, quads;
@@ -48,6 +48,7 @@ final class Clouds {
         // Their bellies are flat, but not cut with a knife.
         for (int v = 0; v < N; v++)
             for (int u = 0; u < N; u++) if (rough(u >> 1, 7, v >> 1) * .7 + rough(u, 9, v) * .3 > .56) c[at(u, 0, v)] = c[at(u, 1, v)] && rough(u >> 2, 5, v >> 2) > .5;
+        int[] heap = heaps(c);
         ByteBuffer b = BufferUtils.createByteBuffer(1 << 20);
         int n = 0;
         for (int p = 0; p < first.length - 1; p++) {
@@ -70,6 +71,8 @@ final class Clouds {
                                 int x = u - px + CORNER[f][k * 3], y = j + CORNER[f][k * 3 + 1], z = v - pz + CORNER[f][k * 3 + 2];
                                 b.putShort((short) x).putShort((short) y).putShort((short) z).putShort((short) f);
                                 b.put(light(c, u, j, v, f, x + px, y, z + pz, Light.EVENING)).put(light(c, u, j, v, f, x + px, y, z + pz, Light.MORNING)).put(open(c, f, x + px, y, z + pz)).put(thick(c, u, j, v));
+                                int h = heap[at(u, j, v)] * 3;
+                                b.putShort((short) near(heaps[h], px)).putShort((short) near(heaps[h + 1], pz)).putShort((short) heaps[h + 2]).putShort((short) 0);
                             }
                             n += 4;
                         }
@@ -81,6 +84,52 @@ final class Clouds {
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, buffer);
         GL15.glBufferData(GL15.GL_ARRAY_BUFFER, b, GL15.GL_STATIC_DRAW);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+    }
+
+    /** For each heap its middle, in cells, and half of how wide it is. */
+    private int[] heaps;
+
+    private static int near(int at, int piece) {
+        return Math.floorMod(at - piece - PIECE / 2 + N / 2, N) - N / 2 + PIECE / 2;
+    }
+
+    /** Which heap each cell hangs together with, seen from below. Crumbs that belong to nothing are blown away: alone in the sky they are paper. */
+    private int[] heaps(boolean[] c) {
+        int[] of = new int[N * N], out = new int[c.length], row = new int[N * N * 2];
+        java.util.Arrays.fill(of, -1);
+        java.util.List<Integer> all = new java.util.ArrayList<Integer>();
+        boolean[] any = new boolean[N * N];
+        for (int i = 0; i < c.length; i++) if (c[i]) any[i % (N * N)] = true;
+        for (int i = 0; i < N * N; i++) {
+            if (!any[i] || of[i] >= 0) continue;
+            // Walked without wrapping, so that a heap over the seam has its middle in itself.
+            int from = 0, to = 0, x0 = 1 << 20, x1 = -x0, z0 = x0, z1 = -x0;
+            row[to++] = i % N;
+            row[to++] = i / N;
+            of[i] = all.size() / 3;
+            while (from < to) {
+                int x = row[from++], z = row[from++];
+                x0 = Math.min(x0, x);
+                x1 = Math.max(x1, x);
+                z0 = Math.min(z0, z);
+                z1 = Math.max(z1, z);
+                for (int f = 2; f < 6; f++) {
+                    int nx = x + OUT[f][0], nz = z + OUT[f][2], k = (nz & N - 1) * N + (nx & N - 1);
+                    if (!any[k] || of[k] >= 0) continue;
+                    of[k] = all.size() / 3;
+                    row[to++] = nx;
+                    row[to++] = nz;
+                }
+            }
+            if (to / 2 < 9) for (int k = 0; k < to; k += 2) for (int j = 0; j < H; j++) c[at(row[k], j, row[k + 1])] = false;
+            all.add((x0 + x1) / 2);
+            all.add((z0 + z1) / 2);
+            all.add(Math.max(x1 - x0, z1 - z0) / 2 + 1);
+        }
+        for (int i = 0; i < c.length; i++) out[i] = of[i % (N * N)];
+        heaps = new int[all.size()];
+        for (int i = 0; i < heaps.length; i++) heaps[i] = all.get(i);
+        return out;
     }
 
     void close() {
@@ -136,9 +185,10 @@ final class Clouds {
         int across = N * WIDE, piece = PIECE * WIDE;
         double dx = time * 1.6, dz = time * .5;
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, buffer);
-        for (int i = 0; i < 2; i++) GL20.glEnableVertexAttribArray(i);
+        for (int i = 0; i < 3; i++) GL20.glEnableVertexAttribArray(i);
         GL20.glVertexAttribPointer(0, 4, GL11.GL_SHORT, false, STRIDE, 0);
         GL20.glVertexAttribPointer(1, 4, GL11.GL_UNSIGNED_BYTE, true, STRIDE, 8);
+        GL20.glVertexAttribPointer(2, 4, GL11.GL_SHORT, false, STRIDE, 12);
         for (int p = 0; p < first.length - 1; p++) {
             int many = first[p + 1] - first[p];
             if (many == 0) continue;
@@ -149,11 +199,20 @@ final class Clouds {
             float low = (float) (BASE - y);
             if (!seen.box((float) ox, low, (float) oz, (float) ox + piece, low + H * HIGH, (float) oz + piece)) continue;
             s.set("uOrigin", (float) ox, low, (float) oz);
+            // First how far off they are, so that where they are thin one sees the sky through them and not their own insides.
+            GL11.glColorMask(false, false, false, false);
             GL11.glDrawArrays(GL11.GL_QUADS, first[p], many);
+            GL11.glColorMask(true, true, true, true);
+            GL11.glDepthFunc(GL11.GL_EQUAL);
+            GL11.glEnable(GL11.GL_BLEND);
+            org.lwjgl.opengl.GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+            GL11.glDrawArrays(GL11.GL_QUADS, first[p], many);
+            GL11.glDisable(GL11.GL_BLEND);
+            GL11.glDepthFunc(GL11.GL_LEQUAL);
             draws++;
             quads += many / 4;
         }
-        for (int i = 0; i < 2; i++) GL20.glDisableVertexAttribArray(i);
+        for (int i = 0; i < 3; i++) GL20.glDisableVertexAttribArray(i);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
     }
 }

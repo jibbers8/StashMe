@@ -231,8 +231,7 @@ public final class HearthPage extends Board {
             ChartView.slip(c, tag[i], tx[i], ty[i], cx0, cy0, cw, ch, i == 1 ? Inks.WAX : 0xFF2A1C1E);
         }
         if (since < 4) {
-            String how = "Pull it about. The wheel goes nearer.";
-            Letters.PLAIN.draw(c, how, cx0 + cw - 6 - Letters.PLAIN.width(how), cy0 + ch - 14, Inks.INK_SOFT, -1, 0xD0E8D4A4);
+            ChartView.how(c, cx0, cy0, cw, ch);
         }
         c.unclip();
         Letters.QUILL.middle(c, name, w / 2, y + 9, Inks.WAX);

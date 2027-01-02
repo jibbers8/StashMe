@@ -23,6 +23,9 @@ public final class Hold {
     /** Where the scene looked from in the last picture, or null if we have our own eyes. */
     public static double[] eye;
 
+    /** Whom we have come to talk to, x y z, and where we stand ourselves, x z; or null while nobody is being talked to. */
+    public static double[] talked;
+
     private Hold() {
     }
 
@@ -55,6 +58,7 @@ public final class Hold {
     /** Called by the eyes, last. */
     public static void look(Stage s, float step) {
         eye = null;
+        talked = null;
         if (now == null) return;
         now.look(s, step);
         eye = new double[]{s.x, s.y, s.z};

@@ -170,6 +170,11 @@ final class ChartView {
             marks.add(box);
             if (!pulled && gx < x + w) drawn.add(new Object[]{sun, box});
         }
+        // The way we are to go is a mark like any other.
+        float[] seal = bag.way == null ? null : new float[]{Math.max(x + 6, Math.min(x + w - 6, glassX(x, w, bag.way[0]))), Math.max(y + 6, Math.min(y + h - 6, glassY(y, h, bag.way[2])))};
+        if (seal != null) marks.add(new int[]{Math.round(seal[0]) - 9, Math.round(seal[1]) - 12, Math.round(seal[0]) + 9, Math.round(seal[1]) + 12});
+        // Nothing is written where it says how to pull it about; and nothing moves when that goes away again.
+        if (!pulled) names.add(new int[]{x + w - Letters.PLAIN.width(HOW) - 16, y + h - 20, x + w, y + h});
         // Nothing runs off the leaf; but once it is pulled about, the words stay where they are and go with it.
         if (!pulled) for (int[] e : new int[][]{{x - 400, y - 400, x + 2, y + h + 400}, {x + w - 2, y - 400, x + w + 400, y + h + 400}, {x - 400, y - 400, x + w + 400, y + 2}, {x - 400, y + h - 2, x + w + 400, y + h + 400}}) marks.add(e);
         java.util.Set<String> written = new java.util.HashSet<String>();
@@ -183,8 +188,8 @@ final class ChartView {
             Letters f = l.small ? Letters.PLAIN : Letters.QUILL;
             boolean lair = p.name.startsWith("lair");
             int len = f.width(l.name), a = Math.round(gx), b = Math.round(gy), m = a - len / 2;
-            int[][] ways = l.small ? new int[][]{{m, b + (lair ? 8 : -14)}, {m, b + (lair ? -17 : 6)}, {a + 11, b - 5}, {a - 11 - len, b - 5}, {m, b - 24}, {m, b + 16}, {a - len, b - 14}, {a - len, b + 6}}
-                : new int[][]{{m, b - 6}, {m, b + 8}, {m, b - 22}, {m, b + 22}, {m, b - 36}, {m, b + 40}, {m + len / 2, b + 24}, {m + len / 2, b + 8}, {m, b + 56}, {m - len / 2, b + 8}, {m + len / 2, b - 22}, {m - len / 2, b - 22}};
+            int[][] ways = l.small ? new int[][]{{m, b + (lair ? 8 : -14)}, {m, b + (lair ? -17 : 6)}, {a + 11, b - 5}, {a - 11 - len, b - 5}, {m, b - 24}, {m, b + 16}, {a - len, b - 14}, {a - len, b + 6}, {a, b - 14}, {a, b + 6}, {a + 11, b - 14}, {a + 11, b + 5}, {a - 11 - len, b - 14}, {a - 11 - len, b + 5}}
+                : new int[][]{{m, b - 6}, {m, b + 8}, {m, b - 22}, {m, b + 22}, {m, b - 36}, {m, b + 40}, {m + len / 2, b + 24}, {m + len / 2, b + 8}, {m, b + 56}, {m - len / 2, b + 8}, {m + len / 2, b - 22}, {m - len / 2, b - 22}, {m + len / 2, b - 36}, {m - len / 2, b - 36}, {m + len / 2, b + 40}, {m - len / 2, b + 40}, {m, b - 52}, {m, b + 72}};
             int[] at = room(ways, len, f.tall, marks, names, true);
             if (at == null) continue;
             written.add(p.name);
@@ -202,12 +207,21 @@ final class ChartView {
             names.add(new int[]{at[0] - 9, at[1] - 2, at[0] + wide + 9, at[1] + high + 2});
             for (int i = 0; i < words.size(); i++) Letters.PLAIN.draw(c, words.get(i), at[0] + (wide - Letters.PLAIN.width(words.get(i))) / 2, at[1] + i * 10, 0xFF5A3A34, -1, 0xD0E8D4A4);
         }
-        if (bag.way != null) {
-            float gx = Math.max(x + 6, Math.min(x + w - 6, glassX(x, w, bag.way[0]))), gy = Math.max(y + 6, Math.min(y + h - 6, glassY(y, h, bag.way[2])));
+        if (seal != null) {
             Pic m = Marks.of("seal");
-            c.pic(m, gx - m.w / 2f, gy - m.h / 2f + (float) Math.sin(time * 3));
+            c.pic(m, seal[0] - m.w / 2f, seal[1] - m.h / 2f + (float) Math.sin(time * 3));
         }
         c.unclip();
+    }
+
+    private static final String HOW = "Pull it about. The wheel goes nearer.";
+
+    /** How to go about with it, on a slip of its own in the corner. */
+    static void how(Canvas c, int x, int y, int w, int h) {
+        int len = Letters.PLAIN.width(HOW), px = x + w - 10 - len, py = y + h - 15;
+        c.fill(px - 4, py - 3, len + 7, 13, 0xFF5A4030);
+        c.fill(px - 3, py - 2, len + 5, 11, 0xFFEBD8AA);
+        Letters.PLAIN.draw(c, HOW, px, py, Inks.INK_SOFT);
     }
 
     /** The first of these places where the words cover nothing; or, if they must be said, the one where they cover least of the marks. Never other words. */
