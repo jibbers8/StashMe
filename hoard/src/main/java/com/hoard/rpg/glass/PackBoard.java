@@ -584,8 +584,7 @@ public final class PackBoard extends Board {
         hearths(mx0, my0, mw, mh);
         chart.us(c, bag, mx0, my0, mw, mh, time);
         if (Math.min(turned, time) < 4) {
-            String how = "Pull it about. The wheel goes nearer.";
-            Letters.PLAIN.draw(c, how, mx0 + mw - 6 - Letters.PLAIN.width(how), my0 + mh - 14, Inks.INK_SOFT, -1, 0xD0E8D4A4);
+            ChartView.how(c, mx0, my0, mw, mh);
         }
         c.unclip();
         border(mx0, my0, mw, mh);

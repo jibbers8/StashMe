@@ -113,6 +113,8 @@ void main() {
     spot = mix(spot, vStill, smoothstep(.55, 1.3, fine1));
     float sun = shade(spot + n * .06 + uSun * .05, share.x), sky = share.y * share.z;
     sky = sky * (.35 + .65 * sky);
+    // A low sun straight on to snow would leave nothing of it but paper: what is nearly white takes less of it, and keeps its ridges.
+    sun *= 1.0 - .56 * smoothstep(.58, .74, min(c.r, min(c.g, c.b)));
     float facing = dot(n, uSun);
     light = mix(uGroundColour, uSkyColour, .5 + .5 * n.y) * sky + lampLight * uGlowColour * (.45 + .55 * share.z) + lamps(spot, n) + vec3(.045, .046, .058);
     // What the sunlit ground before it throws at an upright side that the sun does not reach, whichever way that looks.

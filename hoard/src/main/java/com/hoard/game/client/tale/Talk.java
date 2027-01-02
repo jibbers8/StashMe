@@ -176,6 +176,8 @@ final class Talk implements Hold.Scene, TalkBoard.Acts {
     public void look(Stage s, float step) {
         if (to == null || t < .05f || turned) place(s);
         turned = false;
+        EntityPlayerSP us = Minecraft.getMinecraft().thePlayer;
+        if (out < 0 && us != null) Hold.talked = new double[]{whose.x, whose.y, whose.z, us.posX, us.posZ};
         if (out < 0) t += step;
         else out += step;
         float first = whole == null ? 0 : 2.6f;
