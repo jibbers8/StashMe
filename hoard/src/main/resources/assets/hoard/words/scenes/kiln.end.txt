@@ -10,7 +10,7 @@ go kiln 16.8 4 1.7 -> kiln 9.5 .9 1.3 within 4
 wait 2.8
 look me to kiln 5 0 1
 act me sword.heavy
-cam kiln 11.2 3.2 1.3 -> her 0 0 1.15 fov 42
+cam kiln 10.7 2.7 1.35 -> her 0 0 1.4 fov 44
 wait 2
 now
 sound hit.armour at me vol 1 pitch .6

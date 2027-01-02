@@ -246,6 +246,11 @@ final class Kiln extends Wyrm {
     /** He goes down, and stays there, and somebody has to say which it is to be. */
     @Override
     boolean lastGasp(Blow b) {
+        // What is to become of him has been settled, and no blow that comes too late may settle it otherwise: everybody is waiting for the end of it.
+        if (down > 0) {
+            me.setHealth(1);
+            return true;
+        }
         if (said || Lairs.dreaming(me) || !words(winner())) return super.lastGasp(b);
         lain();
         going = wants = 0;
@@ -360,6 +365,7 @@ final class Kiln extends Wyrm {
     private void lies() {
         down++;
         since++;
+        me.safe = true;
         if (!said) {
             if (me.act == null || !me.act.name.equals("down")) me.begin("down");
             // Nobody left who could say it: then it is as it always was with dragons.

@@ -20,3 +20,4 @@ cam kiln 15.5 -2.5 1.1 -> kiln 8.5 .2 1.8 fov 48
 walk me to kiln 9 6 within 2.4
 look me to kiln 10 0 2
 wait 3
+leave to kiln 3 0 2.4
