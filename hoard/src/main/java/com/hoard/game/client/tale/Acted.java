@@ -62,10 +62,16 @@ public final class Acted implements Hold.Scene {
     /** One of several pictures in something longer, which says itself when this one is over and how dark it is. */
     private boolean part;
 
+    /** Null if it cannot be read: nobody is to miss the rest for the sake of one picture. */
     static Acted part(String scene) {
-        Acted a = new Acted(Scene.of(scene), 0);
-        a.part = true;
-        return a;
+        try {
+            Acted a = new Acted(Scene.of(scene), 0);
+            a.part = true;
+            return a;
+        } catch (RuntimeException e) {
+            Hoard.LOG.error("no scene", e);
+            return null;
+        }
     }
 
     private Acted(Scene scene, int id) {
