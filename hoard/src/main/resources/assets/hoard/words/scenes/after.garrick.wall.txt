@@ -1,4 +1,7 @@
-at hearth 9 3 2
-cast miner at 0 0 facing 3 0
+at person mab
+cast miner at -1.6 -1.8 facing -1.6 9
 mood miner sleep
-cam 2.6 1.6 1.3 -> 0 0 .5 fov 44
+cast mab as penn at 1.2 .6 facing miner
+look mab to miner
+cam 1.9 -3.2 1.6 -> -1.2 -.6 .6 fov 46
+go 1.4 -3.4 1.3 -> -1.2 -.8 .6 over 9

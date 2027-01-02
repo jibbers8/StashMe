@@ -1,5 +1,7 @@
-at view kiln
-cast kiln at 30 0 facing 0 0
+/ Where he sits; from the road below.
+at view kiln 108 59 14
+cast kiln at 0 0 facing -3.4 9.4
 mood kiln sleep
 body kiln extra .4 lost 268435456
-cam 0 0 3 -> 30 0 4 fov 44
+cam -14 18 -1 -> 0 0 4 fov 48
+go -10 21 1 -> 0 0 5 over 9

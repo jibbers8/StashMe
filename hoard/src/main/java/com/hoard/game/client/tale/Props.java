@@ -108,6 +108,11 @@ final class Props {
                 c.box(-.5, 0, -.5, 1, 22, 1, cane);
                 for (int k = 0; k < 4 - i; k++) c.box(k % 2 * 2 - 2, 2 + k * 3.5, -1, 3, 2, 2, leaf);
             }
+        } else if (look.equals("grave")) {
+            Coat stone = Coat.plate(ramp(0x8C8A84)), moss = Coat.cloth(ramp(0x5E6E3A)), cloth = Coat.cloth(ramp(0x2F4A78)), gold = Coat.cloth(ramp(0xC9A25A));
+            r.box(-9, 0, -1, 18, 20, 5, stone).box(-7, 20, -1, 14, 2, 5, stone).box(-10, 0, -3, 20, 2, 9, stone).box(-9.3, 2, -1.2, 4, 3, 5, moss).box(5, 2, -1.2, 4, 2, 5, moss);
+            // His coat, over the corner of it.
+            r.box(2, 20.5, -2, 8, 2, 7, cloth).box(2.5, 9, -2.2, 7, 12, 1, cloth).box(9, 6, -2, 1, 15, 7, cloth).box(3, 7, 4, 6, 14, 1, cloth).box(2.5, 9, -2.4, 7, 1, 1, gold).box(5, 22.5, -1.5, 3, 1, 6, gold);
         } else if (look.equals("fence")) {
             // Her own work.
             Coat ash = Coat.wood(ramp(0xA98656));

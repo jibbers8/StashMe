@@ -1,8 +1,14 @@
-at person pim
-cast chandler at 0 0 facing 2 0
-cast kid as child/2 at 1.7 .3 facing 0 0
-cast kid2 as child/3 at 2 -.7 facing 0 0
-cast kid3 as child at 2.9 0 facing 0 0
+at hearth 2
+cast chandler at 2 3.2 facing 4 4
+cast kid as child/2 at 3.7 3.6 facing chandler
+cast kid2 as child/3 at 3.3 4.9 facing chandler
+cast kid3 as child at 4.9 4.6 facing chandler
+cast c1 as stuff.candle at 2.9 3.3 1
+cast c2 as stuff.candle at 2.7 4.2 1
+look chandler to kid
+look kid to chandler
+look kid2 to chandler
+look kid3 to chandler
 act chandler point
-cam 2 2.8 1.3 -> 1 0 1 fov 46
-go 1.8 2.2 1.3 -> 1 0 1 over 8
+cam 4.2 1 1.3 -> 2.9 3.8 1 fov 46
+go 4.4 1.5 1.3 -> 2.9 3.8 1.05 over 9

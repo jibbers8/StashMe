@@ -1,0 +1,14 @@
+/ Her hand first, and then one blow; of which one sees her.
+hide lord.kiln
+cast her as runa at kiln 7.6 1.2 facing kiln
+cast me at kiln 4.8 3.4 facing kiln 4.4 0
+mood her cower
+look me to her
+cam kiln 10.5 3.4 1.5 -> kiln 6.6 .6 1.2 fov 44
+wait 2.6
+look me to kiln 4.4 0 1
+act me sword.heavy
+cam kiln 5.4 -2.6 1.4 -> her 0 0 1.1 fov 36
+wait 2.2
+sound hit.armour at me vol 1 pitch .6
+wait 3

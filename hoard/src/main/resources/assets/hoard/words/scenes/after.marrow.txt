@@ -1,6 +1,7 @@
 at door forge
-cast smith at 3 .4 facing 0 0
-cast door as thing.door at 1.6 0 facing 9 0
+cast smith at 3 .5 facing 1 -.2
+cast door as thing.door at 2 -.4 facing 9 -.4
+look smith to 2 -.4 1.2
 act smith work
-cam 6.4 2.6 1.8 -> 2 0 1.4 fov 46
-go 5.2 1.8 1.7 -> 2 0 1.4 over 8
+cam -.9 2 1.7 -> 3 .1 1.3 fov 46
+go 0 2 1.6 -> 3 .1 1.3 over 9

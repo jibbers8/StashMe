@@ -232,7 +232,7 @@ final class Kiln extends Wyrm {
     // ---- and how it ends
 
     /** Down, and how long for; then what has been said about him, and what is left to do. */
-    private int down, freed;
+    private int down;
     private boolean loose, said, told;
     private int silent;
 
@@ -293,7 +293,10 @@ final class Kiln extends Wyrm {
         said = told = true;
         this.loose = loose;
         due = loose ? 2 : 1;
-        freed = 0;
+        since = 0;
+        // It is done while one looks on; whoever would not look can still do it himself.
+        EntityPlayerMP p = winner();
+        if (p != null) com.hoard.game.Scenes.play(p, loose ? "kiln.pins" : "kiln.end");
     }
 
     /** Blows that are still wanted, ticks since the last of them, and how long it has been over since. */
@@ -362,10 +365,9 @@ final class Kiln extends Wyrm {
             settle();
             return;
         }
-        // Whoever cannot bring himself to it has somebody with him who can.
         if (due > 0) {
             if (me.act == null || !me.act.name.equals("down")) me.begin("down");
-            if (since > (++freed > 300 ? 20 : 300)) strikes();
+            if (since > (loose ? due == 2 ? 52 : 40 : 96)) strikes();
             settle();
             return;
         }

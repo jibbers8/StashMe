@@ -1,5 +1,6 @@
+/ Both feet.
 at hearth 2
-cast kid as child at 1.6 1.4 facing 0 0
+cast kid as child at 2 3.6 facing 9 3.6
 mood kid sleep
-cam 3.6 2.8 1.2 -> 1.6 1.4 .3 fov 42
-go 3.2 2.3 1 -> 1.6 1.4 .3 over 8
+cam 6 4.8 1.7 -> 2.6 3.4 .3 fov 36
+go 5.2 4.4 1.2 -> 2.6 3.4 .3 over 9

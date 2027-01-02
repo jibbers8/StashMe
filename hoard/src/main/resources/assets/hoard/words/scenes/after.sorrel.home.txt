@@ -1,48 +1,74 @@
-/ Sixty of them, in step, and their coats turned the right way out again.
-at door sorrel
-cast b0 as leaving/billman at 6 -0.55 facing 60 -0.55
+/ Sixty of them, in step, up to the gate, and their coats turned the right way out again.
+at door gate
+cast b0 as leaving/billman at 13.0 -0.55 facing -30 -0.55
 mood b0 carry
-walk b0 to 16 -0.55 over 11
-cast b1 as davy at 6 0.55 facing 60 0.55
+walk b0 to 4.0 -0.55 over 10
+cast b1 as davy at 13.0 0.55 facing -30 0.55
 mood b1 carry
-walk b1 to 16 0.55 over 11
-cast b2 as picket at 4.4 -0.55 facing 60 -0.55
+walk b1 to 4.0 0.55 over 10
+cast b2 as picket at 14.6 -0.55 facing -30 -0.55
 mood b2 carry
-walk b2 to 14.4 -0.55 over 11
-cast b3 as leaving/bowman at 4.4 0.55 facing 60 0.55
+walk b2 to 5.6 -0.55 over 10
+cast b3 as leaving/bowman at 14.6 0.55 facing -30 0.55
 mood b3 carry
-walk b3 to 14.4 0.55 over 11
-cast box as stuff.coffin at 5.2 0 1.35 facing 60 0
-walk box to 15.2 0 over 11
-cast hat as thing.hat at 5.6 0 1.95 facing 60 0
-walk hat to 15.6 0 over 11
-cast c0 as leaving/bowman at 1.6 -0.7 facing 60 -0.7
-walk c0 to 11.6 -0.7 over 11
-cast c1 as leaving/bowman at 1.6 0.7 facing 60 0.7
-walk c1 to 11.6 0.7 over 11
-cast c2 as leaving/bowman at -0.1 -0.7 facing 60 -0.7
-walk c2 to 9.9 -0.7 over 11
-cast c3 as leaving/billman at -0.1 0.7 facing 60 0.7
-walk c3 to 9.9 0.7 over 11
-cast c4 as leaving/billman at -1.8 -0.7 facing 60 -0.7
-walk c4 to 8.2 -0.7 over 11
-cast c5 as leaving/billman at -1.8 0.7 facing 60 0.7
-walk c5 to 8.2 0.7 over 11
-cast c6 as leaving/bowman at -3.5 -0.7 facing 60 -0.7
-walk c6 to 6.5 -0.7 over 11
-cast c7 as leaving/bowman at -3.5 0.7 facing 60 0.7
-walk c7 to 6.5 0.7 over 11
-cast c8 as leaving/bowman at -5.2 -0.7 facing 60 -0.7
-walk c8 to 4.8 -0.7 over 11
-cast c9 as leaving/billman at -5.2 0.7 facing 60 0.7
-walk c9 to 4.8 0.7 over 11
-cast c10 as leaving/billman at -6.9 -0.7 facing 60 -0.7
-walk c10 to 3.1 -0.7 over 11
-cast c11 as leaving/billman at -6.9 0.7 facing 60 0.7
-walk c11 to 3.1 0.7 over 11
-cast c12 as leaving/bowman at -8.6 -0.7 facing 60 -0.7
-walk c12 to 1.4 -0.7 over 11
-cast c13 as leaving/bowman at -8.6 0.7 facing 60 0.7
-walk c13 to 1.4 0.7 over 11
-cam 17 2.6 1.5 -> 4 0 1.4 fov 42
-go 18 3 2 -> 5 0 1.5 over 9
+walk b3 to 5.6 0.55 over 10
+cast box as stuff.coffin at 13.8 0 1.35 facing -30 0
+walk box to 4.8 0 over 10
+cast hat as thing.hat at 13.5 0 1.95 facing -30 0
+walk hat to 4.5 0 over 10
+cast c0 as leaving/bowman at 17.0 -1.1 facing -30 -1.1
+walk c0 to 8.0 -1.1 over 10
+cast c1 as leaving/bowman at 17.0 0 facing -30 0
+walk c1 to 8.0 0 over 10
+cast c2 as leaving/bowman at 17.0 1.1 facing -30 1.1
+walk c2 to 8.0 1.1 over 10
+cast c3 as leaving/billman at 18.6 -1.1 facing -30 -1.1
+walk c3 to 9.6 -1.1 over 10
+cast c4 as leaving/billman at 18.6 0 facing -30 0
+walk c4 to 9.6 0 over 10
+cast c5 as leaving/billman at 18.6 1.1 facing -30 1.1
+walk c5 to 9.6 1.1 over 10
+cast c6 as leaving/bowman at 20.2 -1.1 facing -30 -1.1
+walk c6 to 11.2 -1.1 over 10
+cast c7 as leaving/bowman at 20.2 0 facing -30 0
+walk c7 to 11.2 0 over 10
+cast c8 as leaving/bowman at 20.2 1.1 facing -30 1.1
+walk c8 to 11.2 1.1 over 10
+cast c9 as leaving/billman at 21.8 -1.1 facing -30 -1.1
+walk c9 to 12.8 -1.1 over 10
+cast c10 as leaving/billman at 21.8 0 facing -30 0
+walk c10 to 12.8 0 over 10
+cast c11 as leaving/billman at 21.8 1.1 facing -30 1.1
+walk c11 to 12.8 1.1 over 10
+cast c12 as leaving/bowman at 23.4 -1.1 facing -30 -1.1
+walk c12 to 14.4 -1.1 over 10
+cast c13 as leaving/bowman at 23.4 0 facing -30 0
+walk c13 to 14.4 0 over 10
+cast c14 as leaving/bowman at 23.4 1.1 facing -30 1.1
+walk c14 to 14.4 1.1 over 10
+cast c15 as leaving/billman at 25.0 -1.1 facing -30 -1.1
+walk c15 to 16.0 -1.1 over 10
+cast c16 as leaving/billman at 25.0 0 facing -30 0
+walk c16 to 16.0 0 over 10
+cast c17 as leaving/billman at 25.0 1.1 facing -30 1.1
+walk c17 to 16.0 1.1 over 10
+cast c18 as leaving/bowman at 26.6 -1.1 facing -30 -1.1
+walk c18 to 17.6 -1.1 over 10
+cast c19 as leaving/bowman at 26.6 0 facing -30 0
+walk c19 to 17.6 0 over 10
+cast c20 as leaving/bowman at 26.6 1.1 facing -30 1.1
+walk c20 to 17.6 1.1 over 10
+cast c21 as leaving/billman at 28.2 -1.1 facing -30 -1.1
+walk c21 to 19.2 -1.1 over 10
+cast c22 as leaving/billman at 28.2 0 facing -30 0
+walk c22 to 19.2 0 over 10
+cast c23 as leaving/billman at 28.2 1.1 facing -30 1.1
+walk c23 to 19.2 1.1 over 10
+cast c24 as leaving/bowman at 29.8 -1.1 facing -30 -1.1
+walk c24 to 20.8 -1.1 over 10
+cast c25 as leaving/bowman at 29.8 0 facing -30 0
+walk c25 to 20.8 0 over 10
+cast c26 as leaving/bowman at 29.8 1.1 facing -30 1.1
+walk c26 to 20.8 1.1 over 10
+cam 2.6 -1.6 1.3 -> 14 .2 1 fov 42
+go 2 -1.8 1.8 -> 11 .2 1.2 over 9

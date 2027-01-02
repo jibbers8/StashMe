@@ -470,6 +470,8 @@ public final class Acted implements Hold.Scene {
                     // On whatever there is to stand on, unless it says how high.
                     p.y = s.where("at").high ? to[1] : Ways.floor(Minecraft.getMinecraft().theWorld, to[0], to[1], to[2], 4);
                     p.yaw = p.home = oyaw;
+                    p.walks = false;
+                    p.m.forward = 0;
                 }
                 if (s.has("facing")) {
                     double[] to = at(s.where("facing"), false);
