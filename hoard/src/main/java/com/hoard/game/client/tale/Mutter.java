@@ -49,13 +49,26 @@ final class Mutter {
         who.act(what.how.equals("sorry") ? "sigh" : what.how.equals("glad") ? "nod" : what.how);
     }
 
+    /** This one, now, whoever else had the word. */
+    static void says(Folk.One o, String words) {
+        who = o;
+        what = new Heard(words);
+        age = 0;
+        last = 50 + words.length() * 5 / 4;
+        loud = true;
+    }
+
+    /** What is said across a hall is heard across a hall. */
+    private static boolean loud;
+
     static void tick(EntityPlayerSP p, List<Folk.One> here) {
         now++;
         if (who != null) {
             act();
             age++;
             double far = p.getDistance(who.x, who.y, who.z);
-            if (Hold.on() || far > 13 || age > last) who = null;
+            if (who.lord != null) who.follow();
+            if (Hold.on() || far > (loud ? 40 : 13) || age > last) who = null;
             else if (age < letters() && age % 3 == 1) Noises.at("talk." + Voices.of(who.who.id), who.x, who.y + 1.5, who.z, .55f, Voices.pitch(who.who.id) * (.94f + .12f * (float) Math.random()));
             if (who == null) quiet = 80 + (int) (Math.random() * 160);
             return;
@@ -85,6 +98,7 @@ final class Mutter {
             REST.put(o.who.id, now + 600 + (int) (Math.random() * 600));
             who = o;
             what = h;
+            loud = false;
             age = 0;
             last = 40 + h.words.length() * 5 / 4;
             return;
@@ -94,9 +108,17 @@ final class Mutter {
     static void tell(Hud.Now n, float partial) {
         if (who == null) return;
         float[] at = Glass.see(who.x, who.eyes() + .55, who.z);
-        if (at[2] < .5f) return;
+        net.minecraft.client.gui.ScaledResolution r = new net.minecraft.client.gui.ScaledResolution(net.minecraft.client.Minecraft.getMinecraft());
+        int w = r.getScaledWidth(), h = r.getScaledHeight();
+        // What is said to us across a hall is read as well if our back is to it, and then it has to say who it was.
+        boolean away = at[2] < .5f || at[0] < 30 || at[0] > w - 30 || at[1] < 56 || at[1] > h - 66;
+        if (away && !loud) return;
+        if (away) {
+            at[0] = w / 2f;
+            at[1] = h * .66f;
+        }
         float t = age + partial;
-        n.heard = what.words;
+        n.heard = away ? who.who.name + ": " + what.words : what.words;
         n.heardX = at[0];
         n.heardY = at[1];
         n.heardSeen = Math.min(1, Math.min(t / 5, (last - t) / 10));

@@ -3,8 +3,11 @@ package com.hoard.game.foe;
 import com.hoard.engine.cast.Motion;
 import com.hoard.game.fight.Blow;
 import com.hoard.game.fight.Combat;
+import com.hoard.game.hero.Story;
 import com.hoard.rpg.Foe;
+import com.hoard.rpg.Guests;
 import com.hoard.rpg.Water;
+import com.hoard.rpg.story.Facts;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -29,6 +32,12 @@ final class Fenn extends Lord {
     private int under, left, moves, parched, rows;
     private double px, pz;
     private final List<Wave> waves = new ArrayList<Wave>();
+    /** How supper went: whether he owes us something, whether the sluice is open, and how high his water stands for it. */
+    private boolean obliged, leaks;
+    private double deep = 1;
+    /** Who gets up with him, by name, and who has. */
+    private List<String> cross = new ArrayList<String>();
+    private final List<EntityFoe> court = new ArrayList<EntityFoe>();
 
     /** What runs over the water: round and outwards from a place, or all in one line. */
     private static final class Wave {
@@ -53,6 +62,7 @@ final class Fenn extends Lord {
         me.lost = 0;
         dry = false;
         moves = rows = 0;
+        supped(who instanceof EntityPlayerMP ? (EntityPlayerMP) who : null);
         rest("under", 8);
         rest("tide", 4);
     }
@@ -67,10 +77,13 @@ final class Fenn extends Lord {
         rest("tide", 2);
         rest("wells", 5);
         rows = 0;
+        if (act == 2 && obliged) says("No hook. I did *say*.");
     }
 
     @Override
     void leaves() {
+        for (EntityFoe f : court) f.setDead();
+        court.clear();
         here();
         dry = false;
         me.lost = 0;
@@ -79,6 +92,7 @@ final class Fenn extends Lord {
 
     @Override
     void yields() {
+        for (EntityFoe f : court) if (!f.isDead && f.dying < 0) f.peace = true;
         here();
         waves.clear();
         dry = true;
@@ -135,15 +149,98 @@ final class Fenn extends Lord {
     }
 
     private void waters() {
-        double want = act == SEAT || act == HOME ? .3 : act >= YIELDED || dry || me.isBroken() ? 0 : Water.stands(act, Math.max(0, me.poise / me.kind.poise));
-        if (dry && me.acting() && me.act.name.equals("call")) want = Water.stands(act, 1) * Math.min(1, me.actTime / 1.15);
+        double want = act == SEAT || act == HOME ? .3 : act >= YIELDED || dry || me.isBroken() ? 0 : stands(Math.max(0, me.poise / me.kind.poise));
+        if (dry && me.acting() && me.act.name.equals("call")) want = stands(1) * Math.min(1, me.actTime / 1.15);
         water += Math.max(-.07, Math.min(.05, want - water));
         me.extra = (float) Math.max(0, water);
+    }
+
+    private double stands(double poise) {
+        return Math.min(.95, Water.stands(act, poise) * deep);
+    }
+
+    // ---- supper
+
+    /** Before anybody is near enough to see them: who sits there this evening, and which of them is alive. */
+    private void lays() {
+        EntityPlayerMP p = null;
+        for (EntityPlayer o : me.worldObj.playerEntities) if (o instanceof EntityPlayerMP) {
+            if (Guests.alive(Story.of((EntityPlayerMP) o).tale) != null) return;
+            if (!o.isSpectator() && Legs.sq(o.posX - cx, o.posZ - cz) < 60 * 60) p = (EntityPlayerMP) o;
+        }
+        if (p == null || !Guests.may(Story.of(p).tale)) return;
+        for (String f : Guests.deal(r)) Story.of(p).tale.raise(f);
+        Story.of(p).tale.raise("sup.set");
+    }
+
+    /** Somebody has drawn at his table, and not for the first time. */
+    static void rude(EntityPlayerMP p) {
+        if (!Guests.on(Story.of(p).tale)) return;
+        for (EntityFoe f : Foes.all()) if (f.worldObj == p.worldObj && f.mind instanceof Fenn && f.getDistanceSqToEntity(p) < 45 * 45) ((Fenn) f.mind).affront(p);
+    }
+
+    private void affront(EntityPlayerMP p) {
+        if (act != SEAT || !Guests.on(Story.of(p).tale)) return;
+        for (String f : new String[]{"sup.rude", "sup.done", "met.fenn"}) Story.of(p).tale.raise(f);
+        says("Not at *table*.");
+        rise(p);
+    }
+
+    @Override
+    void hurt(Blow b) {
+        if (act == SEAT && b.from instanceof EntityPlayerMP) affront((EntityPlayerMP) b.from);
+        super.hurt(b);
+    }
+
+    /** He does not get up while there is still something to be said, or to be found. */
+    @Override
+    void talked(EntityPlayerMP p) {
+        if (act != SEAT || !Guests.on(Story.of(p).tale)) super.talked(p);
+    }
+
+    private void supped(EntityPlayerMP p) {
+        for (EntityPlayer o : me.worldObj.playerEntities) if (p == null && o instanceof EntityPlayerMP) p = (EntityPlayerMP) o;
+        if (p == null) return;
+        Facts f = Story.of(p).tale;
+        obliged = Guests.obliged(f);
+        leaks = Guests.friend(f);
+        deep = Guests.water(f);
+        cross = Guests.against(f);
+    }
+
+    /** What he says goes over the whole hall. */
+    private void says(String words) {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setString("words", words);
+        Foes.tell(me, "says", t);
+    }
+
+    /** What came of it, a little after he is on his feet. */
+    private void consequences() {
+        if (act != 1) return;
+        if (actFor == 90 && leaks) says("Somebody has left the sluice open. At *my* table.");
+        if (actFor != 70 || court.size() > 0) return;
+        int n = 0;
+        for (String w : cross) {
+            EntityFoe f = new EntityFoe(me.worldObj);
+            double a = Math.toRadians(70 + n * 220), x = cx + Math.cos(a) * 6, z = cz + Math.sin(a) * 6;
+            f.setLocationAndAngles(x, cy, z, me.yawTo(x, z) + 180, 0);
+            f.become("fenn " + w);
+            f.home(x, cy, z, f.rotationYaw);
+            f.forceSpawn = true;
+            me.worldObj.spawnEntityInWorld(f);
+            if (f.mind.has("rise")) f.begin("rise");
+            if (target != null) f.mind.hearOf(target, 20 + n * 30);
+            court.add(f);
+            n++;
+        }
     }
 
     @Override
     void tick() {
         sitsOn("fenn chair");
+        if (act == SEAT && me.ticksExisted % 10 == 0) lays();
+        consequences();
         waters();
         for (int i = waves.size() - 1; i >= 0; i--) if (!runs(waves.get(i))) waves.remove(i);
         if (under > 1 && act >= 1 && act <= 3) {
@@ -223,7 +320,7 @@ final class Fenn extends Lord {
     void during(String what, float t) {
         if (what.equals("wake")) leavesChair(t, 1.2, 2.6, 2.2);
         if (what.equals("fetch") && t > .88 && me.lost == 0) {
-            me.lost = act == 2 ? HOOK : SWORD;
+            me.lost = act == 2 && !obliged ? HOOK : SWORD;
             Foes.noise(me.worldObj, "splash", me.posX, me.posY, me.posZ, 1.4f, 1.1f);
         }
         if (what.equals("call") && t > 1.15) dry = false;
@@ -252,7 +349,7 @@ final class Fenn extends Lord {
             case "glide": return low && !dry;
             case "swirl": return !hook;
             case "bow": return !dry && !hook && water > .15;
-            case "wells": return act >= 2 && !dry && water > .15;
+            case "wells": return act >= (obliged ? 3 : 2) && !dry && water > .15;
             default: return false;
         }
     }
@@ -291,13 +388,13 @@ final class Fenn extends Lord {
         double off = Math.abs(side);
         if (dry) {
             // He has had enough of standing on stone.
-            if (++parched > 70 + act * 10 && gap > 2.2 || parched > 170) {
+            if (++parched > (leaks ? 130 : 70) + act * 10 && gap > 2.2 || parched > (leaks ? 250 : 170)) {
                 parched = 0;
                 me.begin("call");
                 return;
             }
         } else if (rest <= 0) {
-            if (act >= 2 && ready("under") && (gap > 7 || moves >= 4)) {
+            if (act >= 2 && !obliged && ready("under") && (gap > 7 || moves >= 4)) {
                 moves = 0;
                 rest("under", 11);
                 me.legs.stop();

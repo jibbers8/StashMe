@@ -465,6 +465,13 @@ public final class Foe {
         f.wet = true;
         f.does("thrust", 31, 26, 5).at(1.6, 4.4).often(3, 0).lunge(1.5).track(170).steady(14).then("sweep", .4);
         f.does("sweep", 24, 30, 9).at(0, 3).often(2, 0).lunge(.5).track(150).steady(14);
+        // His guests, if they have been given cause.
+        for (String[] w : new String[][]{{"aunt", "Lady Ottoline"}, {"bride", "Miss Loveday Marsh"}, {"captain", "Captain Wade"}, {"fiddler", "Jem Tarry"}, {"pedlar", "Mother Corrie"}, {"steward", "Mr. Purslow"}, {"tides", "Doctor Hobday"}}) {
+            f = add("fenn " + w[0], w[1], Way.DUEL, 210, 105, 2).body(.8, 1.95, "drowned", "flesh").pace(1.2, 4.2, 240, 4.6).worth(10, 14);
+            f.wet = true;
+            f.does("thrust", 31, 26, 5).at(1.6, 4.4).often(3, 0).lunge(1.5).track(170).steady(14).then("sweep", .4);
+            f.does("sweep", 24, 30, 9).at(0, 3).often(2, 0).lunge(.5).track(150).steady(14);
+        }
         f = add("fenn knight", "Drowned Knight", Way.DUEL, 265, 150, 3).body(.9, 2.05, "armour", "armour").pace(1.3, 4, 210, 3.4).worth(14, 18);
         f.wet = true;
         f.does("chop", 36, 36, 6).at(0, 2.5).often(3, 0).lunge(.9).track(150).steady(30).then("sweep", .45);
