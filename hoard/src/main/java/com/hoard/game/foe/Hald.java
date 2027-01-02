@@ -11,6 +11,7 @@ import com.hoard.rpg.Tables;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 
@@ -169,10 +170,7 @@ final class Hald extends Lord {
             stokes();
             return;
         }
-        if (off > 100 && gap < 1.8 && ready("stamp")) {
-            does("stamp");
-            return;
-        }
+        if (about(gap, side)) return;
         if (rest > 0 || off > 35) {
             face(me.kind.turn);
             steps(gap > me.kind.stand + 1 ? me.kind.walk : 0, 0);
@@ -280,7 +278,18 @@ final class Hald extends Lord {
 
     @Override
     void during(String a, float t) {
-        if (a.equals("dragged")) dragged(t);
+        if (a.equals("stamp")) {
+            // The end of it on the floor: whatever lies there jumps, as far out as the boot is going to be felt, and comes down again cracked.
+            if (!done && t >= .34f) {
+                done = true;
+                NBTTagCompound n = new NBTTagCompound();
+                n.setFloat("far", me.move == null ? 3.4f : me.move.ring);
+                n.setFloat("for", .78f);
+                Foes.tell(me, "jumps", n);
+                Foes.noise(me.worldObj, "hit.stone.heavy", me.posX, me.posY, me.posZ, 1.8f, .8f);
+                Foes.noise(me.worldObj, "land", me.posX, me.posY, me.posZ, 1.2f, .5f);
+            }
+        } else if (a.equals("dragged")) dragged(t);
         else if (a.equals("yield")) {
             // So that he does not get up again in between.
             if (t > 2.5) me.mood = com.hoard.engine.cast.Motion.YIELD;

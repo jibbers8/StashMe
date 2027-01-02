@@ -794,7 +794,14 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             if (at != null && actTime < commit) {
                 // At where we shall be if we simply go on walking. Whoever stops, turns or throws himself aside is not there.
                 double lead = kind.way == Foe.Way.DRAGON ? 0 : Math.min(.45, act.strike - actTime) * .9;
-                turn(yawTo(at.posX + Shots.goingX(at) * lead, at.posZ + Shots.goingZ(at) * lead), move.track * slow());
+                double x = at.posX + Shots.goingX(at) * lead, z = at.posZ + Shots.goingZ(at) * lead;
+                if (move.past > 0) {
+                    // Not at us but by us, on the side of the hand that has the sword in it.
+                    double dx = x - posX, dz = z - posZ, l = Math.max(.1, Math.sqrt(dx * dx + dz * dz));
+                    x += dz / l * move.past;
+                    z -= dx / l * move.past;
+                }
+                turn(yawTo(x, z), move.track * slow());
             }
             if (before < act.strike && actTime >= act.strike) {
                 swings();
@@ -841,8 +848,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             // It comes down in front of us, not on our shoulders.
             much = Math.min(much, Math.max(0, left - .5));
         } else if (much > 0) {
-            // Somebody of our own height stays at arm's length: with a shoulder in our eyes there is nothing left to read.
-            much = Math.min(much, Math.max(0, left - (mind instanceof Lord ? .95 : .4)));
+            // Whoever has a face stays at arm's length: with a hat in our eyes there is nothing left to read.
+            if (move == null || move.past == 0) much = Math.min(much, Math.max(0, left - (mind instanceof Lord || height > 1.7f && height < 2.3f ? .95 : .4)));
             if (!Ways.straight(worldObj, posX, posY, posZ, posX - Math.sin(a) * .8, posZ + Math.cos(a) * .8, 0, 1, true)) much = 0;
         }
         lungeX = -Math.sin(a) * much * 20;

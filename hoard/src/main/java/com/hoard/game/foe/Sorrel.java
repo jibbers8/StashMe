@@ -230,7 +230,8 @@ final class Sorrel extends Lord {
     boolean may(Foe.Move m) {
         if (m.act.equals("lantern")) return act == 1;
         if (m.act.equals("stick") || m.act.equals("shears")) return act >= 2 && (me.lost & IN_HAND) == 0;
-        if (m.act.equals("gut")) return true;
+        if (m.act.equals("toss")) return act >= 2 && (me.lost & KNIFE) != 0 && (me.lost & IN_HAND) == 0 && canSee(target);
+        if (m.act.equals("gut") || m.act.equals("heel") || m.act.equals("sham")) return true;
         return !m.act.equals("sand") && !m.act.equals("coat") && !m.act.equals("boot") && !m.act.equals("shoulder");
     }
 
@@ -238,6 +239,7 @@ final class Sorrel extends Lord {
     void fight(double gap, double side) {
         boolean behind = target instanceof EntityPlayerMP && Combat.isGuarding((EntityPlayerMP) target);
         hides = behind && gap < 4 ? hides + 1 : Math.max(0, hides - 2);
+        if (gap < 3 && about(gap, side)) return;
         face(me.kind.turn);
         // The coat catches arrows and a good deal else.
         me.guard = (me.lost & IN_HAND) != 0 && gap < 12;
@@ -289,7 +291,12 @@ final class Sorrel extends Lord {
 
     @Override
     void strikes(Foe.Move m) {
-        if (m.act.equals("sand")) sand(m);
+        if (m.act.equals("sham")) return;
+        if (m.act.equals("toss")) {
+            if (target != null) Shots.loose(me, "knife", handX(-.3), me.posY + 1.6, handZ(-.3), target, me.blow(m, 1), .6);
+            Foes.noise(me.worldObj, "swing.light", me.posX, me.posY + 1.5, me.posZ, 1.3f, 1.4f);
+            me.lost &= ~KNIFE;
+        } else if (m.act.equals("sand")) sand(m);
         else if (m.act.equals("coat")) {
             me.lost &= ~IN_HAND;
             if (target != null) Shots.loose(me, "coat", handX(-.4), me.posY + 1.5, handZ(-.4), target, me.blow(m, 1), .5);
@@ -355,6 +362,12 @@ final class Sorrel extends Lord {
     @Override
     void finished(Foe.Move m, boolean goesOn) {
         super.finished(m, goesOn);
+        if (m != null && m.act.equals("sham") && !goesOn) {
+            next = "gut";
+            rest = 0;
+        }
+        // There is another in his sleeve.
+        if (act >= 2) me.lost |= KNIFE;
         if (m != null && (m.act.equals("sand") || m.act.equals("coat"))) rest = 5;
     }
 }

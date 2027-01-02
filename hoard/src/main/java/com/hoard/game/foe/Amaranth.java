@@ -266,8 +266,9 @@ final class Amaranth extends Lord {
                 return;
             }
         }
+        if (gap < 5 && about(gap, side)) return;
         face(me.kind.turn);
-        Foe.Move m = rest > 0 || off > 35 ? null : pick(gap);
+        Foe.Move m = rest > 0 || off > 35 ? null : any(gap);
         if (m != null) {
             does(m.act);
             return;
@@ -275,17 +276,28 @@ final class Amaranth extends Lord {
         // He goes round until the evening is behind him again.
         if (act == 2 && me.ticksExisted % 30 == 0) round = target.posZ > me.posZ == target.posX < me.posX ? -1 : 1;
         else if (act != 2 && me.ticksExisted % 110 == 0) round = -round;
+        if (crowded()) {
+            goes(cx, cz, 2.6, 2);
+            return;
+        }
         double stand = me.kind.stand;
         steps(gap > stand + 4 ? me.kind.run : gap > stand ? 2.4 : gap < stand - 1.5 ? -1.6 : 0, gap < stand + 3 ? round * (act == 2 ? 2.2 : 1.2) : 0);
     }
 
-    private Foe.Move pick(double gap) {
-        for (int i = 0; i < 6; i++) {
-            Foe.Move m = any(gap);
-            if (m == null) return null;
-            boolean steel = m.act.equals("slash") || m.act.equals("rush");
-            if (steel == (act == 3)) return m;
+    /** Whether there is a pillar within his arm's reach: he has all his life been looked at, and does not care to fight behind one. */
+    private boolean crowded() {
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4;
+            if (Ways.solid(me.worldObj, me.posX + Math.cos(a) * 1.9, me.posY + 1.3, me.posZ + Math.sin(a) * 1.9)) return true;
         }
-        return null;
+        return false;
+    }
+
+    @Override
+    boolean may(Foe.Move m) {
+        switch (m.act) {
+            case "slash": case "rush": case "scoop": case "spin": case "hew": return act == 3;
+            default: return act < 3;
+        }
     }
 }

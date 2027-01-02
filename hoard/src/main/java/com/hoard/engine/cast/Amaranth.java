@@ -38,7 +38,7 @@ public final class Amaranth extends Gilded {
         twist = 3;
         runTwist = 9;
         swing = 1.4f;
-        int[] flesh = Coat.ramp(0xE0CDB2, .6), robe = Coat.ramp(0xD9CDB4, .85), shade = Coat.ramp(0xB9A684, .9), fair = Coat.ramp(0xE0C178, .8), ash = Coat.ramp(0xA8A6A2, .8), blue = Coat.ramp(0x1F2F5E, 1);
+        int[] flesh = Coat.ramp(0xE0CDB2, .6), robe = Coat.ramp(0x6A2231, .95), shade = Coat.ramp(0x481826, .95), fair = Coat.ramp(0xE0C178, .8), ash = Coat.ramp(0xA8A6A2, .8), blue = Coat.ramp(0x1F2F5E, 1);
         Coat skin = Coat.skin(flesh), cloth = Coat.cloth(robe), under = Coat.cloth(shade), hem = cloth.bottom(1, gold).ink("g", GOLD[4]).on(Paint.NORTH, 4, 2, "g.g", "g.g", "g.g", "g.g", "g.g", "g.g", "g.g");
         joints(18.5, 2.5, 3, 6.1, 11.2, 7.2, 7.2, 15.2, -.3);
         hipBone.box(-4, -2, -2.5, 8, 6, 5, under);
@@ -195,6 +195,21 @@ public final class Amaranth extends Gilded {
                 .key(1.2, 'l', "chest -4 58 5 | hip -2 30 0 | hip+ -.8 -1.4 -2 | head 3 -50 0 | handR@ -4 7.6 -8.6 76 2 0 | footR@ 0 0 -2 0 -18")
                 .key(1.38, 'o', "chest 0 70 6 | hip 0 36 0 | hip+ -1 -1 -1.6 | head 0 -60 0 | handR@ -5.4 9 -7 98 8 0")
                 .key(1.74, 's', "chest 0 30 2 | hip 0 12 0 | hip+ 0 -.6 0 | head 0 -26 0 | handR@ 0 7 -8 40 20 0 | footR@ 0 0 -8 0 0");
+        // The same once more, before one has finished being glad.
+        act(new Act("again", .46, .6, 1.5, 5.6, 18).going(.3, .52, 1)).big(K)
+                .key(.24, 's', "chest 2 -26 0 | hip 0 -12 0 | hip+ 0 -1.6 2 | head -2 26 0 | handR@ 6.6 7 2 30 2 0 | #grip 1 | footL@ 0 1 2")
+                .key(.47, 'i', "chest -12 14 0 | hip -7 8 0 | hip+ 0 -3.2 -4.4 | head 13 -16 0 | handR@ 1.8 9.4 -12.4 -18 4 0 | footL@ 0 0 -16 | footR@ 0 0 -2 0 -24")
+                .key(.6, 'o', "chest -13 17 0 | hip -8 10 0 | hip+ 0 -3.6 -4.8 | head 14 -20 0 | handR@ 1.4 9.2 -12.8 -20 3 0")
+                .key(.96, 's', "chest -6 -4 0 | hip -3 0 0 | hip+ 0 -2 -2 | head 7 2 0 | handR@ 4 6 -7 0 6 0 | footR@ 0 0 -10 0 0");
+        // He does not hurry after anybody. He turns where he stands, and the light has gone round the whole hall before he has.
+        act(new Act("round", .94, 1.2, 2.1, 4.9, 340)).big(K).holds(.12, .4)
+                .key(.34, "chest 4 -30 0 | hip 0 -14 0 | hip+ 0 .2 1 | head -3 28 0 | handR@ 7.6 10 -1 -60 12 0 | handL@ -6 6 -6 0 10 0")
+                .key(.62, 's', "chest 5 -56 -5 | hip 0 -30 0 | hip+ 0 .4 1.4 | head -4 54 0 | handR@ 8.4 9 2 -98 6 0 | handL@ -9 7 -2 30 20 0 | footL@ 0 1 -1")
+                .key(.78, 'i', "chest 0 -20 -4 | hip -2 150 0 | hip+ 0 -.6 0 | head 0 34 0 | handR@ 8 8 -7 -46 2 0 | handL@ -10 8 2 50 20 0 | footR@ -4 .6 0 150 0 | footL@ 4 1 0 150 0")
+                .key(.95, 'l', "chest -3 0 -2 | hip -2 330 0 | hip+ 0 -1.2 -1 | head 2 6 0 | handR@ 5 7.8 -10 -18 0 0 | handL@ -10 8 2 50 20 0 | footR@ 0 .8 0 340 0 | footL@ 0 0 0 340 0")
+                .key(1.2, 'l', "chest -3 46 4 | hip 0 384 0 | hip+ -.6 -1.2 -1 | head 2 -40 0 | handR@ -4 8 -8.6 72 2 0 | footR@ 0 0 0 360 0 | footL@ 0 0 0 360 0")
+                .key(1.6, 's', "chest 0 24 2 | hip 0 370 0 | hip+ 0 -.6 0 | head 0 -22 0 | handR@ 1 7 -8 36 16 0 | handL@ -6 4 -2 20 -10 0")
+                .key(2.1, 's', "chest 0 0 0 | hip 0 360 0 | head 0 0 0 | footR@ 0 0 0 360 0 | footL@ 0 0 0 360 0");
         // He weighs it, and lets you have it.
         act(new Act("cast", 1.06, 1.1, 2, 0, 0)).big(K)
                 .key(.36, "chest 4 -36 0 | hip 0 -16 0 | hip+ 0 -.4 1.4 | head -3 34 0 | handR@ 8 13 -1 -4 10 0 | handL@ -5 9 -10 0 10 0")
@@ -260,6 +275,30 @@ public final class Amaranth extends Gilded {
                 .key(.97, 'i', "chest -8 16 0 | hip -6 10 0 | hip+ 0 -3 -4.6 | head 8 -16 0 | handR@ 2 9.4 -12 -14 20 90 | handL@ -8 4 4 0 0 0 | footL@ 0 0 -60 | footR@ 0 0 -36 0 -20")
                 .key(1.1, 'o', "chest -8 20 0 | hip+ 0 -3.2 -5 | handR@ 1.6 10 -12.4 -18 24 90 | footR@ 0 0 -38 0 -26")
                 .key(1.5, 's', "chest -12 6 0 | hip -5 2 0 | hip+ 0 -3.4 -2.4 | head 4 -6 0 | handR@ 4 3 -8 -6 -20 50 | handL@ -5 4 -5 0 -10 0 | footR@ 0 0 -50 0 0");
+        // From where he has nearly let go of it, and up: she used to call that the one for tired people.
+        act(new Act("scoop", .66, .82, 1.4, 3.4, 90).going(.48, .7, 1.4)).big(K)
+                .key(.28, "chest -6 30 4 | hip -2 14 0 | hip+ -.6 -2.6 1.6 | head 4 -28 0 | handR@ -4 1 -6 110 -30 90 | handL@ -7 2 -2 10 0 0")
+                .key(.48, 's', "chest -10 44 6 | hip -3 22 0 | hip+ -1 -3.8 2.4 | head 8 -42 0 | handR@ -6 .6 -3 138 -28 90 | footL@ 0 1 -1")
+                .key(.67, 'i', "chest -4 -2 -2 | hip -4 0 0 | hip+ 0 -2 -3 | head 5 2 0 | handR@ 2 6 -11.4 8 10 70 | handL@ -8 4 3 30 0 0 | footL@ 0 0 -22 | footR@ 0 0 0 0 -16")
+                .key(.82, 'o', "chest 12 -30 -6 | hip 3 -12 0 | hip+ .6 .4 -3 | head -8 26 0 | handR@ 7.4 15.4 -6 -36 88 60 | footR@ 0 0 -6 0 -24")
+                .key(1.1, 's', "chest 8 -24 -4 | hip 2 -8 0 | hip+ .4 0 -2 | head -5 22 0 | handR@ 7.2 14 -5 -30 96 40 | footR@ 0 0 -16 0 0");
+        // All the way round and a little further than he meant: it has been eleven years.
+        act(new Act("spin", .78, 1, 1.9, 3.5, 330).going(.5, .84, .6)).big(K)
+                .key(.26, "chest 3 -30 -3 | hip 0 -14 0 | hip+ 0 -1 1.4 | head -2 28 0 | handR@ 8 7 0 -80 6 -90 | handL@ -5 7 -7 0 10 0")
+                .key(.48, 's', "chest 3 -48 -5 | hip 0 -26 0 | hip+ .4 -1.8 2 | head -2 42 0 | handR@ 8.4 6.6 2.4 -112 2 -90 | footL@ 0 1.6 -2")
+                .key(.63, 'i', "chest -4 -14 -6 | hip -2 160 0 | hip+ 0 -2 0 | head 2 34 0 | handR@ 7.6 7 -7 -50 2 -90 | handL@ -10 9 2 50 30 0 | footR@ -4 1 -3 160 0 | footL@ 4 1 -4 160 0")
+                .key(.79, 'l', "chest -8 8 -4 | hip -3 338 0 | hip+ 0 -2.6 -1.4 | head 4 6 0 | handR@ 5 7 -10.6 -10 0 -90 | handL@ -10 9 2 50 30 0 | footR@ 0 1 -5 340 0 | footL@ 0 0 -6 340 0")
+                .key(1, 'l', "chest -10 50 8 | hip -2 386 0 | hip+ -1 -3 -1.4 | head 6 -40 0 | handR@ -5 5 -7.4 84 -10 -84 | footR@ 0 0 -6 360 0 | footL@ 0 0 -8 360 0")
+                // He has to catch himself.
+                .key(1.24, 's', "chest -18 40 10 | hip -5 378 0 | hip+ -1.6 -3.8 -2.4 | head 4 -30 -4 | handR@ -5 1 -6 90 -40 -60 | handL@ -9 2 -4 20 -10 0 | footL@ 0 0 -14 360 0")
+                .key(1.9, 's', "chest 0 0 0 | hip 0 360 0 | hip+ 0 0 0 | head 0 0 0 | footR@ 0 0 -7.5 360 0 | footL@ 0 0 -7.5 360 0");
+        // With both hands, and everything he has left, which is his own weight.
+        act(new Act("hew", .98, 1.12, 2.2, 3.7, 50).going(.72, 1.02, 2.4)).big(K)
+                .key(.34, "chest 6 -14 -3 | hip 0 -8 0 | hip+ .2 0 1.8 | head -3 16 0 | handR@ 5 13 -3 -8 96 0 | handL@ 1 12 -3 0 60 0")
+                .key(.72, 's', "chest 18 -16 -5 | hip 5 -8 0 | hip+ .4 1 3 | head -12 20 0 | handR@ 4 17 1 -4 140 0 | handL@ 1 16 1 0 90 0 | footL@ 0 4 -6 0 16 | jaw -14 0 0")
+                .key(.99, 'i', "chest -24 8 2 | hip -14 4 0 | hip+ 0 -5 -5 | head 18 -6 0 | handR@ .6 4 -12 2 -16 0 | handL@ -1.4 3 -11 0 -10 0 | footL@ 0 0 -36 0 0 | jaw -34 0 0")
+                .key(1.12, 'o', "chest -32 10 3 | hip -16 4 0 | hip+ 0 -6.4 -5.4 | head 20 -8 0 | handR@ .2 -2 -10 2 -52 0 | handL@ -1.6 -2 -9 0 -40 0 | footR@ 0 0 -14 0 -30")
+                .key(1.6, 's', "chest -30 4 -2 | hip -12 2 0 | hip+ .4 -5.4 -3 | head 6 0 4 | handR@ 1 -1 -8.6 0 -60 0 | jaw -16 0 0");
         // He has to stop for it. He had forgotten that one does.
         act(new Act("pant", 9, 9, 2.1, 0, 0)).holds(.3, .4).big(K)
                 .key(.5, 's', "chest -26 0 0 | hip -10 0 0 | hip+ 0 -4 1 | head -6 0 0 | handR@ 7 0 -7 0 -50 0 | handL@ -5 0 -6 -10 -60 0")
