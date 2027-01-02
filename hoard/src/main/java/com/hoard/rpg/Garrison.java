@@ -121,7 +121,7 @@ public final class Garrison {
         ERRANDS.add(new Errand("sand", "water", 6.4, 3.6, "Take the bucket", .18, 1.5, 1.3, "Water his bag of sand", .5));
         ERRANDS.add(new Errand("strings", "", 2, 3, "Pocket the bowstrings", .55, 2, 3, "", 0));
         ERRANDS.add(new Errand("hatch", "sack", -7.6, -8, "Take a sack", 0, HATCHES[0][0], HATCHES[0][1], "Put it down on the lid", .2));
-        ERRANDS.add(new Errand("coat", "coat", .3, -9.4, "Take the captain's other coat", .35, 11, 9.6, "Lay it over him", 0));
+        ERRANDS.add(new Errand("coat", "coat", 0, -7.3, "Take the captain's other coat", .35, 11, 9.6, "Lay it over him", 0));
     }
 
     private Garrison() {

@@ -257,6 +257,29 @@ public class CountryTest {
         assertTrue("no way back to the middle of the lair: " + wrong, wrong.isEmpty());
     }
 
+    /** In the captain's hold: everybody can get to where they go of an evening, and we to all there is to do there. */
+    @Test
+    public void theCaptainsPeopleCanGoAboutTheirEvening() {
+        go(3);
+        Places.Place at = c.places.one(com.hoard.rpg.Garrison.MARK);
+        List<String> wrong = new ArrayList<String>();
+        for (com.hoard.rpg.Garrison.Soul s : com.hoard.rpg.Garrison.souls()) {
+            free(wrong, s.who, at, s.dx, s.dz, .6);
+            free(wrong, s.who + " aside", at, s.asideX, s.asideZ, .6);
+            if (s.walks != null) for (int i = 0; i < s.walks.length; i += 2) free(wrong, s.who + " on the way", at, s.walks[i], s.walks[i + 1], .6);
+        }
+        for (com.hoard.rpg.Garrison.Errand e : com.hoard.rpg.Garrison.errands()) {
+            free(wrong, e.id, at, e.fromX, e.fromZ, 1.6);
+            free(wrong, e.id + " to", at, e.toX, e.toZ, 1.6);
+        }
+        for (double[] h : com.hoard.rpg.Garrison.HATCHES) free(wrong, "hatch", at, h[0], h[1], .6);
+        none("where nobody in the hold can stand", wrong, 0);
+    }
+
+    private static void free(List<String> wrong, String who, Places.Place at, double dx, double dz, double r) {
+        if (!reached(at.x + dx, at.y, at.z + dz, r, 1.1)) wrong.add(who + " " + dx + " " + dz);
+    }
+
     /** From wherever the country is shown there has to be something to see, also a few steps to either side, as the picture moves. */
     @Test
     public void everyViewIsOpen() {

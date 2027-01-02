@@ -360,7 +360,7 @@ public final class Yard implements Eyes.Prop {
             new Piece("hatch", Garrison.HATCHES[0][0], Garrison.HATCHES[0][1], 0, 0, null, true, true),
             new Piece("hatch", Garrison.HATCHES[1][0], Garrison.HATCHES[1][1], 0, 90, null, true, true),
             new Piece("sack", Garrison.HATCHES[0][0], Garrison.HATCHES[0][1], .2, 20, "hatch", false, true),
-            new Piece("hung coat", 0, -9.5, 1.2, 90, "coat", true, false),
+            new Piece("hung coat", 0, -7.68, .9, 0, "coat", true, false),
     };
     /** Which lid is being rattled, and for how long yet. */
     private static final float[] RATTLES = {0, 0}, OPEN = {0, 0};
@@ -397,7 +397,7 @@ public final class Yard implements Eyes.Prop {
             double x = at.x + p.dx, z = at.z + p.dz;
             if (Double.isNaN(p.y)) {
                 if (far > 50) continue;
-                p.y = Ways.floor(Minecraft.getMinecraft().theWorld, x, at.y + .7, z, 2);
+                p.y = p.up > .5 ? at.y : Ways.floor(Minecraft.getMinecraft().theWorld, x, at.y + .7, z, 2);
             }
             if (p.actor == null) {
                 p.pose = new Pose(Props.of(p.look)).clear().settle();
