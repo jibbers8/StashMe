@@ -7,6 +7,7 @@ import com.hoard.engine.glass.Letters;
 import com.hoard.engine.glass.Marks;
 import com.hoard.engine.glass.Sheets;
 import com.hoard.rpg.Charm;
+import com.hoard.rpg.Items;
 import com.hoard.rpg.Shops;
 import com.hoard.rpg.Weapon;
 import com.hoard.rpg.Weapons;
@@ -59,7 +60,7 @@ public final class ShopPage extends Board {
     }
 
     private static String title(String shop) {
-        return shop.equals("smith") ? "At the forge" : shop.equals("chandler") ? "Wick & Wick" : "The Second Candle";
+        return shop.equals("smith") ? "At the forge" : shop.equals("chandler") ? "Wick & Wick" : shop.equals("handcart") ? "Off the handcart" : "The Second Candle";
     }
 
     @Override
@@ -181,7 +182,7 @@ public final class ShopPage extends Board {
             py += 15;
         }
         py += 3;
-        String what = v.id.substring(v.id.indexOf('.') + 1), about = v.id.startsWith("weapon.") ? Weapons.of(what).says : v.id.startsWith("charm.") ? Charm.of(what).says : v.id.startsWith("flask") ? "One more swallow between hearths." : "Mends you, and fills your flasks. Nobody you have put down gets up again, as they do when you sit by a hearth.";
+        String what = v.id.substring(v.id.indexOf('.') + 1), about = v.id.startsWith("weapon.") ? Weapons.of(what).says : v.id.startsWith("charm.") ? Charm.of(what).says : v.id.startsWith("flask") ? "One more swallow between hearths." : v.id.startsWith("point") ? Items.of("point").says : "Mends you, and fills your flasks. Nobody you have put down gets up again, as they do when you sit by a hearth.";
         // What it does comes before what somebody has to say about it, where there is no room for both.
         int need = 11 * (Letters.PLAIN.wrap(about, rw).size() + (v.id.startsWith("weapon.") ? Letters.PLAIN.wrap(Weapons.of(what).how, rw).size() : 0));
         if (py + 11 * Letters.PLAIN.wrap("\"" + v.says + "\"", rw).size() + 4 + need <= bottom - 44) py += Parts.words(c, "\"" + v.says + "\"", rx, py, rw, Inks.INK_FAINT) + 4;
@@ -229,12 +230,12 @@ public final class ShopPage extends Board {
     }
 
     private static String icon(Shops.Ware v) {
-        return v.id.startsWith("flask") ? "item.flask" : v.id.equals("rest") ? "item.bed" : v.id;
+        return v.id.startsWith("flask") ? "item.flask" : v.id.startsWith("point") ? "item.point" : v.id.equals("rest") ? "item.bed" : v.id;
     }
 
     private static String name(Shops.Ware v) {
         String what = v.id.substring(v.id.indexOf('.') + 1);
-        return v.id.startsWith("weapon.") ? Weapons.of(what).name : v.id.startsWith("charm.") ? Charm.of(what).name : v.id.startsWith("flask") ? "Another Flask" : "A Bed";
+        return v.id.startsWith("weapon.") ? Weapons.of(what).name : v.id.startsWith("charm.") ? Charm.of(what).name : v.id.startsWith("flask") ? "Another Flask" : v.id.startsWith("point") ? Items.of("point").name : "A Bed";
     }
 
     private void buy(Shops.Ware v) {

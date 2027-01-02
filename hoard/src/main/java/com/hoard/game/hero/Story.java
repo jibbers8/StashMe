@@ -96,7 +96,10 @@ public final class Story implements Tale.Hands {
             of(p).tale.followed = q;
             of(p).tell();
         });
-        Wire.onServer("here", (p, t) -> of(p).page().setString("place", t.getString("name")));
+        Wire.onServer("here", (p, t) -> {
+            of(p).page().setString("place", t.getString("name"));
+            if (t.getString("flag").startsWith("named.")) of(p).tale.raise(t.getString("flag"));
+        });
         // The dark has lifted and there is something to see: three seconds from now it is the world as usual.
         Wire.onServer("up", (p, t) -> {
             Fighter.of(p).settle(60);
