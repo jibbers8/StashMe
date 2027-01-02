@@ -35,7 +35,7 @@ public final class Guise {
         if (s.odd) a += .007 * wide;
         // Somebody with a sack has been sent by somebody.
         if (s.laden) a *= s.sneaks || s.runs ? .6 : .045;
-        if (known) a *= .2;
+        if (known) a *= .06;
         // But a sword is a sword.
         if (s.armed) a += .05 * wide;
         a *= sharp;

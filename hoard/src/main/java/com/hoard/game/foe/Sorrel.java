@@ -82,7 +82,9 @@ final class Sorrel extends Lord {
         spare = true;
         reaches = wet = false;
         hatch = -1;
-        if (below > 0) up();
+        if (below > 0 && act != SEAT) up();
+        below = 0;
+        me.away = false;
         for (EntityFoe f : lads) f.setDead();
         lads.clear();
     }
