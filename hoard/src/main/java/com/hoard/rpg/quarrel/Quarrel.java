@@ -468,15 +468,15 @@ public final class Quarrel {
         mind(has(h), 1);
     }
 
-    /** What was on the cart is ours now: what it was, or nothing. Whose it was hears of it if anybody was there to see. */
-    public String robbed(Party p, boolean seen) {
+    /** What was on the cart is ours now: what it was, or nothing. Whose it was hears of it if anybody was there to see; as is for whom we were taken, or null. */
+    public String robbed(Party p, boolean seen, House as) {
         String had = p.load;
         if (had.isEmpty()) return "";
         p.load = "";
         p.marks |= Party.ROBBED;
         // That is one thing they have against us, and not two if they draw for it.
         if (seen) struck(p);
-        tell(News.Kind.OURS, p.house, p.house, Party.hold(p.from), had);
+        tell(as == null ? News.Kind.OURS : News.Kind.ROBBED, as == null ? p.house : as, p.house, Party.hold(p.from), had);
         return had;
     }
 

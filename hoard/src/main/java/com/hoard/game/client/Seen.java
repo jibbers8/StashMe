@@ -67,7 +67,7 @@ final class Seen implements EntityFoe.Glimpse {
 
     Seen(EntityFoe foe) {
         this.foe = foe;
-        role = Roles.of(foe.kind.id);
+        role = Roles.of(foe.look());
         pose = new Pose(role.model());
         actor = new Stage.Actor(pose);
         actor.scale = foe.kind.scale;

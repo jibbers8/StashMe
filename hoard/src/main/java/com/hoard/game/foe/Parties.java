@@ -33,7 +33,7 @@ import java.util.Map;
  */
 public final class Parties {
     private static final double NEAR = 68, FAR = 104;
-    private static final String TAG = "quarrel", PAGE = "quarrel";
+    static final String TAG = "quarrel", PAGE = "quarrel";
     /** What their blows are worth to each other: a fight on the road is over in half a minute. */
     private static final float AMONG = .42f;
     private static Parties I;
@@ -294,7 +294,7 @@ public final class Parties {
             if (Math.hypot(m.posX - m.homeX, m.posZ - m.homeZ) > 7) behind = true;
         }
         if (c.angry()) {
-            if (!c.foes) q.struck(p);
+            if (!c.foes && !posing(c)) q.struck(p);
             calm(c, busy);
         }
         boolean draws = p.way == Party.Way.DRAW && (p.state == Party.State.MEET || p.state == Party.State.CLAIM);
@@ -378,6 +378,12 @@ public final class Parties {
     private boolean help(Hold h) {
         if (h != null) q.helped(h);
         return h != null;
+    }
+
+    /** Whether whoever they are after wears the coat of the Leavings: then it is those who are blamed for it. */
+    private static boolean posing(Crew c) {
+        if (c.house != House.LEAVINGS) for (EntityFoe m : c.men) if (on(m) && !m.peaceful() && m.mind.target instanceof EntityPlayerMP && Inside.passes((EntityPlayerMP) m.mind.target)) return true;
+        return false;
     }
 
     /** Nobody of ours is there to be angry with any more. */
@@ -474,7 +480,7 @@ public final class Parties {
         boolean busy = false;
         for (EntityFoe m : c.men) if (on(m) && (m.mind.at == Mind.At.FIGHT || m.mind.at == Mind.At.SEARCH)) busy = true;
         if (c.angry()) {
-            if (c.cross == 0 && busy && !c.foes) q.struck(c.h);
+            if (c.cross == 0 && busy && !c.foes && !posing(c)) q.struck(c.h);
             calm(c, busy);
         }
         Crew o = to == null ? null : crews.get(to.id);
@@ -526,8 +532,10 @@ public final class Parties {
         if (c.quiet > 0 || by == null || c.angry() || c.far(by) > 6.5) return;
         int r = q.regard(c.house), n = (c.p == null ? c.h.ordinal() + q.clock / 600 : c.p.id) + by.getName().hashCode();
         String words;
-        if (c.h != null && r >= 2 && gift(c, (EntityPlayerMP) by)) return;
-        if (r > 0 && w.rand.nextInt(3) > 0) words = Lines.of("like", c.house, n);
+        boolean coat = Inside.passes((EntityPlayerMP) by);
+        if (c.h != null && r >= 2 && !coat && gift(c, (EntityPlayerMP) by)) return;
+        if (coat && (c.house == House.LEAVINGS || c.house == House.CROWN || c.house == House.MARROW)) words = Lines.of("coat", c.house, n);
+        else if (r > 0 && w.rand.nextInt(3) > 0) words = Lines.of("like", c.house, n);
         else if (r < 0) words = Lines.of("cross", c.house, n);
         else if (c.h != null) words = Lines.of("hold", c.house, n);
         else words = Lines.of(c.p.errand == Party.Errand.TITHE || c.p.errand == Party.Errand.CLAIM ? "pass" : c.p.errand.name().toLowerCase(), c.house, n);
@@ -581,11 +589,15 @@ public final class Parties {
         if (Math.hypot(a[0] - p.posX, a[2] - p.posZ) > 5.5 || Math.abs(a[1] - p.posY) > 4 || !haul(p).isEmpty()) return;
         Crew c = crews.get(it.id);
         EntityFoe sees = null;
+        boolean coat = Inside.passes(p), theirs = coat && it.house == House.LEAVINGS;
         if (c != null) for (EntityFoe m : c.men) if (on(m) && m.mind.at != Mind.At.FIGHT && m.getDistanceToEntity(p) < 13 && (m.facing(p.posX - m.posX, p.posZ - m.posZ) > 0 || !p.isSneaking() && m.getDistanceToEntity(p) < 4) && m.mind.canSee(p)) sees = m;
-        String had = q.robbed(it, sees != null);
+        // One of their own fetches something from their own cart; and what one of Sorrel's does on the road is Sorrel's doing.
+        String had = q.robbed(it, sees != null && !coat, coat && !theirs ? House.LEAVINGS : null);
         if (had.isEmpty()) return;
         haul(p, had);
-        if (sees != null) {
+        if (theirs) {
+            if (sees != null) say(sees, Lines.of("fetch", c.house, it.id));
+        } else if (sees != null) {
             say(sees, Lines.of("caught", c.house, it.id));
             sees.provoke(p);
         }

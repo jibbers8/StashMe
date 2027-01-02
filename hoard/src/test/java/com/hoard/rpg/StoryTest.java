@@ -484,8 +484,8 @@ public class StoryTest {
             }
             assertFalse(p.id + " has nothing for an ordinary evening", p.small.isEmpty() && p.says.isEmpty());
             for (People.Say s : p.says) for (People.Node n : s.nodes) assertTrue(p.id + ": nobody is called " + n.by, n.by == null || People.of(n.by) != null);
-            // Those who fight us bring their own bodies. Runa has hers, and comes in to Kiln with it.
-            assertEquals(p.id + " stands nowhere", p.id.startsWith("lord.") && !p.id.equals("lord.kiln"), p.stands.isEmpty());
+            // Those who fight us bring their own bodies, and so do the captain's people in their yard. Runa has hers, and comes in to Kiln with it.
+            assertEquals(p.id + " stands nowhere", p.id.startsWith("lord.") && !p.id.equals("lord.kiln") || p.id.startsWith("hold."), p.stands.isEmpty());
         }
         for (Quests.Quest q : Quests.all()) {
             assertTrue(q.name, Letters.QUILL.width(q.name) <= 200);

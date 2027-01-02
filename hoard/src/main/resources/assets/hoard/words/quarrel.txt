@@ -48,6 +48,17 @@ cross fenn | We had hoped not to meet again.
 cross leavings | Count the spoons. Count them *now*.
 cross gilded | You were unkind, before. We are trying not to mind.
 
+/ Somebody in the captain's other coat, as his own people see it and as the others do; and one of his own at his own cart.
+coat leavings | There you are. You're late. We said nothing.
+coat leavings | Is it *your* watch? Good. Then it isn't mine.
+coat leavings | New coat? No. Old coat. Good coat.
+coat crown | You're one of *his*. Keep walking. Slower. No, faster.
+coat crown | Tell your captain it's in the post.
+coat marrow | Deserter. You smell of onions.
+coat marrow | You're a long way from your soup.
+fetch leavings | Take it, take it. Saves me carrying it.
+fetch leavings | Mind the corner. It's *sharp*. Ask Hobb.
+
 hold crown | State your business. No? Then mind the step.
 hold crown | This is held for the Queen. She's never seen it. It's a *nice* one.
 hold crown | You can cross. Everybody can cross. I just have to stand here.

@@ -260,7 +260,7 @@ public class QuarrelTest {
                         switch (r.nextInt(6)) {
                             case 0: q.struck(p); break;
                             case 1: p.men = Math.max(0, p.men - 1 - r.nextInt(3)); break;
-                            case 2: q.robbed(p, r.nextBoolean()); break;
+                            case 2: q.robbed(p, r.nextBoolean(), r.nextInt(4) == 0 ? House.LEAVINGS : null); break;
                             case 3: p.held = 6; break;
                             case 4: q.helped(p); break;
                             default:
@@ -304,5 +304,31 @@ public class QuarrelTest {
             }
         }
         assertTrue(low + " to " + high, low >= 175 && low < 200 && high <= 250 && high > 210);
+    }
+
+    /** A hand in a cart is one grudge, however it goes on; nobody hears of it if nobody was there; and what somebody in another coat does is the other coat's doing. */
+    @Test
+    public void whoIsBlamedForAnEmptyCart() {
+        Facts f = new So("road=-1 coat=1");
+        Quarrel q = new Quarrel(3);
+        int seen = 0;
+        for (int t = 0; t < 40000 && seen < 12; t++) {
+            q.tick(f, (x, z) -> 1e6);
+            for (Party p : new ArrayList<Party>(q.parties)) {
+                if (p.load.isEmpty() || p.is(Party.ROBBED)) continue;
+                int was = q.regard(p.house);
+                if (was <= -3) continue;
+                String load = p.load;
+                int how = seen++ % 3;
+                assertEquals(load, q.robbed(p, how == 0, how == 2 ? House.LEAVINGS : null));
+                q.struck(how == 0 ? p : new Party(99, House.GILDED, Party.Errand.TITHE, p.from, p.to, 0));
+                assertEquals(how == 0 ? was - 1 : was, q.regard(p.house));
+                News n = q.news.get(q.news.size() - 1);
+                assertEquals(how == 2 ? News.Kind.ROBBED : News.Kind.OURS, n.kind);
+                assertEquals(how == 2 ? House.LEAVINGS : p.house, n.by);
+                assertEquals("", q.robbed(p, true, null));
+            }
+        }
+        assertTrue(seen + "", seen >= 12);
     }
 }

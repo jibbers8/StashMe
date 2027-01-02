@@ -23,8 +23,8 @@ public final class Heard {
         words = m.replaceAll("");
     }
 
-    /** Something that is not in the book: it has only just happened. */
-    public static Heard made(String who, String says) {
+    /** A line that is for a moment and not for any time: see {@link Evening}. */
+    public static Heard line(String who, String says) {
         return new Heard(who, "", says);
     }
 

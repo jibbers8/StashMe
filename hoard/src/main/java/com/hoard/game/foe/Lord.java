@@ -81,6 +81,11 @@ abstract class Lord extends Mind {
         return 8;
     }
 
+    /** The same for this one of us: 0 is never. */
+    double wakesAt(EntityPlayerMP p) {
+        return wakesAt();
+    }
+
     /** What he does in his seat: one of the moods of {@link Motion}. */
     int sits() {
         return Motion.STAND;
@@ -142,6 +147,10 @@ abstract class Lord extends Mind {
 
     /** Whether the scene of his getting up is being shown. He is not to be struck in it, and he strikes nobody. */
     private boolean shown;
+
+    boolean shown() {
+        return shown;
+    }
 
     /** He gets up with everybody looking, the first time; whoever has seen that is spared it. His scene is words/scenes/<name>.rise. */
     private void rise(EntityPlayerMP p) {
@@ -397,7 +406,7 @@ abstract class Lord extends Mind {
             me.mood = sits();
             if (shown) return;
             EntityPlayer p = nearest();
-            if (p instanceof EntityPlayerMP && p.getDistanceToEntity(me) < wakesAt() && Math.abs(p.posY - me.posY) < 5 && canSee(p) && !com.hoard.game.fight.Fighter.of((EntityPlayerMP) p).unseen() && !speaks((EntityPlayerMP) p)) rise((EntityPlayerMP) p);
+            if (p instanceof EntityPlayerMP && p.getDistanceToEntity(me) < wakesAt((EntityPlayerMP) p) && Math.abs(p.posY - me.posY) < 5 && canSee(p) && !com.hoard.game.fight.Fighter.of((EntityPlayerMP) p).unseen() && !speaks((EntityPlayerMP) p)) rise((EntityPlayerMP) p);
             return;
         }
         if (act == HOME) {
