@@ -106,6 +106,7 @@ public final class Feud implements Eyes.Prop {
         }
         q.read(t.getString("as"));
         heard = true;
+        if (mc.thePlayer != null) haul = t.getString("haul" + mc.thePlayer.getName());
         came = last;
         for (Party p : q.parties) {
             Train n = trains.get(p.id);

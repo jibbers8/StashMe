@@ -183,9 +183,11 @@ public final class ShopPage extends Board {
         }
         py += 3;
         String what = v.id.substring(v.id.indexOf('.') + 1), about = v.id.startsWith("weapon.") ? Weapons.of(what).says : v.id.startsWith("charm.") ? Charm.of(what).says : v.id.startsWith("flask") ? "One more swallow between hearths." : v.id.startsWith("point") ? Items.of("point").says : "Mends you, and fills your flasks. Nobody you have put down gets up again, as they do when you sit by a hearth.";
+        // Whoever asks more than last time says so.
+        String says = acts.cost(v) > v.cost && !had(v) && !acts.dear().isEmpty() ? acts.dear() : v.says;
         // What it does comes before what somebody has to say about it, where there is no room for both.
         int need = 11 * (Letters.PLAIN.wrap(about, rw).size() + (v.id.startsWith("weapon.") ? Letters.PLAIN.wrap(Weapons.of(what).how, rw).size() : 0));
-        if (py + 11 * Letters.PLAIN.wrap("\"" + v.says + "\"", rw).size() + 4 + need <= bottom - 44) py += Parts.words(c, "\"" + v.says + "\"", rx, py, rw, Inks.INK_FAINT) + 4;
+        if (py + 11 * Letters.PLAIN.wrap("\"" + says + "\"", rw).size() + 4 + need <= bottom - 44) py += Parts.words(c, "\"" + says + "\"", rx, py, rw, Inks.INK_FAINT) + 4;
         if (v.id.startsWith("weapon.")) for (String s : Letters.PLAIN.wrap(Weapons.of(what).how, rw)) {
             Letters.PLAIN.draw(c, s, rx, py, Inks.WAX);
             py += 11;

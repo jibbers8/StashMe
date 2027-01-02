@@ -35,7 +35,7 @@ public final class Parties {
     private static final double NEAR = 68, FAR = 104;
     static final String TAG = "quarrel", PAGE = "quarrel";
     /** What their blows are worth to each other: a fight on the road is over in well under a minute. */
-    private static final float AMONG = .6f;
+    private static final float AMONG = .95f;
     private static Parties I;
 
     /** Those of one party, or those at one holding, who are there. */
@@ -541,7 +541,7 @@ public final class Parties {
         if (c.h != null && r >= 2 && !coat && gift(c, (EntityPlayerMP) by)) return;
         if (coat && (c.house == House.LEAVINGS || c.house == House.CROWN || c.house == House.MARROW)) words = Lines.of("coat", c.house, n);
         else if (r > 0 && w.rand.nextInt(3) > 0) words = Lines.of("like", c.house, n);
-        else if (r < 0) words = Lines.of("cross", c.house, n);
+        else if (r < 0 && (c.p == null || !c.p.errand.mild())) words = Lines.of("cross", c.house, n);
         else if (c.h != null) words = Lines.of("hold", c.house, n);
         else words = Lines.of(c.p.errand == Party.Errand.TITHE || c.p.errand == Party.Errand.CLAIM ? "pass" : c.p.errand.name().toLowerCase(), c.house, n);
         EntityFoe who = null;
@@ -650,6 +650,8 @@ public final class Parties {
         }
         for (Crew c : posts.values()) t.setIntArray("post" + c.h.ordinal(), ids(c));
         t.setInteger("lap", ticks % 20);
+        // Said again every second: whoever has just come in may have asked before there was anybody to answer.
+        for (EntityPlayer p : w.playerEntities) if (p instanceof EntityPlayerMP && !haul((EntityPlayerMP) p).isEmpty()) t.setString("haul" + p.getName(), haul((EntityPlayerMP) p));
         sent = now();
         if (only != null) Wire.to(only, "quarrel", t);
         else Wire.toAll(w, "quarrel", t);

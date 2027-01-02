@@ -84,7 +84,7 @@ public final class Wain extends Thing {
         ARMFULS.put(what, m = new Model("armful " + what, 16));
         Model.Bone b = m.root("root", 0, 0, 0);
         Coat dark = Coat.wood(Coat.ramp(0x54402E)), iron = Coat.plate(Coat.ramp(0x5E626C)), rope = Coat.cloth(Coat.ramp(0xC2A876)), brass = Coat.plate(Coat.ramp(0xC89A3E));
-        if (what.equals("toll")) b.box(-7, 0, -4, 14, 9, 8, Coat.wood(Coat.ramp(0x6A4630)).edge(iron)).box(-1.5, 3, -5, 3, 4, 1, brass).over(-7, 6, -4, 14, 1, 8, .4, iron);
+        if (what.equals("toll")) b.box(-7, 0, -4, 14, 9, 8, Coat.wood(Coat.ramp(0x6A4630)).edge(iron)).box(-1.5, 3, 4, 3, 4, 1, brass).over(-7, 6, -4, 14, 1, 8, .4, iron);
         else if (what.equals("wax")) {
             Coat wax = Coat.bone(Coat.ramp(0xEADCA8, .6));
             for (int i = 0; i < 3; i++) {

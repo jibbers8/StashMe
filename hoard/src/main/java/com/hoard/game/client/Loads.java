@@ -35,6 +35,16 @@ public final class Loads {
             RIG.arm(s.hands, Sleeves.of(sleeve, 1), R, 1);
             return;
         }
+        if (what.isEmpty()) {
+            // Whole things, seen from above, with a hand under either end.
+            BOX.set(new Hand(.02 + roll, -.64 + bob - low, -1, 0, 102, -3));
+            RIG.held(s.hands, 0, m, BOX, .5f);
+            R.set(new Hand(.27 + roll, -.53 + bob - low, -.84, -38, 24, 0));
+            L.set(new Hand(-.23 + roll, -.55 + bob - low, -.84, 38, 24, 0));
+            RIG.arm(s.hands, Sleeves.of(sleeve, 1), R, 1);
+            RIG.arm(s.hands, Sleeves.of(sleeve, -1), L, -1);
+            return;
+        }
         boolean sack = what.equals("sack");
         BOX.set(new Hand(.02 + roll, (sack ? -.70 : -.50) + bob - low, sack ? -1.0 : -.95, 0, sack ? 84 : 76, sack ? 4 : -3));
         RIG.held(s.hands, 0, m, BOX, sack ? .9f : .8f);
