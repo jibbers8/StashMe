@@ -156,7 +156,8 @@ public final class Inside {
         blow(p);
         for (Mate m : mates()) if (m.roused() && m != by) return;
         if (!by.told) says(by.me, "out");
-        for (Mate m : mates()) if (m != by) m.hearOf(p, 12 + (int) (m.me.getDistanceToEntity(by.me) * 4));
+        // Nobody sits at supper with his bow strung.
+        for (Mate m : mates()) if (m != by) m.hearOf(p, 12 + (int) (m.me.getDistanceToEntity(by.me) * 4) + (m.soul.kind.endsWith("bowman") ? 130 : 0));
     }
 
     private static void blow(EntityPlayerMP p) {
@@ -321,7 +322,7 @@ public final class Inside {
             if (g.load.equals("water") && Fighter.of(p).runs && Legs.sq(Shots.goingX(p), Shots.goingZ(p)) > 4) {
                 if ((g.spilt += 4) > 14) drop(p, g);
             } else g.spilt = 0;
-            if (captain != null && !busy && !stood && d < 8.5 && !passes(p)) stand(captain);
+            if (captain != null && !busy && !stood && d < (DOWN.isEmpty() ? 5 : 8.5) && !passes(p)) stand(captain);
             if (passes(p) && d < 9 && !Story.of(p).tale.flag("hold.in")) Story.of(p).tale.raise("hold.in");
             tell(p, g);
         }
