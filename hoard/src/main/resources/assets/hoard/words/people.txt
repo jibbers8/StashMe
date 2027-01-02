@@ -1744,6 +1744,9 @@ There's a giant on the Downs, cut in the chalk. He's been looking at my horses f
 ~
 Hay's eleven years old. They look at me like I did it.
 
+# horse
+@ person groom 4 -4.6 | freed.hawthorn | eat
+
 # townswoman 3 | Dame Orla | the old knight
 @ council 2 | road | sit
 @ council 2 | coat=5 | sit

@@ -1,3 +1,11 @@
+/ And one horse, we think, fat.
 at person groom
-cast us at 0 0 facing 3 0
-cam 4 1 1.6 -> 0 0 1.3 fov 46
+cast h as horse at -.1 -1.35 facing .45 2
+cast us at .5 .6 facing h
+look us to h
+look h to us
+lamp at 2.4 .6 2.6 colour ffc888 much .8 reach 9
+cam 3.9 -.9 1.5 -> .1 -.4 1.3 fov 44
+go 3.5 -.6 1.5 -> .1 -.3 1.35 within 7
+wait .8
+act h nose
