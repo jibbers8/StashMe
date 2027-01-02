@@ -851,11 +851,17 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
             much = Math.min(much, Math.max(0, left - .5));
         } else if (much > 0) {
             // Whoever has a face stays at arm's length: with a hat in our eyes there is nothing left to read.
-            if (move == null || move.past == 0) much = Math.min(much, Math.max(0, left - (mind instanceof Lord || height > 1.7f && height < 2.3f ? .95 : .4)));
+            if (move == null || move.past == 0) much = Math.min(much, Math.max(0, left - clear()));
             if (!Ways.straight(worldObj, posX, posY, posZ, posX - Math.sin(a) * .8, posZ + Math.cos(a) * .8, 0, 1, true)) much = 0;
         }
         lungeX = -Math.sin(a) * much * 20;
         lungeZ = Math.cos(a) * much * 20;
+    }
+
+    /** How far its breast stays from ours. Whoever bends over us to strike needs a little more of it, and Hald's face is nowhere near. */
+    private double clear() {
+        if (mind instanceof Lord) return height > 2.4f && height < 3 ? 1.3 : .95;
+        return height > 1.7f && height < 2.3f ? .95 : .4;
     }
 
     /** Whether the blow it is striking now would land on somebody: near enough, in front, level with it, and nothing in between. */
