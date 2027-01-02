@@ -14,7 +14,9 @@ import net.minecraft.client.entity.EntityPlayerSP;
 final class Bellows extends Aside {
     private static final double[][] STAND = {{-2.1, .9}, {-1.1, 2.2}, {.5, 2.5}, {1.9, 1.7}, {2.6, .1}, {-3.1, 2.6}, {3.4, 2.4}};
     private static final String[] WHO = {"townsman 24", "townswoman 23", "townsman 22", "townswoman 20", "townsman 23", "townswoman 27", "townsman 21"};
-    private static final String[] CALLS = {"Bellows!", "Who is at the bellows?"}, ANSWERS = {"No, my lord.", "Nobody, my lord. We're up here."};
+    private static final String[] CALLS = {"Bellows!", "Who is at the bellows?"}, ANSWERS = {"No, my lord.", "Nobody, my lord. We're up here."},
+            // For whoever has his back to them, which is where one has it with him in front.
+            TURNED = {"Nobody?", "They've all come up. All of them."};
     private static Bellows one;
     private Body lord;
     private int calls;
@@ -40,7 +42,7 @@ final class Bellows extends Aside {
         calls = 0;
         since = 99;
         lord = new Body("townsman 1", x, y, z, yaw);
-        lord.hidden = lord.held = true;
+        lord.hidden = lord.held = lord.loud = true;
         lord.girth = 0;
         lord.carries = 60;
         cast.add(lord);
@@ -57,7 +59,7 @@ final class Bellows extends Aside {
             double[] c = Candle.before();
             if (wanted() && c != null) for (int i = 0; i < STAND.length; i++) {
                 Body b = new Body(WHO[i], c[0] + STAND[i][0], c[1], c[2] + STAND[i][1], 0);
-                b.held = true;
+                b.held = b.loud = true;
                 b.girth = .5;
                 b.carries = 60;
                 b.mood(Motion.STAND);
@@ -79,7 +81,12 @@ final class Bellows extends Aside {
         float was = since;
         since += dt;
         if (was < .2f && since >= .2f) lord.say(CALLS[calls - 1]);
-        if (was < 2.6f && since >= 2.6f && cast.size() > 1) cast.get(calls).say(ANSWERS[calls - 1]);
+        if (was < 2.6f && since >= 2.6f && cast.size() > 1) {
+            Body b = cast.get(calls);
+            double r = Math.toRadians(p.rotationYaw), dx = b.x - p.posX, dz = b.z - p.posZ;
+            if (dz * Math.cos(r) - dx * Math.sin(r) > .7 * Math.hypot(dx, dz)) b.say(ANSWERS[calls - 1]);
+            else lord.say(TURNED[calls - 1]);
+        }
     }
 
     @Override

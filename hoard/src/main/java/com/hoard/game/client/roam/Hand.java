@@ -475,6 +475,7 @@ public final class Hand implements Eyes.Prop {
         float[] at = Glass.see(best.x, best.eyes() + .6, best.z);
         if (at[2] < .5f) return;
         n.heard = best.says;
+        n.heardLoud = best.loud;
         n.heardX = MathHelper.clamp_float(at[0], 60, n.wide - 60);
         n.heardY = Math.max(64, at[1]);
         n.heardSeen = Math.min(1, Math.min(best.said * 4, (best.saysFor - best.said) * 2));

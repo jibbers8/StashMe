@@ -72,6 +72,8 @@ public final class Hud {
         /** What somebody is saying as we go by, over their head, and how much of it there is to see. */
         public String heard;
         public float heardX, heardY, heardSeen;
+        /** Called out, and meant to be heard over a fight. */
+        public boolean heardLoud;
         /** How large the glass is, for whoever fills this in. */
         public int wide, high;
         public String hint, hintKey;
@@ -134,7 +136,7 @@ public final class Hud {
             c.pic(f, t[0] - f.w / 2f, t[1] - f.h + (float) Math.sin(time * 2.2f) * 1.5f, Inks.alpha(-1, t[2]));
         }
         // Only over a head that is really in the picture: not at the edge of it, on account of somebody two floors up.
-        if (n.heard != null && n.heardSeen > .03f && !n.fight && bossSeen < .05f && named < .3f && n.heardX > 24 && n.heardX < w - 24 && n.heardY > 52 && n.heardY < h - 62) {
+        if (n.heard != null && n.heardSeen > .03f && (n.heardLoud || !n.fight && bossSeen < .05f) && named < .3f && n.heardX > 24 && n.heardX < w - 24 && n.heardY > 52 && n.heardY < h - 62) {
             List<String> l = Letters.PLAIN.wrap(n.heard, 150);
             float y = n.heardY - l.size() * 11;
             // Not across the bar of a great foe.

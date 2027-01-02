@@ -65,6 +65,7 @@ final class Blown implements Eyes.Prop {
         }
         breath(s, p, t);
         sheets(s, t);
+        fronts(s, t);
         flakes(s, t);
         for (Places.Place r : Hoard.places().like("long rag ")) rag(s, r, t);
     }
@@ -103,6 +104,29 @@ final class Blown implements Eyes.Prop {
             if (far < 1.6) continue;
             float size = (float) (1.0 + 1.9 * k + .9 * hash(n, i, 6)), a = (float) (much * .36 * Math.sin(Math.PI * k) * Math.min(1, (far - 1.6) / 5));
             s.motes.add(new Stage.Mote(i % 3 == 0 ? "smoke" : i % 3 == 1 ? "smoke_1" : "smoke_2", px, g + up, pz, size, (float) (90 * (i & 3)), 1.15f, 1.2f, 1.32f, a, .06f));
+        }
+    }
+
+    /** Where a gust begins there is a wall of it, rolling, from one side of the way to the other: that is what one sees coming. */
+    private void fronts(Stage s, double t) {
+        double[] w = Gale.way(s.x, s.z);
+        if (w == null) return;
+        double h = Math.hypot(w[0], w[2]), ux = w[0] / h, uz = w[2] / h, mine = s.x * ux + s.z * uz, over = -s.x * uz + s.z * ux, last = Gale.last(t, s.x, s.z);
+        for (int g = 0; g < 2; g++) {
+            double n = last + g, at = Gale.front(t, n, s.z);
+            if (Math.abs(at - mine) > 62) continue;
+            for (int i = 0; i < 130; i++) {
+                double roll = t * (1.1 + .5 * hash(n, i, 1)) + 7 * hash(n, i, 2), k = roll - Math.floor(roll), back = 7.5 * hash(n, i, 3) * hash(n, i, 4) + 2.2 * k, side = over + (hash(n, i, 5) - .5) * 74;
+                double a = at - back, px = a * ux - side * uz, pz = a * uz + side * ux;
+                if (Gale.way(px, pz) != w) continue;
+                double y = floor(px, pz);
+                if (Double.isNaN(y)) continue;
+                double far = Math.hypot(px - s.x, pz - s.z);
+                // Thin where it begins and where it is going to end, and out of our eyes when it is on us.
+                float there = (float) (Math.min(1, 1.4 * Gale.at(t + .45, px, pz)) * Math.sin(Math.PI * k) * Math.max(0, Math.min(1, (far - 3) / 7)));
+                if (there < .03f) continue;
+                s.motes.add(new Stage.Mote(i % 2 == 0 ? "smoke_1" : "smoke_2", px, y + .5 + 2.6 * hash(n, i, 6) * (.35 + .65 * k), pz, (float) (1.5 + 1.9 * k + hash(n, i, 7)), (float) (90 * (i & 3)), 1.2f, 1.27f, 1.4f, .42f * there, .05f));
+            }
         }
     }
 

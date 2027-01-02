@@ -47,6 +47,22 @@ public final class Gale {
         return 24;
     }
 
+    /** How far down its way the front of the n-th gust has got, reckoned along the wind like {@link #along}. The stretch is the one that z is in. */
+    public static double front(double t, double n, double z) {
+        return PACE * (t - n * every(z) - late(n));
+    }
+
+    /** Which gust was the last to come through here. */
+    public static double last(double t, double x, double z) {
+        return Math.floor((t - along(x, z) / PACE) / every(z));
+    }
+
+    /** How far down the wind a place is. */
+    public static double along(double x, double z) {
+        double[] w = way(x, z);
+        return w == null ? 0 : (x * w[0] + z * w[2]) / Math.hypot(w[0], w[2]);
+    }
+
     private static double late(double n) {
         return 1.6 * luck(n, 3);
     }

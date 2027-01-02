@@ -366,6 +366,8 @@ public final class Fight {
         if (Candle.held()) {
             // Four feet of candle and two hands to hold it: no blade, no shield, no flask, no spell. The button that strikes sets it down.
             if (attack && !attackWas) Candle.letGo(p);
+            // One that has gone out is only in the way of somebody in a hurry.
+            if (Keys.down(Keys.SPRINT) && p.movementInput.moveForward > 0 || drinkKey && !drinkWas || use && !useWas) Candle.stow();
             queued = 0;
             fresh = ours = bends = false;
             if (drawing || move != null) stop();

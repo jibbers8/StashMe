@@ -96,9 +96,11 @@ final class LongStair extends Home {
         int y = stand(x, z);
         claim(x - 1, z - 1, x + 1, z + 1);
         set(x, y, z, Vox.FORGE_TRIM, Form.THICK);
-        set(x, y + 1, z, Vox.FORGE, Form.PILLAR);
-        set(x, y + 2, z, Vox.IRON, Form.LOW);
-        mark("long lamp " + n, x + .5, y + 2.6, z + .5, S, 0);
+        // The lowest is there to be seen from the road, over the edge of the floor it stands on.
+        int high = n == 1 ? 3 : n == 2 ? 2 : 1;
+        for (int i = 1; i <= high; i++) set(x, y + i, z, Vox.FORGE, Form.PILLAR);
+        set(x, y + high + 1, z, Vox.IRON, Form.LOW);
+        mark("long lamp " + n, x + .5, y + high + 1.6, z + .5, S, 0);
     }
 
     /** One of the giants' way-stones, as long as a cart and broadside to the west. */

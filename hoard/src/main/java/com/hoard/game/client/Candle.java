@@ -157,7 +157,7 @@ public final class Candle implements Eyes.Prop {
         double near = 3.1;
         for (Places.Place l : lamps()) {
             double d = Math.hypot(l.x - p.posX, l.z - p.posZ);
-            if (burning(l) != lit || d > near || Math.abs(l.y - 2 - p.posY) > 2.6) continue;
+            if (burning(l) != lit || d > near || Math.abs(l.y - 2 - p.posY) > 3.9) continue;
             near = d;
             best = l;
         }
@@ -251,6 +251,11 @@ public final class Candle implements Eyes.Prop {
         if (I.mode == HELD && I.up > .25f) I.down(p);
     }
 
+    /** Back on the back, if it is out. */
+    static void stow() {
+        if (I.mode == HELD && !I.flame.lit && I.since > .8f) I.put(true);
+    }
+
     private void down(EntityPlayerSP p) {
         if (!flame.lit) {
             mode = AWAY;
@@ -315,6 +320,7 @@ public final class Candle implements Eyes.Prop {
             Feel.nudge(0, -.05f, .05f);
             if (flame.size <= 0) gone();
         }
+        else if (mode == HELD && !flame.lit && lastHealth > health + .5f) put(true);
         lastHealth = health;
         if (mode != AWAY && flame.lit) {
             double[] a = at(), w = Gale.way(a[0], a[2]);
@@ -572,10 +578,10 @@ public final class Candle implements Eyes.Prop {
         int seed = l.name.charAt(10) * 7;
         float still = .88f + .12f * (float) (Math.sin(s.time * 5.1 + seed) * Math.sin(s.time * 2.3 + seed));
         if (far > 30 && far < 900) {
-            double k = (far - 1) / far;
+            double k = (far - Math.min(4, far * .03)) / far;
             float in = (float) Math.min(1, (far - 30) / 30);
-            s.motes.add(new Stage.Mote("dot", s.x + dx * k, s.y + (dy + .4) * k, s.z + dz * k, (float) Math.max(.5, far * .006), 0, 1, .62f, .2f, in, 5 * still));
-            s.motes.add(new Stage.Mote("glow", s.x + dx * k, s.y + (dy + .4) * k, s.z + dz * k, (float) Math.max(3, far * .032), 0, 1, .48f, .12f, .55f * in * still, 2));
+            s.motes.add(new Stage.Mote("dot", s.x + dx * k, s.y + (dy + .7) * k, s.z + dz * k, (float) Math.max(.6, far * .011), 0, 1, .62f, .2f, in, 5 * still));
+            s.motes.add(new Stage.Mote("glow", s.x + dx * k, s.y + (dy + .7) * k, s.z + dz * k, (float) Math.max(3, far * .06), 0, 1, .48f, .12f, .55f * in * still, 2));
         }
         if (far > 90) return;
         double[] w = Gale.way(l.x, l.z);

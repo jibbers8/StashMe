@@ -47,6 +47,8 @@ class Body {
     boolean flies, held;
     /** Not to be drawn, though it is there. */
     boolean hidden;
+    /** Is heard even while there is fighting. */
+    boolean loud;
     private int mood = Motion.STAND;
     String says;
     float said, saysFor;
