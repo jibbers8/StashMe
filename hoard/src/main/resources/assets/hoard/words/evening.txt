@@ -116,6 +116,10 @@ hold.jem   | (shrug) Count it again. I've nowhere to walk to.
 ! warm  | hold.davy  | (still) ...Thanks, Jem.
 / The captain, when it is his business.
 ! leave | lord.sorrel | Leave it! All of you. This one came to see *me*.
+/ Struck, and not supposed to do anything about it.
+! him   | *          | Not me! *Him!*
+! him   | *          | Captain said leave it! I'm *leaving* it!
+! him   | hold.coyle | I've my orders. Go and see *him*.
 ! clod  | lord.sorrel | (still) Who's *watered* my sand?
 ! loose | hold.lad   | They've got no strings, captain!
 ! nobow | lord.sorrel | (sigh) Eight years. One thing, I asked them to keep dry.

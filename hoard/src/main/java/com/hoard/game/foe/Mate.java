@@ -74,6 +74,22 @@ final class Mate extends Mind {
         return at == At.FIGHT || at == At.SEARCH || scared > 0;
     }
 
+    private int sore;
+
+    /** Struck while it is none of his business: he says whose it is, and gets out of the way. */
+    @Override
+    boolean tapped(com.hoard.game.fight.Blow b) {
+        if (b.from == null || me.ticksExisted < sore) return false;
+        sore = me.ticksExisted + 90;
+        me.sound("hurt", 1);
+        me.drop();
+        double d = Math.max(.1, b.from.getDistanceToEntity(me));
+        me.motionX += (me.posX - b.from.posX) / d * .35;
+        me.motionZ += (me.posZ - b.from.posZ) / d * .35;
+        Inside.says(me, "him");
+        return false;
+    }
+
     /** Nothing has been. */
     void calm() {
         thinks.clear();

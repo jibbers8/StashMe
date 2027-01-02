@@ -46,8 +46,8 @@ public final class Inside {
     private static boolean stood;
     private static boolean busy;
     private static int alone;
-    /** How many of them there were when it began. */
-    private static int were;
+    /** Who of them has gone down since it began. */
+    private static final java.util.Set<Integer> DOWN = new java.util.HashSet<Integer>();
     private static EntityFoe captain;
 
     private Inside() {
@@ -67,6 +67,8 @@ public final class Inside {
     static void clear() {
         ALL.clear();
         stood = busy = false;
+        DOWN.clear();
+        alone = 0;
         captain = null;
     }
 
@@ -295,9 +297,10 @@ public final class Inside {
         List<Mate> mates = mates();
         boolean up = false;
         for (Mate m : mates) up |= m.roused();
-        if (!up || mates.size() > were) were = mates.size();
+        for (EntityFoe f : Foes.all()) if (f.mind instanceof Mate && f.dying >= 0) DOWN.add(f.getEntityId());
+        if (!up) DOWN.clear();
         // Two of his on the ground, and he has seen enough of it. He has not fed them for eight years for that.
-        else if (near && captain != null && !busy && mates.size() < were - 1) stand(captain);
+        else if (near && captain != null && !busy && DOWN.size() > 1) stand(captain);
         for (Mate m : mates) if (m.soul.who.equals("hold.davy")) m.me.extra = covered(w) ? 1 : 0;
         for (EntityPlayer o : w.playerEntities) {
             if (!(o instanceof EntityPlayerMP)) continue;
