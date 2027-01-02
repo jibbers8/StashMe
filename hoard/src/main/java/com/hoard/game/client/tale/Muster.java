@@ -71,10 +71,27 @@ final class Muster implements Eyes.Prop {
     /** Where the captain stands. They are behind her, eastwards. */
     static double[] front() {
         Places.Place l = Hoard.places().one("lair dirge");
-        return l == null ? null : new double[]{l.x + 4, l.y, l.z};
+        return l == null ? null : new double[]{l.x + 4 + I.aside, l.y, l.z};
+    }
+
+    /** So much further on, so that nobody has to stand in what is left of him. */
+    private double aside;
+
+    private double clear(EntityPlayerSP p) {
+        Places.Place l = Hoard.places().one("lair dirge");
+        for (Object o : p.worldObj.loadedEntityList) {
+            if (!(o instanceof com.hoard.game.foe.EntityFoe) || !((com.hoard.game.foe.EntityFoe) o).kind.id.equals("dirge")) continue;
+            net.minecraft.entity.Entity e = (net.minecraft.entity.Entity) o;
+            double x = e.posX - l.x - 4;
+            if (Math.abs(e.posZ - l.z) > 11) return 0;
+            // On past him towards the door, or else all of them before him, towards the organ.
+            return x < 1.5 ? Math.max(0, Math.min(9, x + 7.5)) : x > 4 + DEEP * APART + 6 ? 0 : Math.max(-33, x - 7 - 4 - DEEP * APART);
+        }
+        return 0;
     }
 
     private void comes(EntityPlayerSP p, boolean seen) {
+        aside = clear(p);
         double[] f = front();
         if (pose == null) {
             Role r = Roster.role("forty");
