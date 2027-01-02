@@ -375,8 +375,8 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         return !ours && (worldObj.isRemote ? told() != null && told().alert > .5f : aware && !elsewhere());
     }
 
-    /** It is in a fight, and that is no business of ours. */
-    private boolean elsewhere() {
+    /** It is in a fight, and that is no business of ours: whoever stands by is not struck. */
+    boolean elsewhere() {
         return peace && !(mind.target instanceof EntityPlayer);
     }
 
@@ -869,7 +869,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     /** Whether the blow it is striking now would land on somebody: near enough, in front, level with it, and nothing in between. */
     private boolean reaches(EntityPlayer p) {
-        if (ours || p.isSpectator() || p.capabilities.disableDamage && !p.capabilities.isCreativeMode || !p.isEntityAlive()) return false;
+        if (ours || elsewhere() || p.isSpectator() || p.capabilities.disableDamage && !p.capabilities.isCreativeMode || !p.isEntityAlive()) return false;
         if (mind.touches(p)) return Ways.blow(worldObj, posX, posY + 2.5, posZ, p.posX, p.posY + 1, p.posZ);
         double dx = p.posX - posX, dz = p.posZ - posZ, d = Math.sqrt(dx * dx + dz * dz) - .3;
         if (d > act.reach * kind.scale) return false;

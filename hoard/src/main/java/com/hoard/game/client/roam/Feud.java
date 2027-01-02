@@ -275,7 +275,7 @@ public final class Feud implements Eyes.Prop {
                 men[i].m.mood = p.errand == Party.Errand.COFFIN ? Motion.CARRY : Motion.STAND;
                 men[i].stand(world, a[0], a[1], a[2], (float) a[3], dt, step);
                 if (!behind) men[i].show(s, far, Math.max(gone, 1 - here[i]));
-                if (i == 0) first[1] = men[i].y;
+                if (i == 0 && first != null) first[1] = men[i].y;
             }
             // Those who come to take something carry what they mean to put up there.
             if (p.errand == Party.Errand.CLAIM && first != null && p.men > 0) {
