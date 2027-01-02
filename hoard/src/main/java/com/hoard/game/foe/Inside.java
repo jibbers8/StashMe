@@ -46,6 +46,8 @@ public final class Inside {
     private static boolean stood;
     private static boolean busy;
     private static int alone;
+    /** How many of them there were when it began. */
+    private static int were;
     private static EntityFoe captain;
 
     private Inside() {
@@ -287,10 +289,15 @@ public final class Inside {
         }
         // Nobody near him any more, and he sits down again: then it is everybody's business once more.
         boolean near = busy;
-        if (captain != null) for (EntityPlayer o : w.playerEntities) near |= o.getDistanceSqToEntity(captain) < 15 * 15;
+        if (captain != null) for (EntityPlayer o : w.playerEntities) near |= o.getDistanceSqToEntity(captain) < 26 * 26;
         alone = near ? 0 : alone + 4;
         if (was != null && captain == null || alone > 120) stood = false;
         List<Mate> mates = mates();
+        boolean up = false;
+        for (Mate m : mates) up |= m.roused();
+        if (!up || mates.size() > were) were = mates.size();
+        // Two of his on the ground, and he has seen enough of it. He has not fed them for eight years for that.
+        else if (near && captain != null && !busy && mates.size() < were - 1) stand(captain);
         for (Mate m : mates) if (m.soul.who.equals("hold.davy")) m.me.extra = covered(w) ? 1 : 0;
         for (EntityPlayer o : w.playerEntities) {
             if (!(o instanceof EntityPlayerMP)) continue;
