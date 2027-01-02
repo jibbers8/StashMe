@@ -18,5 +18,5 @@ cast p12 as thing.beans at 4.5 -2.4 facing 30 -2.4
 cast p13 as thing.beans at 4.5 -0.8 facing 30 -0.8
 cast p14 as thing.beans at 4.5 0.8 facing 30 0.8
 cast p15 as thing.beans at 4.5 2.4 facing 30 2.4
-cam 7.6 1.6 2 -> 1.4 0 .9 fov 46
-go 6.4 .8 1.7 -> 1.4 0 .9 over 9
+cam 7.6 1.6 2 -> 1.4 0 1.2 fov 46
+go 6.4 .8 1.7 -> 1.4 0 1.2 over 9

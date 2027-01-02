@@ -1,5 +1,7 @@
-at door home 1
-cast hob as keeper at -3.2 .9 .55 facing 9 .9
-mood hob sleep
-cam -4.6 2.6 1.6 -> -3.2 .6 .6 fov 50
-go -4.4 2.4 1.5 -> -3.2 .6 .6 over 9
+/ It took him three goes.
+at sight light
+cast hob as keeper at .9 0 facing -4 .6
+look hob to -4 1 1.2
+act hob sigh
+cam -1.9 1 1.6 -> .6 -.1 1.4 fov 58
+go -1.7 .4 1.7 -> .6 -.1 1.4 over 9

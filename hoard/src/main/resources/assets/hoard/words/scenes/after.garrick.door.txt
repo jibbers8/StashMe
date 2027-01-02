@@ -1,7 +1,9 @@
 / On the latch.
-at hearth 9 3 2
-cast door as thing.door at -1.2 -.6 facing 9 -.6
-cast miner at 0 .3 facing 9 -2
-look miner to 20 -6 2
-cam 3.4 1.4 1.5 -> -.3 -.1 1.3 fov 44
-go 2.9 1.1 1.5 -> -.3 -.1 1.3 over 9
+at person mab
+cast door as thing.door at -2.4 1.4 facing 6 3
+cast bench as thing.chair at -.9 -.3 facing 9 .2
+cast miner at -.9 -.3 facing 9 .2
+mood miner chair
+look miner to -2.4 1.4 1
+cam 2.6 1.6 1.7 -> -1.4 .4 1.1 fov 46
+go 2 1.5 1.6 -> -1.4 .4 1.1 over 9

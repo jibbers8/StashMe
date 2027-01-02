@@ -3,5 +3,5 @@ at view kiln 108 59 14
 cast kiln at 0 0 facing -3.4 9.4
 mood kiln sleep
 body kiln extra .4 lost 268435456
-cam -14 18 -1 -> 0 0 4 fov 48
-go -10 21 1 -> 0 0 5 over 9
+cam -3 22 0 -> 0 0 2.4 fov 40
+go 0 25 2 -> 0 0 3 over 9

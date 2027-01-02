@@ -1326,8 +1326,8 @@ Somebody will have to go up and tell the lady on the bank. (still) It should not
 ! do:felled.fenn
 
 # annis | Annis | the lady on the bank
-@ door fenn 4 -5 | dead>3 !felled.fenn
-@ door fenn 4 -5 | felled.fenn | work
+@ door fenn -4.7 -6.4 | dead>3 !felled.fenn
+@ door fenn -4.7 -6.4 | felled.fenn | work
 ? once felled.fenn
 (still) You've come up dry. He always did see to that, for a guest. (still) Is he going to be long?
 > He won't be coming up, ma'am.

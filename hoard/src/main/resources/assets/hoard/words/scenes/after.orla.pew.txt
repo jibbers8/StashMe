@@ -1,6 +1,7 @@
 at person orla
-cast orla as townswoman/3 at -1 2.6 .55 facing -1 9
-mood orla dead
-cast sword as thing.weapon.greatsword at -1.9 2.6 .1 facing -1.9 9
-cam 2.2 .4 1.9 -> -1 2.6 .7 fov 44
-go 1.8 1 1.7 -> -1 2.6 .7 over 9
+cast orla at -1 2 .55 facing -1 -9
+mood orla sleep
+cast a as stuff.candle at -.2 1.3 0
+cast b as stuff.candle at -.1 3.1 0
+cam 1.9 .8 1.7 -> -1 2.6 .8 fov 42
+go 1.5 1.3 1.6 -> -1 2.6 .8 over 9

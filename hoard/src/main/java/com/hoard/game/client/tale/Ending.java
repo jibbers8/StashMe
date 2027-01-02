@@ -102,7 +102,11 @@ final class Ending extends Freed {
                 holds = !com.hoard.game.client.Eyes.shut;
             }
             float many = i < after.size() ? begins[i + 1] - begins[i] : LAST, k = Math.min(1, (t - d - begins[i]) / many);
-            if (one != null) one.look(s, holds ? 0 : step);
+            if (one != null) {
+                one.look(s, holds ? 0 : step);
+                // The words are at the bottom: whoever they are about is not to stand behind them.
+                s.pitch += s.fov * .035f;
+            }
             else from(s, vale, k, 4, .8f);
             // What is built is known only of the last picture drawn, so one at least is dark.
             if (holds && (waited == 0 || waited < 2 && !com.hoard.game.client.Eyes.built())) {

@@ -628,6 +628,8 @@ public final class Acted implements Hold.Scene {
             Stage.Actor a = real(h);
             if (a != null) s.actors.remove(a);
         }
+        // Within something longer there is nobody but who was asked for: it is another day by then.
+        if (part) for (Folk.One o : Folk.here()) s.actors.remove(o.actor);
         if (part || hidden.contains("dragon")) com.hoard.game.client.Pup.away(s);
         float end = part ? 1e6f : scene.long_ - Scene.BACK, k = t < end ? 1 : 1 - Camera.smooth((t - end) / (Scene.BACK * .9f));
         since += dt;

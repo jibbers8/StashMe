@@ -1,5 +1,5 @@
 at door west -3 0
 cast stone as thing.grave at 0 0 0 facing -9 0
-cast words as stuff.stone:HE:HAD:HIS:COAT:ON at -.05 -.15 1.18 facing -9 0
-cam -3.4 1.2 1.2 -> 0 0 .85 fov 46
-go -2.7 .9 1.1 -> 0 0 .85 over 9
+cast words as stuff.stone:HE:HAD:HIS:COAT:ON at -.1 .06 1.18 facing -9 0
+cam -2.9 .5 1.1 -> 0 0 .85 fov 42
+go -2.4 .3 1 -> 0 0 .85 over 9

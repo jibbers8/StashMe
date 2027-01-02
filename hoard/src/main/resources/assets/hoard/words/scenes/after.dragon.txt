@@ -1,6 +1,10 @@
+/ The slippers are under it somewhere.
 at throne
-hide queen
-cast d as dragon at 3.4 0 facing 3.4 9
+cast chair as thing.chair at 12.4 -1.8 facing 20 -2
+cast queen at 12.4 -1.8 facing 20 -2
+mood queen chair
+cast d as dragon at 13.2 4.6 facing 13.2 -9
 mood d sleep
-cam 9.5 4.5 2.2 -> 3 0 1.3 fov 46
-go 8.4 3.6 1.9 -> 3 0 1.2 over 9
+look queen to d
+cam 22 -1.8 -.2 -> 12.8 .6 -1.6 fov 44
+go 20.4 -1.6 -.6 -> 12.8 .6 -1.7 over 9

@@ -1,6 +1,6 @@
-at door fenn
-cast annis at 4.6 -5.2 facing 4 -6.4
+at door fenn -4 -6.4
+cast annis at -.7 0 facing 3 .3
 act annis work
-cast fence as thing.fence at 4 -6.4 facing 4 9
-cam 7.4 -3.4 1.7 -> 4.2 -5.8 .9 fov 46
-go 6.6 -3.2 1.6 -> 4.2 -5.8 1 over 9
+cast fence as thing.fence at .6 0 facing 9 0
+cam -3.6 -1.2 1.8 -> .6 .1 1 fov 42
+go -2.9 -1.6 1.6 -> .6 .1 1.05 over 9
