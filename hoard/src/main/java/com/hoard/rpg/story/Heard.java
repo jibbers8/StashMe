@@ -24,8 +24,13 @@ public final class Heard {
     }
 
     /** A line that is for a moment and not for any time: see {@link Evening}. */
-    static Heard line(String who, String says) {
+    public static Heard line(String who, String says) {
         return new Heard(who, "", says);
+    }
+
+    /** Something that is said once, and by nobody else. */
+    public Heard(String words) {
+        this("", "", words);
     }
 
     public static synchronized List<Heard> all() {

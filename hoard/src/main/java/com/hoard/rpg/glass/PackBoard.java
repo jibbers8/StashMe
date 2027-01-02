@@ -511,7 +511,7 @@ public final class PackBoard extends Board {
         ry += Parts.title(c, q.name, rx, ry, rw - 20, Inks.INK);
         c.pic(Icons.of("quest." + q.id), rx + rw - 17, y - 2);
         int s = bag.tale.step(q.id);
-        if (s > 0) ry += Parts.words(c, q.step(s).words + ".", rx, ry, rw, Inks.WAX) + 4;
+        if (s > 0) ry += Parts.words(c, q.step(s).words(bag.tale) + ".", rx, ry, rw, Inks.WAX) + 4;
         else ry += Parts.words(c, "Done with.", rx, ry, rw, Inks.INK_FAINT) + 4;
         // What the squire wrote, the newest first, for as far as the leaf goes.
         if (!q.id.equals(olderOf)) {
@@ -584,8 +584,7 @@ public final class PackBoard extends Board {
         hearths(mx0, my0, mw, mh);
         chart.us(c, bag, mx0, my0, mw, mh, time);
         if (Math.min(turned, time) < 4) {
-            String how = "Pull it about. The wheel goes nearer.";
-            Letters.PLAIN.draw(c, how, mx0 + mw - 6 - Letters.PLAIN.width(how), my0 + mh - 14, Inks.INK_SOFT, -1, 0xD0E8D4A4);
+            ChartView.how(c, mx0, my0, mw, mh);
         }
         c.unclip();
         border(mx0, my0, mw, mh);

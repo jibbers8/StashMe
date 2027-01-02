@@ -96,7 +96,10 @@ public final class Story implements Tale.Hands {
             of(p).tale.followed = q;
             of(p).tell();
         });
-        Wire.onServer("here", (p, t) -> of(p).page().setString("place", t.getString("name")));
+        Wire.onServer("here", (p, t) -> {
+            of(p).page().setString("place", t.getString("name"));
+            if (t.getString("flag").startsWith("named.")) of(p).tale.raise(t.getString("flag"));
+        });
         // The dark has lifted and there is something to see: three seconds from now it is the world as usual.
         Wire.onServer("up", (p, t) -> {
             Fighter.of(p).settle(60);
@@ -484,8 +487,9 @@ public final class Story implements Tale.Hands {
     private void buy(String shop, String id) {
         Shops.Ware w = Shops.of(shop, id);
         Kit k = kit();
-        if (w == null || k.ends < w.cost || !w.when.holds(tale) || Shops.had(w, k.weapons.keySet(), k.charms, k.armours) || tale.flag("bought." + shop + "." + id)) return;
-        k.ends -= w.cost;
+        int cost = w == null ? 0 : com.hoard.game.foe.Parties.price(p, shop, w.cost);
+        if (w == null || k.ends < cost || !w.when.holds(tale) || Shops.had(w, k.weapons.keySet(), k.charms, k.armours) || tale.flag("bought." + shop + "." + id)) return;
+        k.ends -= cost;
         if (w.once()) tale.raise("bought." + shop + "." + id);
         if (id.equals("rest")) Fighter.of(p).rest(p.posX, p.posY, p.posZ, p.rotationYaw);
         else given(id, 1);

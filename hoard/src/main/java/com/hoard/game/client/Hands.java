@@ -243,10 +243,18 @@ public final class Hands {
         }
     }
 
+    private String hauls = "";
+    private float hauled;
+
     /** Something in our arms that is no weapon. */
     private void load(Stage s, float dt) {
-        float k = com.hoard.game.client.tale.Yard.carried();
-        if (k > 0) Loads.hold(s, com.hoard.game.client.tale.Yard.load(), Mine.KIT.armour, smooth(k), (float) (Feel.stride * Math.PI * 2), Feel.pace * (.35f + .65f * Feel.bob), breath);
+        float k = com.hoard.game.client.tale.Yard.carried(), stride = (float) (Feel.stride * Math.PI * 2), pace = Feel.pace * (.35f + .65f * Feel.bob);
+        // What somebody has asked us to carry comes before what we have helped ourselves to.
+        String haul = k > 0 ? "" : com.hoard.game.client.roam.Feud.haul();
+        hauled = k > 0 ? 0 : Math.max(0, Math.min(1, hauled + (haul.isEmpty() ? -dt * 4 : dt * 3)));
+        if (!haul.isEmpty()) hauls = haul;
+        if (k > 0) Loads.hold(s, com.hoard.game.client.tale.Yard.load(), Mine.KIT.armour, smooth(k), stride, pace, breath);
+        else if (hauled > 0) Loads.hold(s, com.hoard.engine.cast.Wain.armful(hauls), Mine.KIT.armour, smooth(hauled), stride, pace, breath);
     }
 
     /** Breathing, walking, turning, landing and being hit: whatever moves a hand that is not doing anything. */

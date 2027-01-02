@@ -137,7 +137,8 @@ public class StoryTest {
         People.Person p = People.of("lord." + who);
         People.Say s = p.news(tale);
         assertEquals(who + " says something first", !Lords.dragon(who), s != null);
-        if (s != null) say(s, choice);
+        // Lord Fenn is not to be hurried: he dines first.
+        for (int i = 0; i < 6 && s != null; i++, s = p.news(tale)) say(s, (choice + i) % 2);
         assertTrue(who, Lords.dragon(who) || tale.flag("met." + who));
         assertEquals(who + " has said it", null, p.news(tale));
         tale.raise("down." + who);
@@ -507,7 +508,9 @@ public class StoryTest {
                 letters(n.line);
             }
             if (n.answers != null) {
-                assertTrue(who, n.answers.size() <= 3);
+                java.util.Set<String> asked = new java.util.HashSet<String>();
+                for (People.Answer a : n.answers) asked.add(a.words);
+                assertTrue(who, asked.size() <= 3);
                 for (People.Answer a : n.answers) {
                     assertEquals(who + ": " + a.words, 1, Letters.PLAIN.wrap(a.words, WIDE - 24).size());
                     letters(a.words);

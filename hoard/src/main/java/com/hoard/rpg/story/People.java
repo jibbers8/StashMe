@@ -48,13 +48,15 @@ public final class People {
     public static final class Stand {
         public final Spot spot;
         public final When when;
-        /** What they are at while they are there, if it is not what they are always at: "sit". */
-        public final String does;
+        /** What they are at while they are there, if it is not what they are always at: "sit"; and what they look at, counted from the same mark: "table 0 3.5". */
+        public final String does, with;
 
         Stand(Spot spot, When when, String does) {
             this.spot = spot;
             this.when = when;
-            this.does = does;
+            int gap = does.indexOf(' ');
+            this.does = gap < 0 ? does : does.substring(0, gap);
+            with = gap < 0 ? "" : does.substring(gap + 1).trim();
         }
     }
 

@@ -551,10 +551,10 @@ public final class Choices {
         sound.add(sound(SoundCategory.MOBS, "Voices and creatures", "Everybody who talks, too. And your dragon."));
         sound.add(sound(SoundCategory.AMBIENT, "Wind, water, fire", "And birds. There are not many birds."));
         List<SettingsBoard.Group> groups = new ArrayList<SettingsBoard.Group>();
-        groups.add(new SettingsBoard.Group("Look", look));
-        groups.add(new SettingsBoard.Group("Feel", feel));
-        groups.add(new SettingsBoard.Group("Ease", ease));
-        groups.add(new SettingsBoard.Group("Sound", sound));
+        groups.add(new SettingsBoard.Group("Look", "How the country is shown, and how hard that is for your machine.", look));
+        groups.add(new SettingsBoard.Group("Play", "How hard it is, and how much you are told.", feel));
+        groups.add(new SettingsBoard.Group("Comfort", "For hands, eyes and stomachs: whatever would keep you from playing.", ease));
+        groups.add(new SettingsBoard.Group("Sound", "How loud each of them is.", sound));
         List<SettingsBoard.KeyLine> keys = new ArrayList<SettingsBoard.KeyLine>();
         for (String[] k : KEYS) if (Controls.find(k[0]) != null) keys.add(line(k[0], k[1]));
         return new SettingsBoard(groups, keys, new Runnable() {

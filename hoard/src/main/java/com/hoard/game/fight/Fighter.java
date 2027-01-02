@@ -255,6 +255,7 @@ public final class Fighter {
     }
 
     void die(String by) {
+        com.hoard.game.foe.Parties.fell(p);
         NBTTagCompound t = new NBTTagCompound();
         t.setString("by", by);
         Wire.to(p, "die", t);

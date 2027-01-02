@@ -207,6 +207,11 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     /** What its blows are worth to others of its kind, as against what they are worth to us: two soldiers ought to be at it for a while. */
     float among = 1;
 
+    /** On the road with others: where it is to be just now, x y z, which way to face there, and how fast they are all going. Null for anybody with a place of his own. */
+    double[] march;
+    /** Whom it looks at as it goes, or null. */
+    Entity eyes;
+
     /** On a ladder: x and y of its foot, x and y of its head, z, and how fast. Null when it has the ground under it. */
     double[] rungs;
 
@@ -367,7 +372,12 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
     }
 
     public boolean knowsUs() {
-        return !ours && (worldObj.isRemote ? told() != null && told().alert > .5f : aware);
+        return !ours && (worldObj.isRemote ? told() != null && told().alert > .5f : aware && !elsewhere());
+    }
+
+    /** It is in a fight, and that is no business of ours: whoever stands by is not struck. */
+    boolean elsewhere() {
+        return peace && !(mind.target instanceof EntityPlayer);
     }
 
     /** Whether it lies asleep, on either side. */
@@ -859,7 +869,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
 
     /** Whether the blow it is striking now would land on somebody: near enough, in front, level with it, and nothing in between. */
     private boolean reaches(EntityPlayer p) {
-        if (ours || p.isSpectator() || p.capabilities.disableDamage && !p.capabilities.isCreativeMode || !p.isEntityAlive()) return false;
+        if (ours || elsewhere() || p.isSpectator() || p.capabilities.disableDamage && !p.capabilities.isCreativeMode || !p.isEntityAlive()) return false;
         if (mind.touches(p)) return Ways.blow(worldObj, posX, posY + 2.5, posZ, p.posX, p.posY + 1, p.posZ);
         double dx = p.posX - posX, dz = p.posZ - posZ, d = Math.sqrt(dx * dx + dz * dz) - .3;
         if (d > act.reach * kind.scale) return false;
@@ -1172,7 +1182,7 @@ public class EntityFoe extends EntityLiving implements IEntityAdditionalSpawnDat
         s.prime = prime;
         s.broken = down();
         s.open = Math.min(1, open / 5f);
-        s.alert = aware ? 1 : mind.notice * .5f;
+        s.alert = aware ? elsewhere() && !ours ? .5f : 1 : mind.notice * .5f;
         s.mood = mood;
         s.guard = guard && flinch == 0 && broken == 0;
         s.aim = aim;

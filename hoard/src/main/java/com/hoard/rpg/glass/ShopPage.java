@@ -7,6 +7,7 @@ import com.hoard.engine.glass.Letters;
 import com.hoard.engine.glass.Marks;
 import com.hoard.engine.glass.Sheets;
 import com.hoard.rpg.Charm;
+import com.hoard.rpg.Items;
 import com.hoard.rpg.Shops;
 import com.hoard.rpg.Weapon;
 import com.hoard.rpg.Weapons;
@@ -19,6 +20,16 @@ public final class ShopPage extends Board {
     public interface Acts {
         /** What the smith wants for the next step. */
         int price(int level);
+
+        /** What they want for that today; what it is made of comes by road. */
+        default int cost(Shops.Ware v) {
+            return v.cost;
+        }
+
+        /** What they say when that is more than it was, or "". */
+        default String dear() {
+            return "";
+        }
 
         /** The smith brings the hammer down. */
         void clang();
@@ -49,7 +60,7 @@ public final class ShopPage extends Board {
     }
 
     private static String title(String shop) {
-        return shop.equals("smith") ? "At the forge" : shop.equals("chandler") ? "Wick & Wick" : "The Second Candle";
+        return shop.equals("smith") ? "At the forge" : shop.equals("chandler") ? "Wick & Wick" : shop.equals("handcart") ? "Off the handcart" : "The Second Candle";
     }
 
     @Override
@@ -101,7 +112,7 @@ public final class ShopPage extends Board {
             c.pic(Icons.of(icon(v)), x + 13, at + each / 2 - 8, had ? 0x60503C30 : -1);
             Letters.PLAIN.draw(c, name(v), x + 33, at + each / 2 - 4, had ? Inks.INK_FAINT : Inks.INK_SOFT);
             if (had) c.pic(Marks.of("done"), x + lw - 8, at + each / 2 - 4);
-            else Parts.price(c, v.cost, x + lw - Parts.priceWide(v.cost) + 1, at + each / 2 - 4, bag.ends >= v.cost);
+            else Parts.price(c, acts.cost(v), x + lw - Parts.priceWide(acts.cost(v)) + 1, at + each / 2 - 4, bag.ends >= acts.cost(v));
             at += each;
         }
         int rx = x + 14 + lw + 4, rw = pw - lw - 32;
@@ -157,7 +168,8 @@ public final class ShopPage extends Board {
             return;
         }
         if (!at.startsWith("b:")) {
-            Parts.words(c, shop.equals("smith") ? "Don't lean on that." : shop.equals("chandler") ? "Everything here is wax, and so is the price." : "Wipe your feet.", rx, y, rw, Inks.INK_FAINT);
+            String dear = acts.dear();
+            Parts.words(c, !dear.isEmpty() ? dear : shop.equals("smith") ? "Don't lean on that." : shop.equals("chandler") ? "Everything here is wax, and so is the price." : "Wipe your feet.", rx, y, rw, Inks.INK_FAINT);
             return;
         }
         Shops.Ware v = Shops.of(shop, at.substring(2));
@@ -170,10 +182,12 @@ public final class ShopPage extends Board {
             py += 15;
         }
         py += 3;
-        String what = v.id.substring(v.id.indexOf('.') + 1), about = v.id.startsWith("weapon.") ? Weapons.of(what).says : v.id.startsWith("charm.") ? Charm.of(what).says : v.id.startsWith("flask") ? "One more swallow between hearths." : "Mends you, and fills your flasks. Nobody you have put down gets up again, as they do when you sit by a hearth.";
+        String what = v.id.substring(v.id.indexOf('.') + 1), about = v.id.startsWith("weapon.") ? Weapons.of(what).says : v.id.startsWith("charm.") ? Charm.of(what).says : v.id.startsWith("flask") ? "One more swallow between hearths." : v.id.startsWith("point") ? Items.of("point").says : "Mends you, and fills your flasks. Nobody you have put down gets up again, as they do when you sit by a hearth.";
+        // Whoever asks more than last time says so.
+        String says = acts.cost(v) > v.cost && !had(v) && !acts.dear().isEmpty() ? acts.dear() : v.says;
         // What it does comes before what somebody has to say about it, where there is no room for both.
         int need = 11 * (Letters.PLAIN.wrap(about, rw).size() + (v.id.startsWith("weapon.") ? Letters.PLAIN.wrap(Weapons.of(what).how, rw).size() : 0));
-        if (py + 11 * Letters.PLAIN.wrap("\"" + v.says + "\"", rw).size() + 4 + need <= bottom - 44) py += Parts.words(c, "\"" + v.says + "\"", rx, py, rw, Inks.INK_FAINT) + 4;
+        if (py + 11 * Letters.PLAIN.wrap("\"" + says + "\"", rw).size() + 4 + need <= bottom - 44) py += Parts.words(c, "\"" + says + "\"", rx, py, rw, Inks.INK_FAINT) + 4;
         if (v.id.startsWith("weapon.")) for (String s : Letters.PLAIN.wrap(Weapons.of(what).how, rw)) {
             Letters.PLAIN.draw(c, s, rx, py, Inks.WAX);
             py += 11;
@@ -184,7 +198,7 @@ public final class ShopPage extends Board {
             py += 11;
         }
         if (had(v)) Letters.PLAIN.middle(c, "Yours already", rx + rw / 2, bottom - 20, Inks.INK_FAINT);
-        else foot(rx, rw, bottom, v.id.equals("rest") ? "Lie down" : "I'll take it", v.cost);
+        else foot(rx, rw, bottom, v.id.equals("rest") ? "Lie down" : "I'll take it", acts.cost(v));
     }
 
     private void foot(int rx, int rw, int bottom, String s, int cost) {
@@ -218,18 +232,18 @@ public final class ShopPage extends Board {
     }
 
     private static String icon(Shops.Ware v) {
-        return v.id.startsWith("flask") ? "item.flask" : v.id.equals("rest") ? "item.bed" : v.id;
+        return v.id.startsWith("flask") ? "item.flask" : v.id.startsWith("point") ? "item.point" : v.id.equals("rest") ? "item.bed" : v.id;
     }
 
     private static String name(Shops.Ware v) {
         String what = v.id.substring(v.id.indexOf('.') + 1);
-        return v.id.startsWith("weapon.") ? Weapons.of(what).name : v.id.startsWith("charm.") ? Charm.of(what).name : v.id.startsWith("flask") ? "Another Flask" : "A Bed";
+        return v.id.startsWith("weapon.") ? Weapons.of(what).name : v.id.startsWith("charm.") ? Charm.of(what).name : v.id.startsWith("flask") ? "Another Flask" : v.id.startsWith("point") ? Items.of("point").name : "A Bed";
     }
 
     private void buy(Shops.Ware v) {
         // The last press of the talk before is not one of ours.
         if (time < .5f || !picks("b:" + v.id) || had(v) || bought < .25f) return;
-        if (bag.ends < v.cost) {
+        if (bag.ends < acts.cost(v)) {
             no = 0;
             host.noise("ui.deny", .8f, 1);
             return;

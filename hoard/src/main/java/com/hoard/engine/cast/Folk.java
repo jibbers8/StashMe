@@ -92,7 +92,7 @@ final class Folk extends Person {
         p.restless = .2f;
         p.shape(11.5, 8, 10, 5, 4, 1).legs(4, hose, p.skin, 0).top(shirt, hose).sleeves(shirt, true).belt(DARK, 0xBC8C3A);
         for (int i = -1; i <= 1; i += 2) p.chestBone.over(i * 2.5 - .5, 0, -2.5, 1, 10, 5, .4, leather(ramp(0x6E4A2E)));
-        p.face(0x3E5A6A, 0x98948C, 3, 2, 2).beard(cloth(ramp(0xC8C2B4)), 6, 3, true);
+        p.face(0x3E5A6A, 0x98948C, Person.WEATHERED, 2, 2).beard(cloth(ramp(0xC8C2B4)), 6, 3, true);
         p.headBone.over(-6.5, 5, -7, 13, 1, 13, 0, straw.shade(-1).torn(1)).over(-4, 6, -4.5, 8, 3, 8, .2, straw).over(-4, 6, -4.5, 8, 1, 8, .35, cloth(ramp(0xA8492E)));
         // What he has caught so far, beside him.
         Model.Bone k = p.model.root("creel", -11, 0, 1);

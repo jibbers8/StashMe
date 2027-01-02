@@ -87,7 +87,7 @@ class Mind {
     // ---- told by its body
 
     void hurt(Blow b) {
-        if (me.kind.id.startsWith("leaving ") && b.from instanceof net.minecraft.entity.player.EntityPlayerMP) Inside.struck((net.minecraft.entity.player.EntityPlayerMP) b.from);
+        if (me.kind.id.startsWith("leaving ") && me.side == null && b.from instanceof net.minecraft.entity.player.EntityPlayerMP) Inside.struck((net.minecraft.entity.player.EntityPlayerMP) b.from);
         if (runsTo != null) return;
         if (b.from instanceof EntityFoe && me.against((EntityFoe) b.from)) {
             if (at != At.FIGHT) rouse(b.from, 0);
@@ -444,7 +444,7 @@ class Mind {
         if (e instanceof EntityFoe) return !e.isDead && ((EntityFoe) e).dying < 0 && !((EntityFoe) e).away && ((EntityFoe) e).getHealth() > 0;
         if (e instanceof EntityPlayer && (me.peace || Camps.quiet(e) && me.kind.way != Foe.Way.DRAGON && me.kind.way != Foe.Way.LORD)) return false;
         // One of their own, by the coat, and with nothing in his hands.
-        if (me.kind.id.startsWith("leaving ") && me.side == null && e instanceof net.minecraft.entity.player.EntityPlayerMP && Inside.passes((net.minecraft.entity.player.EntityPlayerMP) e) && Inside.of((net.minecraft.entity.player.EntityPlayerMP) e).away) return false;
+        if (me.kind.id.startsWith("leaving ") && (me.side == null || me.tag.equals(Parties.TAG)) && e instanceof net.minecraft.entity.player.EntityPlayerMP && Inside.passes((net.minecraft.entity.player.EntityPlayerMP) e) && Inside.of((net.minecraft.entity.player.EntityPlayerMP) e).away) return false;
         // Whoever is on his knees already, or flat on his face, is left there.
         if (e instanceof net.minecraft.entity.player.EntityPlayerMP && com.hoard.game.fight.Fighter.of((net.minecraft.entity.player.EntityPlayerMP) e).isDying()) return false;
         return e != null && !e.isDead && e.isEntityAlive() && (!(e instanceof EntityPlayer) || !((EntityPlayer) e).capabilities.isCreativeMode && !((EntityPlayer) e).isSpectator());
@@ -703,6 +703,10 @@ class Mind {
             walkRound();
             return;
         }
+        if (me.march != null) {
+            march();
+            return;
+        }
         double d = Legs.sq(me.homeX - me.posX, me.homeZ - me.posZ);
         if (job == Motion.STAND) {
             if (--strollFor < 0) {
@@ -741,6 +745,30 @@ class Mind {
             }
         }
     }
+
+    /** In step with the others: a little faster if it has fallen behind, a little slower if it is ahead. */
+    private void march() {
+        double[] to = me.march;
+        double dx = to[0] - me.posX, dz = to[2] - me.posZ, d = Math.sqrt(dx * dx + dz * dz);
+        if (to[4] > 0 ? d > .2 : d > .45) {
+            // Who has something on his shoulder keeps it there.
+            me.mood = job == Motion.CARRY ? job : Motion.STAND;
+            me.legs.go(to[0], to[1], to[2], Math.min(me.kind.run * .8, to[4] > 0 ? to[4] * Math.max(.3, d / MARCH) : Math.max(.8, d * 1.6)), to[4] > 0 ? .1 : .35);
+            faceWalk();
+        } else {
+            me.legs.stop();
+            me.turn((float) to[3], 200);
+            me.mood = job;
+        }
+        if (me.eyes != null) {
+            lookFor = 8;
+            lookTo = MathHelper.clamp_float(MathHelper.wrapAngleTo180_float(me.yawTo(me.eyes.posX, me.eyes.posZ) - me.rotationYaw), -75, 75);
+            pitchTo = 0;
+        }
+    }
+
+    /** So far before it is the place it walks to, in blocks. */
+    static final double MARCH = 1.2;
 
     /** How long it has been on the way to the next place. */
     private int roundFor;

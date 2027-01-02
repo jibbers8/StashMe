@@ -266,7 +266,7 @@ public final class Music {
             }
             air = AIR.get(given != null && AIR.containsKey(given) ? given : region);
             airLoud = (roofed ? .45f : 1) * ("coast".equals(air) ? Air.coast() : Air.bed());
-            if ("cave".equals(air) || "cathedral".equals(air)) airLoud = 1;
+            if ("cave".equals(air) || "cathedral".equals(air) || "feast".equals(air)) airLoud = 1;
             if (boss != null) airLoud *= .5f;
         } else if (mc.theWorld == null) {
             // Whoever left in the middle of a dragon does not want it at the front door, nor waiting for him when he comes back.
@@ -352,12 +352,12 @@ public final class Music {
 
     static {
         String[] m = {"vale", "vale", "downs", "vale", "mirrormere", "vale", "highwick", "town", "underwick", "town", "town", "town", "rustwood", "wood", "wood", "wood", "sorrow", "wood", "sallows", "marsh", "marsh", "marsh",
-                "cold", "mountain", "mountain", "mountain", "westering", "coast", "coast", "coast", "cave", "cave", "cathedral", "cathedral"};
+                "cold", "mountain", "mountain", "mountain", "westering", "coast", "coast", "coast", "cave", "cave", "cathedral", "cathedral", "feast", "feast"};
         for (int i = 0; i < m.length; i += 2) AIR.put(m[i], m[i + 1]);
     }
 
     private static String piece(String r) {
-        if (r.equals("sorrow") || r.equals("cave") || r.equals("cathedral")) return null; // the lairs keep quiet until they are woken
+        if (r.equals("sorrow") || r.equals("cave") || r.equals("cathedral") || r.equals("feast")) return null; // the lairs keep quiet until they are woken
         return AIR.containsKey(r) ? AIR.get(r) : r;
     }
 
@@ -402,6 +402,7 @@ public final class Music {
         }
         roofed = over > 0;
         if (over > 9 && !"cathedral".equals(best) && !"sorrow".equals(best)) best = "cave";
+        if (com.hoard.game.client.tale.Feast.within()) best = "feast";
         if (best != null) region = best;
     }
 
