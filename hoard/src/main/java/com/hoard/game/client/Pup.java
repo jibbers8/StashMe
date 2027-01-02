@@ -37,7 +37,7 @@ public final class Pup implements Eyes.Prop {
     static final Pup I = new Pup();
     private static final String[] KIND = {"", "hatchling", "hound", "mount", "skyborn"};
     /** By age: how high its back is, how fast it runs, how near it keeps, and how long its big one takes to come back. */
-    private static final double[] HIGH = {0, .5, 1.1, 2.05, 4.6}, RUN = {0, 7, 10, 12.5, 14}, KEEPS = {0, 1.6, 2.6, 4.2, 9}, WAITS = {1, 9, 13, 12, 12};
+    private static final double[] HIGH = {0, .5, 1.1, 2.05, 4.6}, RUN = {0, 7, 10, 12.5, 14}, KEEPS = {0, 1.6, 2.6, 4.2, 13}, WAITS = {1, 9, 13, 12, 12};
     private static final double[] TURNS = {0, 720, 520, 300, 190};
 
     enum Way {SHOULDER, GROUND, AIR, RIDDEN, STRIKE}
@@ -984,9 +984,24 @@ public final class Pup implements Eyes.Prop {
             if (!walk(x + ux * keep, z + uz * keep, RUN[age] * .45, w, p)) walk(x - Math.sin(r) * keep, z + Math.cos(r) * keep, RUN[age] * .45, w, p);
             return;
         }
+        // All of it in the picture or none of it: half a dragon at the edge of everything is a coloured wall. It steps back behind us.
+        if (age > 1) {
+            double wide = Math.toDegrees(Math.atan(Math.tan(Math.toRadians(s.fov / 2)) * mc.displayWidth / Math.max(1, mc.displayHeight))), half = Math.toDegrees(Math.atan(HIGH[age] * .8 / Math.max(1, d)));
+            double off = Math.abs(MathHelper.wrapAngleTo180_double(Math.toDegrees(Math.atan2(p.posX - x, z - p.posZ)) - p.rotationYaw));
+            boolean cut = Math.abs(off - wide) < half;
+            halved = cut || halved > 1.2f && off > wide - half && off < wide + half + 12 ? halved + dt : 0;
+            if (halved > 6) halved = -6;
+            if (halved > 1.2f) {
+                double q = Math.sin(r) * (z - p.posZ) + Math.cos(r) * (x - p.posX) > 0 ? .7 : -.7;
+                if (walk(p.posX + Math.sin(r) * keep * .8 + Math.cos(r) * keep * q, p.posZ - Math.cos(r) * keep * .8 + Math.sin(r) * keep * q, 3.4, w, p)) return;
+            }
+        }
         slow();
         idle(p, d);
     }
+
+    /** How long it has stood half in the picture. */
+    private float halved;
 
     /** Where it sits while we talk to somebody, x y z; and whether it has looked for that. */
     private double[] seat;

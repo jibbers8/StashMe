@@ -1,13 +1,22 @@
 #include light.glsl
 varying vec3 vAt, vFacing, vOwn, vHeap;
 varying vec4 vLight;
+uniform vec3 uOrigin, uCell;
 uniform float uSunThere; // 0 while the sun is not in the sky
 void main() {
     // Right in front of the sun they melt, a great one from the side that is nearest to it and a small one all at once: nothing is left
     // of any of them that is not still a cloud, and nothing blinks as we walk.
     vec3 middle = vec3(vHeap.x, max(vAt.y, 1.0), vHeap.y);
-    float near1 = max(dot(normalize(vAt), uSunSeen), dot(normalize(middle), uSunSeen) * fall(9.0, 4.0, vHeap.z));
-    float there = 1.0 - smoothstep(.905, .974, near1) * uSunThere;
+    float whole = dot(normalize(middle), uSunSeen) * fall(9.0, 4.0, vHeap.z);
+#ifdef RICH
+    float there = 1.0 - smoothstep(.905, .974, max(dot(normalize(vAt), uSunSeen), whole)) * uSunThere;
+#else
+    // Where the sky behind them is another colour a round hole would be seen for one: they open a block at a time, and raggedly.
+    vec2 cell = floor(vOwn.xz - vFacing.xz * .5) + .5, rag = floor(cell / 3.0);
+    vec3 mine = vec3(cell.x * uCell.x + uOrigin.x, max(uOrigin.y, 1.0), cell.y * uCell.z + uOrigin.z);
+    float ragged = (fract(sin(dot(rag, vec2(12.99, 78.23))) * 43758.5) - .5) * .05;
+    float there = 1.0 - smoothstep(.945, .955, max(dot(normalize(mine), uSunSeen) + ragged, whole)) * uSunThere;
+#endif
     if (there < .02) discard;
     vec3 dir = normalize(vAt);
     float d = length(vAt.xz), west = .5 + .5 * dot(normalize(vAt.xz), normalize(uSunSeen.xz));
