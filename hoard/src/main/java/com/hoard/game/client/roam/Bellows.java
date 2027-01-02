@@ -72,7 +72,8 @@ final class Bellows extends Aside {
                 b.girth = come ? 0 : .5;
                 b.carries = 60;
                 b.mood(Motion.STAND);
-                if (come) b.go(wx, wz, 1.9 + .25 * (i * 5 % 3));
+                // Up the steps in the middle, and round the foot of the rib.
+                if (come) b.go(c[0] - 6 - i % 3 * .6, c[2] + 1.5 - i % 2, 1.9 + .25 * (i * 5 % 3));
                 else b.yaw = b.face = round(b, c);
                 cast.add(b);
             }
@@ -82,6 +83,11 @@ final class Bellows extends Aside {
             if (!b.held) {
                 if (!b.there()) continue;
                 double[] c = Candle.before();
+                if (c != null && b.girth == 0) {
+                    b.girth = .1;
+                    b.go(c[0] + STAND[i - 1][0], c[2] + STAND[i - 1][1], 1.9 + .25 * (i * 5 % 3));
+                    continue;
+                }
                 b.face = c == null ? b.yaw : round(b, c);
                 if (Math.abs(net.minecraft.util.MathHelper.wrapAngleTo180_float(b.face - b.yaw)) < 4) b.held = true;
                 b.girth = .5;

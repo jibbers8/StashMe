@@ -76,6 +76,7 @@ public final class Client extends Common {
         Candle.register();
         Blown.register();
         IceNames.register();
+        Gatehouse.register();
         com.hoard.game.client.tale.Folk.register();
     }
 

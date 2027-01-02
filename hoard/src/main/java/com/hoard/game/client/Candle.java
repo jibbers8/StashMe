@@ -482,7 +482,7 @@ public final class Candle implements Eyes.Prop {
     /** Where it stands in Lord Hald's hall, by the wall, a little inside the door. */
     public static double[] before() {
         Places.Place h = Hoard.places().one("seat hald");
-        return h == null ? null : new double[]{h.x + 13.5, h.y, h.z + 19};
+        return h == null ? null : new double[]{h.x + 13.5, h.y, h.z + 16};
     }
 
     private final Map<String, Pose> poses = new HashMap<String, Pose>();

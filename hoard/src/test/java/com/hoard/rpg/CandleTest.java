@@ -115,6 +115,23 @@ public class CandleTest {
         }
     }
 
+    /** The iron at Kilnhall is down until Runa has let somebody by, and up for everybody whose story has gone past that, however old it is. */
+    @Test
+    public void theIronGoesUpForWhoeverIsLetIn() {
+        for (String s : new String[]{"", "s fire 1", "s fire 2", "s fire 3", "s fire 3\nf light.here"}) assertTrue(s, Bars.down(story(s)));
+        for (String s : new String[]{"s fire 4", "s fire 4\nf light.brought", "s fire 5", "s fire -1", "s fire 3\nf met.hald", "s fire 3\nf felled.hald", "s fire 2\nf freed.kiln"}) assertTrue(s, !Bars.down(story(s)));
+        // Nobody gets in by running at it, and whoever is in gets out.
+        for (double z = Bars.Z + 3, was = z; z > Bars.Z - 3; was = z, z -= .9) assertTrue(Bars.hold(Bars.X, Math.max(was, Bars.Z), z) >= Bars.Z + Bars.NEAR);
+        assertEquals(Bars.Z + .1, Bars.hold(Bars.X, Bars.Z - .1, Bars.Z + .1), 0);
+        assertTrue(Bars.behind(Bars.X, Bars.Z - .1) && !Bars.behind(Bars.X, Bars.Z + .1));
+    }
+
+    private static com.hoard.rpg.story.Tale story(String s) {
+        com.hoard.rpg.story.Tale t = new com.hoard.rpg.story.Tale();
+        t.read("f realm\ns road -1\n" + s);
+        return t;
+    }
+
     private static boolean gust(double wind, double open, double back, double speed) {
         Flame f = new Flame();
         f.light();

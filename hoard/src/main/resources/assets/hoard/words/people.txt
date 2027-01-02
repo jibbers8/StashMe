@@ -1947,11 +1947,11 @@ I bake on the candle. It's a bun a day. We take turns.
 * stroll
 
 # townswoman 27 | |
-@ kiln folk 13
+@ kiln folk 13 | felled.hald
 * stand
 
 # townsman 26 | |
-@ kiln folk 14
+@ kiln folk 14 | felled.hald
 * stand
 
 # townsman 27 | |

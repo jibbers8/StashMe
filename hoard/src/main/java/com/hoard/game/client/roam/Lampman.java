@@ -41,7 +41,7 @@ final class Lampman extends Aside {
         if (Passing.flag("felled.hald") || Passing.step("fire") > 3 && !done) return;
         Places.Place door = spot("long lamp 5");
         if (done && door != null) {
-            him = new Body("lampman", door.x + 1.6, door.y - 2.5, door.z + 1.2, 180);
+            him = new Body("lampman", door.x + .9, door.y - 1.6, door.z - 1.9, 180);
             white = 0;
         } else {
             him = new Body("lampman", x, y, z, yaw).mood(Motion.SIT);
@@ -129,7 +129,7 @@ final class Lampman extends Aside {
         if (there && end != null) {
             if (beat != 7) {
                 beat(7);
-                him.go(end.x + 1.6, end.z + 1.2, 2.2);
+                him.go(end.x + .9, end.z - 1.9, 2.2);
             }
             if (when(2.5, dt)) him.say(lit("5") ? "All five. Go on in. I'll stop out here and look at it." : "Light the last one for me. Then go on in.");
             Candle.BODIES.remove(stands);
@@ -137,7 +137,7 @@ final class Lampman extends Aside {
             return;
         }
         if (beat == 7) beat(6);
-        double a = Math.toRadians(p.rotationYaw), h = Math.hypot(w[0], w[2]), bx = p.posX - Math.sin(a) * .5 - w[0] / h * 1.25, bz = p.posZ + Math.cos(a) * .5 - w[2] / h * 1.25, d = Math.hypot(bx - him.x, bz - him.z);
+        double a = Math.toRadians(p.rotationYaw), h = Math.hypot(w[0], w[2]), bx = p.posX - Math.sin(a) * .5 - w[0] / h * 1.55, bz = p.posZ + Math.cos(a) * .5 - w[2] / h * 1.55, d = Math.hypot(bx - him.x, bz - him.z);
         if (him.far(p) > 26) {
             // He does not run after anybody.
             him.stop();
