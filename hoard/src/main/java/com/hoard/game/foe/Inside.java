@@ -152,7 +152,7 @@ public final class Inside {
         blow(p);
         for (Mate m : mates()) if (m.roused() && m != by) return;
         if (!by.told) says(by.me, "out");
-        for (Mate m : mates()) if (m != by) m.hearOf(p, 6 + (int) (m.me.getDistanceToEntity(by.me) * 1.2));
+        for (Mate m : mates()) if (m != by) m.hearOf(p, 12 + (int) (m.me.getDistanceToEntity(by.me) * 4));
     }
 
     private static void blow(EntityPlayerMP p) {
