@@ -34,8 +34,8 @@ import java.util.Map;
 public final class Parties {
     private static final double NEAR = 68, FAR = 104;
     static final String TAG = "quarrel", PAGE = "quarrel";
-    /** What their blows are worth to each other: a fight on the road is over in half a minute. */
-    private static final float AMONG = .42f;
+    /** What their blows are worth to each other: a fight on the road is over in well under a minute. */
+    private static final float AMONG = .6f;
     private static Parties I;
 
     /** Those of one party, or those at one holding, who are there. */

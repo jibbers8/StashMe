@@ -369,6 +369,29 @@ public final class Feud implements Eyes.Prop {
         }
     }
 
+    private static final class Fire {
+        final float red, green, blue, size, smoke;
+        final int hot, cool;
+
+        private Fire(int hot, int cool, double size, double smoke) {
+            red = (cool >> 16 & 255) / 255f;
+            green = (cool >> 8 & 255) / 255f;
+            blue = (cool & 255) / 255f * .8f;
+            this.hot = hot;
+            this.cool = cool;
+            this.size = (float) size;
+            this.smoke = (float) smoke;
+        }
+
+        private static final Fire CROWN = new Fire(0xFFE08A, 0xFF9A3C, 1, .32), MARROW = new Fire(0xFFC05A, 0xFF5A22, 1.45, .2),
+                FENN = new Fire(0xE8FFE4, 0x8FD8B4, .7, .6), LEAVINGS = new Fire(0xFFD27A, 0xF08A3A, .85, .12), GILDED = new Fire(0xFFFFF0, 0xFFE9A8, 1.15, 0);
+
+        /** A red one that wants feeding; a small pale one on wet wood; one that is mostly smoke; and one that burns without any. */
+        static Fire of(House h) {
+            return h == House.MARROW ? MARROW : h == House.FENN ? FENN : h == House.LEAVINGS ? LEAVINGS : h == House.GILDED ? GILDED : CROWN;
+        }
+    }
+
     /** One of the six. */
     private final class Post {
         final com.hoard.rpg.quarrel.Hold h;
@@ -402,11 +425,14 @@ public final class Feud implements Eyes.Prop {
             boolean lit = now != null && q.guard(h) > 0, behind = Eyes.behind(s, h.x(), h.z()) && far > 50;
             if (lit) {
                 float k = (float) Math.max(0, Math.min(1, (LAMP - far) / 50)), f = .85f + .15f * (float) Math.sin(s.time * 11 + h.ordinal()) * (float) Math.sin(s.time * 6.1);
-                s.motes.add(new Stage.Mote("glow", fx, y + .5, fz, (float) Math.min(2.2, 1.3 + far * .006), 0, 1, .6f, .24f, .6f * k * f, 1.5f));
-                if (far < 70) s.lamps.add(new Stage.Lamp(fx, y + .9, fz, 2 * k * f, 1.05f * k * f, .36f * k * f, 9));
-                if (far < 60) for (float n = dt * 16; n > Math.random(); n--) Passing.mote("flame", fx + Passing.off(.22), y + .2, fz + Passing.off(.22), Passing.off(.1), .9, Passing.off(.1), .34, -.3, Math.random() < .3 ? 0xFFE08A : 0xFF9A3C, .85, 1.5, -.4, .6, .55);
-                if ((smoke -= dt) < 0 && far < FAR) {
-                    smoke = .32f;
+                // Everybody makes a fire after his own fashion: one knows from the next hill who is at home.
+                Fire how = Fire.of(now);
+                float r = how.red, g = how.green, b = how.blue;
+                s.motes.add(new Stage.Mote("glow", fx, y + .5, fz, (float) Math.min(2.2, 1.3 + far * .006) * how.size, 0, r, g, b, .6f * k * f, 1.5f));
+                if (far < 70) s.lamps.add(new Stage.Lamp(fx, y + .9, fz, 2 * r * k * f, 2 * g * k * f, 2 * b * k * f, 9 * how.size));
+                if (far < 60) for (float n = dt * 16 * how.size; n > Math.random(); n--) Passing.mote("flame", fx + Passing.off(.22 * how.size), y + .2, fz + Passing.off(.22 * how.size), Passing.off(.1), .9 * how.size, Passing.off(.1), .34 * how.size, -.3, Math.random() < .3 ? how.hot : how.cool, .85, 1.5, -.4, .6, .55);
+                if ((smoke -= dt) < 0 && far < FAR && how.smoke > 0) {
+                    smoke = how.smoke;
                     Passing.mote("smoke", fx, y + 1, fz, .25, 1.1, .1, .5, .55, 0x9C929A, .3, 0, -.05, .1, 6);
                 }
                 if (far < 18 && Math.random() < dt * .8) Noises.at("fire", fx, y + .3, fz, .5f, 1);
@@ -515,7 +541,9 @@ public final class Feud implements Eyes.Prop {
     private static void shove(EntityPlayerSP p, Figure f, double g) {
         double dx = p.posX - f.x, dz = p.posZ - f.z, d = Math.sqrt(dx * dx + dz * dz);
         if (d >= g || d < .01 || p.posY - f.y > 1.6 || f.y - p.posY > 1.8) return;
-        p.motionX += dx / d * (g - d) * .3;
-        p.motionZ += dz / d * (g - d) * .3;
+        // Whoever leans against it gets past in the end, however narrow the road is.
+        double k = Math.min(.065, (g - d) * .3);
+        p.motionX += dx / d * k;
+        p.motionZ += dz / d * k;
     }
 }
