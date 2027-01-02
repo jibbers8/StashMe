@@ -28,13 +28,13 @@ public final class Guise {
         if (!s.sees && !heard || s.far > 15 || s.his < .15 && !heard) return -.0035f;
         double near = Math.pow(Math.max(0, 1 - s.far / 7.5), 1.4), wide = Math.max(0, 1 - s.far / 15);
         // Somebody walking by is somebody walking by. Nose to nose is another matter.
-        double a = .0085 * near * (s.ours > .7 ? 1.5 : .7);
+        double a = .017 * near * (s.ours > .7 ? 1.5 : .7);
         // Who sneaks at home?
         if (s.sneaks) a += .016 * wide;
         if (s.runs) a += .013 * wide;
         if (s.odd) a += .007 * wide;
         // Somebody with a sack has been sent by somebody.
-        if (s.laden) a *= s.sneaks || s.runs ? .6 : .1;
+        if (s.laden) a *= s.sneaks || s.runs ? .6 : .045;
         if (known) a *= .2;
         // But a sword is a sword.
         if (s.armed) a += .05 * wide;

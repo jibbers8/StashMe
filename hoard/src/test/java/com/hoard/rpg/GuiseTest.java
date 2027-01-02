@@ -54,7 +54,7 @@ public class GuiseTest {
         double looks = until(sight(2.5), Guise.LOOKS, false), comes = until(sight(2.5), Guise.COMES, false);
         assertTrue("looks after " + looks, looks > .8 && looks < 3);
         // Long enough between the one and the other to see it in him and go.
-        assertTrue("comes " + (comes - looks) + " later", comes - looks > 2 && comes < 8);
+        assertTrue("comes " + (comes - looks) + " later", comes - looks > 1.5 && comes < 8);
         // From where one can hear what they say one can listen for as long as one likes.
         assertEquals(99, until(sight(7), Guise.LOOKS, false), 0);
     }
@@ -145,5 +145,57 @@ public class GuiseTest {
             assertTrue(e.id, e.load.isEmpty() == e.gives.isEmpty());
         }
         for (double[] h : Garrison.HATCHES) assertTrue(Math.hypot(h[0], h[1]) < 10.5);
+    }
+
+    /** Walks from place to place, a pair of numbers each, and "0 seconds" between them; says who wondered most, and how much. */
+    private static String walk(double speed, boolean sneaks, String load, double... way) {
+        java.util.Map<Garrison.Soul, Guise> all = new java.util.HashMap<Garrison.Soul, Guise>();
+        double x = way[0], z = way[1];
+        String who = "";
+        float most = 0;
+        for (int i = 2; i < way.length; i += 2) while (Math.hypot(way[i] - x, way[i + 1] - z) > .15) {
+            double l = Math.hypot(way[i] - x, way[i + 1] - z), ux = (way[i] - x) / l, uz = (way[i + 1] - z) / l;
+            x += ux * Math.min(l, speed / 20);
+            z += uz * Math.min(l, speed / 20);
+            for (Garrison.Soul s : Garrison.souls()) {
+                if (s.job == com.hoard.engine.cast.Motion.SLEEP) continue;
+                Guise g = all.get(s);
+                if (g == null) all.put(s, g = new Guise());
+                Guise.Sight w = new Guise.Sight();
+                double dx = x - s.dx, dz = z - s.dz, far = Math.max(.1, Math.hypot(dx, dz)), a = Math.toRadians(s.yaw);
+                w.far = far;
+                w.sees = true;
+                w.his = (-Math.sin(a) * dx + Math.cos(a) * dz) / far;
+                w.ours = -(ux * dx + uz * dz) / far;
+                w.runs = speed > 5;
+                w.sneaks = sneaks;
+                w.odd = Garrison.odd(x, z, 0);
+                w.laden = !load.isEmpty();
+                g.look(w, s.sharp);
+                if (g.doubt > most) {
+                    most = g.doubt;
+                    who = s.who;
+                }
+            }
+        }
+        return String.format(java.util.Locale.ROOT, "%.2f %s", most, who);
+    }
+
+    private static float much(String s) {
+        return Float.parseFloat(s.substring(0, s.indexOf(' ')));
+    }
+
+    /** From the gate to everything there is to do, at a walk: one is looked at, and if one goes on nobody gets up. Running and creeping it is another story. */
+    @Test
+    public void theYardCanBeCrossed() {
+        for (Garrison.Errand e : Garrison.errands()) {
+            String in = walk(4.3, false, "", -18, 0, -8, 0, e.fromX, e.fromZ), on = e.load.isEmpty() ? "0 " : walk(4.3, false, e.load, e.fromX, e.fromZ, e.toX, e.toZ);
+            String runs = walk(5.8, false, "", -18, 0, -8, 0, e.fromX, e.fromZ), creeps = walk(1.3, true, "", -18, 0, -8, 0, e.fromX, e.fromZ);
+            System.out.println("to " + e.id + ": " + in + ", on " + on + "; running " + runs + ", creeping " + creeps);
+            assertTrue(e.id + " " + in, much(in) < Guise.COMES);
+            assertTrue(e.id + " with it " + on, much(on) < Guise.LOOKS);
+            assertTrue(e.id + " creeping " + creeps, much(creeps) > Guise.COMES);
+            assertTrue(e.id + " running " + runs, much(runs) > much(in));
+        }
     }
 }

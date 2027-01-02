@@ -29,8 +29,15 @@ public final class LeavingBillman extends Soldier {
         if (hat) headBone.over(-4, 6, -4.5, 8, 3, 8, .4, felt).box(-6.5, 5.8, -6.5, 13, 1, 12, 6, 0, -5, felt.shade(-1).torn(1)).box(3.6, 6.4, -3, 1, 5, 2, 0, 0, -16, Coat.cloth(Coat.ramp(0x7A8A4A)));
         // One shoulder of a good suit of armour. It did not say whose.
         pad(-1).over(-2.5, -.5, -2.5, 5, 3, 5, .6, 0, 0, 8, Coat.plate(STEEL).patches(4, true, Coat.flat(Coat.ramp(0x83492C))));
+        if (home) {
+            // For his supper: a wooden spoon, and a bowl that has been sat on.
+            Coat wood = Coat.wood(Coat.ramp(0xD2AE78)), dark = Coat.wood(Coat.ramp(0x6B4E30));
+            spoon = model.get("handR").bone("spoon", 0, 0, 0).box(-.5, -1, -8, 1, 1, 10, wood).box(-1.5, -1.5, -11, 3, 2, 3, wood);
+            bowl = hipBone.bone("bowl", -1, 2.6, -8.5).box(-3, -1, -6, 6, 1, 6, dark).box(-3.5, 0, -6.5, 7, 2, 1, dark).box(-3.5, 0, -.5, 7, 2, 1, dark).box(-3.5, 0, -5.5, 1, 2, 5, dark).box(2.5, 0, -5.5, 1, 2, 5, dark).box(-2.5, .9, -5.5, 5, 0, 5, Coat.flat(Coat.ramp(0xB98A4A)));
+        }
         Coat iron = Coat.plate(Coat.ramp(0x777C82)).patches(7, true, Coat.flat(Coat.ramp(0x7A4A30))).ink("e", 0xD8DEE0);
         Model.Bone s = shaft(18, 15, Coat.shaft(Coat.ramp(0x8A6A48)));
+        if (home) bill = s;
         // Hook below, edge above, a spike for the rest.
         s.cut(-.5, -4, -29, 1, iron, "      eee   ", "    ee....  ", "ee....1...  ", "  ee......1.", "   .  ......", "  e.    ..  ", "  ee.       ", "   eee      ");
         model.mark("tip", s, 0, 0, -28).mark("root", s, 0, 0, -12);
@@ -42,6 +49,21 @@ public final class LeavingBillman extends Soldier {
         thrust(.56, 1.2, 3.6, 1, 1.2);
         hook(.74, 1.45, 3.4);
         cheer();
+    }
+
+    private Model.Bone bill, spoon, bowl;
+
+    @Override
+    protected void after(com.hoard.engine.model.Pose p, Motion m, State s) {
+        super.after(p, m, s);
+        if (bill == null) return;
+        // Nobody eats with a billhook.
+        boolean eats = m.mood == Motion.EAT;
+        if (eats) Orla.hide(p, bill.index);
+        else {
+            Orla.hide(p, spoon.index);
+            Orla.hide(p, bowl.index);
+        }
     }
 
     /** Out past somebody's knee, and home again with him. */

@@ -45,7 +45,7 @@ public final class Yard implements Eyes.Prop {
     private static int line, pause = 60, beat, told;
     private static boolean toldAway, toldTalk, jem;
     private static float carried;
-    private static String shown = "";
+    private static String shown = "", worn = "";
 
     private Yard() {
     }
@@ -65,6 +65,7 @@ public final class Yard implements Eyes.Prop {
         HEARD.clear();
         scene = null;
         pause = 60;
+        worn = "";
     }
 
     private static void heard(NBTTagCompound t) {
@@ -146,6 +147,11 @@ public final class Yard implements Eyes.Prop {
     /** True if there is nothing else to be done just now. */
     static boolean tick(EntityPlayerSP p, boolean pressed, boolean free) {
         beat++;
+        // Put on, and also when the game is begun again in the middle of it: one's hands are empty.
+        if (!worn.equals(Mine.KIT.armour) && p.ticksExisted > 1) {
+            worn = Mine.KIT.armour;
+            if (worn.equals("coat")) Fight.putAway();
+        }
         boolean away = Fight.sheathed() || Mine.KIT.bare(), talk = Hold.on();
         if (away != toldAway || talk != toldTalk || beat - told > 20) {
             NBTTagCompound t = new NBTTagCompound();
@@ -177,7 +183,7 @@ public final class Yard implements Eyes.Prop {
                 return true;
             }
         }
-        return errands(p, at, pressed) || greet(p, pressed);
+        return errands(p, at, pressed) || greet(p, pressed) || empty(p, at, pressed);
     }
 
     private static Folk.One of(String who) {
@@ -288,6 +294,14 @@ public final class Yard implements Eyes.Prop {
         return true;
     }
 
+    /** Nobody walks about at home with a sword in his hand. */
+    private static boolean empty(EntityPlayerSP p, Places.Place at, boolean pressed) {
+        if (!passes() || aside || Mine.KIT.bare() || Fight.putDown() || Math.hypot(p.posX - at.x, p.posZ - at.z) > 27 || Ours.TALE.flag("met.sorrel")) return false;
+        Glass.hint("{key.hoard.talk}  Put it away");
+        if (pressed) Fight.putAway();
+        return true;
+    }
+
     /** One can talk to them, if one dares. */
     private static boolean greet(EntityPlayerSP p, boolean pressed) {
         if (!passes() || aside || !load.isEmpty()) return false;
@@ -346,7 +360,7 @@ public final class Yard implements Eyes.Prop {
             new Piece("hatch", Garrison.HATCHES[0][0], Garrison.HATCHES[0][1], 0, 0, null, true, true),
             new Piece("hatch", Garrison.HATCHES[1][0], Garrison.HATCHES[1][1], 0, 90, null, true, true),
             new Piece("sack", Garrison.HATCHES[0][0], Garrison.HATCHES[0][1], .2, 20, "hatch", false, true),
-            new Piece("hung coat", 0, -9.5, 0, 90, "coat", true, false),
+            new Piece("hung coat", 0, -9.5, 1.2, 90, "coat", true, false),
     };
     /** Which lid is being rattled, and for how long yet. */
     private static final float[] RATTLES = {0, 0}, OPEN = {0, 0};

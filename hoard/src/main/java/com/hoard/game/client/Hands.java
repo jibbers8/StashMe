@@ -243,35 +243,10 @@ public final class Hands {
         }
     }
 
-    private final Rig arms2 = new Rig();
-    private final Hand lr = new Hand(), ll = new Hand(), box = new Hand();
-
-    /** Something in our arms that is no weapon: a bucket by its handle, or a sack, or a coat that is somebody's. */
+    /** Something in our arms that is no weapon. */
     private void load(Stage s, float dt) {
         float k = com.hoard.game.client.tale.Yard.carried();
-        if (k <= 0) return;
-        String what = com.hoard.game.client.tale.Yard.load();
-        k = smooth(k);
-        double w = Feel.stride * Math.PI * 2, pace = Feel.pace * (.35 + .65 * Feel.bob);
-        float bob = (float) (-Math.abs(Math.sin(w)) * .03 * pace + Math.sin(breath * 1.7) * .005), roll = (float) (Math.sin(w) * .02 * pace), low = (1 - k) * .8f;
-        String sleeve = Mine.KIT.armour;
-        com.hoard.engine.model.Model m = com.hoard.game.client.tale.Yard.model(what);
-        arms2.elbows(-.62, -1.1, .25, .62, -1.1, .25);
-        if (what.equals("water")) {
-            lr.set(new Hand(.36 + roll, -.36 + bob - low, -.98, 78, 0, 0));
-            box.set(new Hand(.36 + roll * 1.6, -.36 + bob - low - 12.5 * Rig.SIZE / 16, -.98 + Math.sin(w) * .03 * pace, 0, 90 + Math.sin(w) * 5 * pace, Math.sin(w + .6) * 4 * pace));
-            arms2.held(s.hands, 0, m, box, Rig.SIZE);
-            arms2.arm(s.hands, com.hoard.engine.arms.Sleeves.of(sleeve, 1), lr, 1);
-            return;
-        }
-        boolean sack = what.equals("sack");
-        box.set(new Hand(.02 + roll, (sack ? -.72 : -.56) + bob - low, sack ? -.95 : -.85, 0, sack ? 84 : 76, sack ? 4 : -3));
-        arms2.held(s.hands, 0, m, box, sack ? .9f : .8f);
-        float y = (sack ? -.62f : -.58f) + bob - low;
-        lr.set(new Hand(.36 + roll, y, sack ? -.9 : -.8, -60, 8, 90).open(1));
-        ll.set(new Hand(-.34 + roll, y - .02, sack ? -.9 : -.8, 60, 8, 90).open(1));
-        arms2.arm(s.hands, com.hoard.engine.arms.Sleeves.of(sleeve, 1), lr, 1);
-        arms2.arm(s.hands, com.hoard.engine.arms.Sleeves.of(sleeve, -1), ll, -1);
+        if (k > 0) Loads.hold(s, com.hoard.game.client.tale.Yard.load(), Mine.KIT.armour, smooth(k), (float) (Feel.stride * Math.PI * 2), Feel.pace * (.35f + .65f * Feel.bob), breath);
     }
 
     /** Breathing, walking, turning, landing and being hit: whatever moves a hand that is not doing anything. */

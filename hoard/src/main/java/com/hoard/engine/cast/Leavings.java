@@ -87,7 +87,7 @@ final class Leavings {
         // What he carries when he carries something: see Motion.extra.
         Model.Bone s = p.chestBone.bone("sack", 5.2, 12.4, 0);
         Coat hemp = cloth(ramp(0xA48C60)).patches(6, true, cloth(ramp(0x8A744C)));
-        s.box(-4, 0, -7, 8, 6, 14, 0, 0, 10, hemp).box(-3.4, .6, -8.2, 7, 5, 2, 0, 0, 10, hemp.shade(-1)).box(-1.6, 1.6, -10, 3, 3, 2, 0, 0, 10, hemp.shade(1));
+        s.box(-4.4, -.6, -6, 9, 7, 14, 8, 0, 12, hemp).box(-4, -2.4, 6.4, 8, 7, 4, 24, 0, 12, hemp.shade(-1)).box(-3.6, -1.4, -7.6, 7, 6, 2, 8, 0, 12, hemp.shade(1)).box(-1.6, .2, -9.6, 3, 3, 2, 8, 0, 12, hemp.shade(-1));
         p.stand(p.hang(1), p.hang(-1), 0);
         return p.works(3, .7, "head 10 0 0 | chest 6 0 0", 1.6, "head 6 20 0", 2.4, "head 0 -14 0");
     }

@@ -106,7 +106,7 @@ public final class Garrison {
     static {
         String bill = "leaving billman", bow = "leaving bowman";
         int stand = Motion.STAND;
-        soul("dob", bill, stand, -11.6, -2.6, 50).fights().aside(-12.4, 3.4);
+        soul("dob", bill, stand, -11.6, -2.6, 62).fights().sharp(1.7).aside(-12.4, 3.4);
         soul("coyle", bill, stand, -9, 3.4, 90).fights().sharp(1.6).walks(90, -9, 3.4, -8, 9, 4, 9.4, 12, 7, 19, 1.4, 12.4, -6.4, 3, -9.4, -8.4, -4.6).aside(-9.4, -8);
         soul("marl", bill, Motion.EAT, 11.8, 2.4, 110).fights().sharp(.8).aside(12.2, 3.4);
         soul("pim", bow, stand, 0, 4.6, 0).fights().walks(200, 0, 4.6, 0, 10.2).aside(-8.6, 9.6);
