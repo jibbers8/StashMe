@@ -62,6 +62,46 @@ public class CandleTest {
         assertEquals(1, f.size, 1e-6);
     }
 
+    /** Up the whole of it, without a single thing to stand behind: who turns round when it comes gets there, soon enough; who walks on does not. */
+    @Test
+    public void whoeverTurnsRoundGetsThere() {
+        for (int start = 0; start < 40; start++) {
+            double took = walk(8000 + start * 3.1, true);
+            assertTrue("went out, setting off at " + start, took > 0);
+            assertTrue("it took " + took, took < 150);
+        }
+        int through = 0;
+        for (int start = 0; start < 40; start++) if (walk(8000 + start * 3.1, false) > 0) through++;
+        assertTrue(through + " of 40 got through without a thought", through < 4);
+    }
+
+    private static final double[][] WAY = {{554.5, 308}, {554.5, 262}, {553.5, 236}, {559, 222}, {561, 198}, {563, 186}, {562, 168}};
+
+    /** The seconds it takes, or less than nothing if it went out. */
+    private static double walk(double t, boolean turns) {
+        Flame f = new Flame();
+        f.light();
+        double x = WAY[0][0], z = WAY[0][1], began = t;
+        for (int i = 1; i < WAY.length; ) {
+            double dx = WAY[i][0] - x, dz = WAY[i][1] - z, d = Math.hypot(dx, dz);
+            if (d < .2) {
+                i++;
+                continue;
+            }
+            double[] w = Gale.way(x, z);
+            double wind = Gale.at(t, x, z);
+            boolean heeds = turns && w != null && (wind > .03 || Gale.ahead(t, x, z) < .5);
+            // Backwards as long as there is enough of it; when it is down to a bud, one stops.
+            double speed = 4.3 * (!heeds ? Flame.PACE : f.size > .5 ? Flame.BACKWARDS : 0);
+            double back = w == null ? 0 : heeds ? 1 : (dx * w[0] + dz * w[2]) / d / Math.hypot(w[0], w[2]);
+            if (f.step(DT, wind, 1, back, speed)) return -1;
+            x += dx / d * Math.min(d, speed * DT);
+            z += dz / d * Math.min(d, speed * DT);
+            t += DT;
+        }
+        return t - began;
+    }
+
     private static boolean gust(double wind, double open, double back, double speed) {
         Flame f = new Flame();
         f.light();
