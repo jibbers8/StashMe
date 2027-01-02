@@ -1621,6 +1621,19 @@ public final class Fight {
         return I.put && I.down > .7f;
     }
 
+    /** The same, from the moment we wanted it. */
+    public static boolean putDown() {
+        return I.put;
+    }
+
+    /** As if we had asked for it ourselves. */
+    public static void putAway() {
+        if (I.put || Mine.KIT.bare() || I.dying >= 0) return;
+        I.stop();
+        I.put = true;
+        I.inspect = -1;
+    }
+
     /** Whether what we hold has gone out of the picture, or has never been in it. */
     public static boolean lowered() {
         return I.down >= 1;
