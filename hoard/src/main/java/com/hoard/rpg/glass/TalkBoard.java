@@ -115,7 +115,13 @@ public class TalkBoard extends Board {
             return;
         }
         People.Answer a = open.get(i);
-        host.noise(weighty ? "ui.verdict" : "ui.click", 1, 1);
+        if (!weighty && given < 1 && Verdict.grave(a)) {
+            if (giving != i) given = 0;
+            giving = i;
+            look("answer" + i);
+            return;
+        }
+        host.noise(weighty || Verdict.grave(a) ? "ui.verdict" : "ui.click", 1, 1);
         acts.said(at, nodes.get(at).answers.indexOf(a));
         open = null;
         back = a.back;
@@ -204,6 +210,7 @@ public class TalkBoard extends Board {
         }
         if (open != null) {
             asked += step;
+            burns();
             y = top + 3 + 12 * Math.max(1, line == null ? 0 : Letters.PLAIN.wrap(line.line, wide).size()) + 3;
             // Up as far as it takes for all of them to be on the glass.
             float over = Math.max(0, y + open.size() * 13 - (h - 6));
@@ -217,10 +224,13 @@ public class TalkBoard extends Board {
                 float k = warm(id);
                 c.push(6 * (1 - a) + 3 * k, 0, a);
                 if (on) c.pic(Sheets.flame(time, 3), x - 13, y - 5);
-                Letters.PLAIN.draw(c, open.get(i).words, x, y, Inks.mix(Inks.DIM, 0xFFFFFFFF, k), Inks.FLAME, 0xFF120D16);
+                float burnt = giving == i ? Math.min(1, given) : 0;
+                Letters.PLAIN.draw(c, open.get(i).words, x, y, Inks.mix(Inks.mix(Inks.DIM, 0xFFFFFFFF, k), Inks.FLAME, burnt), Inks.FLAME, 0xFF120D16);
+                if (Verdict.grave(open.get(i))) Verdict.line(c, time, x, y + 10, Letters.PLAIN.width(open.get(i).words), k, burnt);
                 c.pop();
                 y += 13;
             }
+            if (given >= 1 && !leaving() && giving >= 0) answer(giving);
         } else if (full() && wait > .3f) {
             String key = host.key("key.hoard.talk");
             c.push(0, 0, Math.min(1, (wait - .3f) * 4));
@@ -232,9 +242,8 @@ public class TalkBoard extends Board {
         c.pop();
     }
 
-    /** One question, and its two or three answers next to each other. One of them is given by holding on to it until it has burnt through, and letting go takes it back. */
-    private void weigh() {
-        asked += step;
+    /** How much of the answer that is being given has been. */
+    private void burns() {
         boolean still = giving >= 0 && host.held() && ("answer" + giving).equals(on);
         float was = given;
         if (still) given += step / Verdict.BURNS;
@@ -243,6 +252,12 @@ public class TalkBoard extends Board {
             giving = -1;
         }
         if (still && was == 0) host.noise("ui.verdict.hold", 1, 1);
+    }
+
+    /** One question, and its two or three answers next to each other. One of them is given by holding on to it until it has burnt through, and letting go takes it back. */
+    private void weigh() {
+        asked += step;
+        burns();
         Verdict v = new Verdict(c, w, h, time, in * Math.min(1, asked * 1.1f), asked);
         v.question(line == null ? "" : line.line);
         int n = open.size();

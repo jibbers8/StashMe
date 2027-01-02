@@ -11,6 +11,8 @@ public final class Quests {
     public static final class Step {
         /** What to do, as the glass says it. */
         public final String words;
+        private final When other;
+        private final String otherwise;
         /** A mark, or somebody, as "who:queen", or several, as "who:ghost.queue,child": the first who has something to say. */
         public final String where;
         /** The deed that moves it on, what it is done to, and how many. "" if only talking does. */
@@ -22,7 +24,10 @@ public final class Quests {
         public final String[] effects;
 
         Step(String[] p) {
-            words = p[1];
+            String[] q = p[1].split(" ~ ");
+            words = q[0];
+            other = When.of(q.length > 1 ? q[1] : "");
+            otherwise = q.length > 2 ? q[2] : null;
             where = p[2];
             journal = p[4];
             effects = Texts.words(p[5]);
@@ -36,6 +41,11 @@ public final class Quests {
             StringBuilder b = new StringBuilder();
             for (int i = 1; i < n; i++) b.append(i > 1 ? " " : "").append(w[i]);
             to = b.toString();
+        }
+
+        /** The same, as things stand. */
+        public String words(Facts f) {
+            return otherwise != null && other.holds(f) ? otherwise : words;
         }
 
         /** Whether it waits for one of the great ones to be beaten: a lord, or a dragon. */

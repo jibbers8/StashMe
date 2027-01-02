@@ -59,6 +59,8 @@ public final class People {
     private static Role make(String who) {
         Role seen = Folk.seen(who);
         if (seen == null) seen = Court.of(who);
+        if (seen == null) seen = Seven.of(who);
+        if (seen == null) seen = Affronted.of(who);
         if (seen != null) return seen;
         // Those we meet twice: as a foe, and as a friend afterwards; and who speaks for a dragon, which has nothing to say.
         if (who.equals("wat") || who.startsWith("lord.")) {

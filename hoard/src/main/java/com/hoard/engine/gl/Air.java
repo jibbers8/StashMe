@@ -136,6 +136,22 @@ final class Air {
         mist = 0;
     }
 
+    /** In somebody's hall that is full of it: the far end goes green, and nothing of the evening comes in. */
+    void deepen(float much, boolean rich) {
+        float k = rich ? 1 : 2.6f;
+        float[] to = {.022f * k, .07f * k, .066f * k};
+        for (float[] c : new float[][]{zenith, west, east}) for (int i = 0; i < 3; i++) c[i] += (to[i] - c[i]) * much;
+        for (int i = 0; i < 3; i++) {
+            sunGlow[i] *= 1 - much;
+            skyColour[i] *= 1 + much * (i == 0 ? -.25f : i == 1 ? .55f : .2f);
+            groundColour[i] *= 1 + much * (i == 0 ? -.2f : i == 1 ? .5f : .25f);
+            tintLight[i] *= 1 + much * (i == 0 ? -.07f : i == 1 ? .03f : 0);
+        }
+        haze += (.03f - haze) * much;
+        thin += (1e-4f - thin) * much;
+        mist *= 1 - much;
+    }
+
     Shader give(Shader s, double eyeHeight, float far) {
         for (int c = 0; c < 3; c++) veil[c] = skyColour[c] * .06f * outside * here[15];
         for (int c = 0; c < 3; c++) least[c] = LEAST[c] * (.6f + .5f * (open - 1) + (plain ? .9f * Math.max(0, open - 1.5f) : 0));

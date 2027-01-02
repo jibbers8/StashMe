@@ -636,6 +636,7 @@ public final class Renderer {
         int ex = (int) Math.floor(s.x), ez = (int) Math.floor(s.z), top = land.surface.water(ex, ez);
         under = top > 0 && s.y < top + 1 - Waters.SINK && s.y > top - land.surface.depth(ex, ez);
         if (under) air.drown(fine);
+        else if (s.deep > 0) air.deepen(s.deep, fine);
         int motes = s.motes.size(), others = s.lamps.size();
         if (fires != null) {
             fires.put(s);

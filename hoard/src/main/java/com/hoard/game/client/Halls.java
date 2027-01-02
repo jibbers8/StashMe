@@ -79,6 +79,10 @@ final class Halls {
             Feel.rattle(.3f);
             return true;
         }
+        if (what.equals("says")) {
+            com.hoard.game.client.tale.Folk.says(s.foe, t.getString("words"));
+            return true;
+        }
         if (what.equals("noon")) {
             noon(s);
             return true;
@@ -161,6 +165,11 @@ final class Halls {
     static void set(Stage s, float dt) {
         if (unheard++ > 4) wants = 0;
         level += Math.max(-dt * 1.5, Math.min(dt * 1.1, wants - level));
+        // While they are at supper it stands to the ceiling, and then all of that has to go somewhere.
+        double top = com.hoard.game.client.tale.Feast.surface(), full = top - y;
+        boolean runs = top > 0 && unheard < 9;
+        if (runs) level = full;
+        if (full > 13) return;
         if (level < .012 && WAVES.isEmpty()) {
             level = Math.max(0, level);
             return;
@@ -189,7 +198,7 @@ final class Halls {
                 if (b > -1.1 && b < .6) white = Math.max(white, fade * (v.line ? 1 : .6) * (1 - Math.abs(b + .25) / .9));
             }
             // And at the doors it goes down a step.
-            if (d > far + 4) h -= (d - far - 4) * .6;
+            if (d > far + 4 && !runs) h -= (d - far - 4) * .6;
             FLOOD.high[j * w + i] = (float) (y + Math.max(h, -.4));
             FLOOD.white[j * w + i] = (float) Math.max(0, Math.min(1, white));
         }

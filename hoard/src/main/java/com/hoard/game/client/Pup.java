@@ -9,6 +9,7 @@ import com.hoard.engine.land.Places;
 import com.hoard.engine.model.Model;
 import com.hoard.engine.model.Pose;
 import com.hoard.game.Hoard;
+import com.hoard.game.client.tale.Feast;
 import com.hoard.game.client.tale.Ours;
 import com.hoard.game.client.ui.Choices;
 import com.hoard.game.client.ui.Controls;
@@ -964,6 +965,13 @@ public final class Pup implements Eyes.Prop {
             vy = 3;
             return;
         }
+        if (age > 1 && (Feast.within() || Hold.on() && sq(Feast.DOOR_X - x, Feast.DOOR_Z - z) < 9)) {
+            // It has no manners and knows it: by the door, until they have risen.
+            if (sq(Feast.DOOR_X - x, Feast.DOOR_Z - z) > 2 && walk(Feast.DOOR_X, Feast.DOOR_Z, RUN[age] * .4, w, p)) return;
+            slow();
+            idle(p, d);
+            return;
+        }
         // Behind us and to one side, never between us and where we are looking.
         double r = Math.toRadians(p.rotationYaw), keep = KEEPS[age];
         if (d > keep + 1.5 && (still < .5f || d > keep + 4)) {
@@ -1009,7 +1017,7 @@ public final class Pup implements Eyes.Prop {
     /** We are talking to somebody: it goes and sits at his side, and not between him and the eye. */
     private boolean listens(EntityPlayerSP p, World w) {
         double[] t = Hold.talked;
-        if (t == null || prey != null || calling || age > 3) {
+        if (t == null || prey != null || calling || age > 3 || Feast.within()) {
             seat = null;
             sought = false;
             return false;
